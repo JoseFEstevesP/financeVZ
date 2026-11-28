@@ -1,0 +1,2 @@
+• Re-release so the updater can detect the removal of the redundant "View themes on web" button.
+• Includes the dog/panda/modern theme catalog updates from 0.1.57.

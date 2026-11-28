@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.58] - 2026-11-28
+
+### Corregido
+
+- Re-release con `version_code` nuevo para que la app detecte la actualización que quita el botón redundante "Ver temas en la web" y aplica los cambios de temas de 0.1.57.
+
 ## [0.1.57] - 2026-11-28
 
 ### Añadido

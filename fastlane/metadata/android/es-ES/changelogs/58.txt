@@ -1,0 +1,2 @@
+• Relanzamiento para que el actualizador detecte la eliminación del botón redundante "Ver temas en la web".
+• Incluye las actualizaciones del catálogo de temas perro/panda/modernos de 0.1.57.
