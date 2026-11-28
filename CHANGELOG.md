@@ -4,6 +4,16 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.61] - 2026-11-28
+
+### Corregido
+
+- Build F-Droid: corregido import faltante de `Uri` y stub de `UpdateCheckWorker` sin dependencia `androidx.work`.
+
+### Añadido
+
+- Metadata Fastlane completa para F-Droid: icono, feature graphic y capturas extra en es-ES/en-US.
+
 ## [0.1.60] - 2026-11-28
 
 ### Añadido

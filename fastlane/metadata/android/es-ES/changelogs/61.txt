@@ -1,0 +1,2 @@
+• Corrección de build F-Droid: import Uri faltante y worker sin androidx.work.
+• Metadata Fastlane completa: icono, feature graphic y capturas extra.

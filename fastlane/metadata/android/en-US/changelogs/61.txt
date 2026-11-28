@@ -1,0 +1,2 @@
+• F-Droid build fix: missing Uri import and worker stub without androidx.work.
+• Complete Fastlane metadata: icon, feature graphic, and extra screenshots.
