@@ -32,17 +32,21 @@ Si vienes de un build debug, desinstálalo antes: la firma release es distinta y
 
 Pantallas reales de la app. Inicio y Reportes incluyen una vista desplazada porque el contenido no cabe en una sola pantalla.
 
-| Inicio | Inicio (detalle) | Reportes | Reportes (historial) |
+| Inicio | Inicio (detalle) | Inicio (más) | Inicio (más) |
 | :---: | :---: | :---: | :---: |
-| <a href="capturas/01-inicio.webp"><img src="capturas/01-inicio.webp" width="150" alt="Inicio"></a> | <a href="capturas/02-inicio-detalle.webp"><img src="capturas/02-inicio-detalle.webp" width="150" alt="Inicio desplazado"></a> | <a href="capturas/03-reportes.webp"><img src="capturas/03-reportes.webp" width="150" alt="Reportes"></a> | <a href="capturas/04-reportes-historial.webp"><img src="capturas/04-reportes-historial.webp" width="150" alt="Reportes desplazados"></a> |
+| <a href="capturas/01-inicio.webp"><img src="capturas/01-inicio.webp" width="150" alt="Inicio"></a> | <a href="capturas/02-inicio-detalle.webp"><img src="capturas/02-inicio-detalle.webp" width="150" alt="Inicio desplazado"></a> | <a href="capturas/01-inicio-extra.webp"><img src="capturas/01-inicio-extra.webp" width="150" alt="Inicio extra"></a> | <a href="capturas/02-inicio-extra.webp"><img src="capturas/02-inicio-extra.webp" width="150" alt="Inicio extra 2"></a> |
 
-| Categorías | Pagos | Actualizar | Configuración |
+| Reportes | Reportes (historial) | Reportes (más) | Categorías |
 | :---: | :---: | :---: | :---: |
-| <a href="capturas/05-categorias.webp"><img src="capturas/05-categorias.webp" width="150" alt="Categorías"></a> | <a href="capturas/06-pagos.webp"><img src="capturas/06-pagos.webp" width="150" alt="Pagos"></a> | <a href="capturas/07-actualizar.webp"><img src="capturas/07-actualizar.webp" width="150" alt="Actualizar"></a> | <a href="capturas/08-configuracion.webp"><img src="capturas/08-configuracion.webp" width="150" alt="Configuración"></a> |
+| <a href="capturas/03-reportes.webp"><img src="capturas/03-reportes.webp" width="150" alt="Reportes"></a> | <a href="capturas/04-reportes-historial.webp"><img src="capturas/04-reportes-historial.webp" width="150" alt="Reportes desplazados"></a> | <a href="capturas/03-reportes-extra.webp"><img src="capturas/03-reportes-extra.webp" width="150" alt="Reportes extra"></a> | <a href="capturas/05-categorias.webp"><img src="capturas/05-categorias.webp" width="150" alt="Categorías"></a> |
 
-| Tipo de movimiento |
-| :---: |
-| <a href="capturas/09-tipo-movimiento.webp"><img src="capturas/09-tipo-movimiento.webp" width="150" alt="Selector de tipo de movimiento"></a> |
+| Pagos | Pagos (detalle) | Actualizar | Configuración |
+| :---: | :---: | :---: | :---: |
+| <a href="capturas/06-pagos.webp"><img src="capturas/06-pagos.webp" width="150" alt="Pagos"></a> | <a href="capturas/06-pagos-extra.webp"><img src="capturas/06-pagos-extra.webp" width="150" alt="Pagos detalle"></a> | <a href="capturas/07-actualizar.webp"><img src="capturas/07-actualizar.webp" width="150" alt="Actualizar"></a> | <a href="capturas/08-configuracion.webp"><img src="capturas/08-configuracion.webp" width="150" alt="Configuración"></a> |
+
+| Configuración (más) | Tipo de movimiento | | |
+| :---: | :---: | :---: | :---: |
+| <a href="capturas/08-configuracion-extra.webp"><img src="capturas/08-configuracion-extra.webp" width="150" alt="Configuración extra"></a> | <a href="capturas/09-tipo-movimiento.webp"><img src="capturas/09-tipo-movimiento.webp" width="150" alt="Selector de tipo de movimiento"></a> | | |
 
 ## Estructura
 
