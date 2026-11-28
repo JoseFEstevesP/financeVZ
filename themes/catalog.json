@@ -86,7 +86,7 @@
     {
         "id": "perro",
         "name": "Perro",
-        "description": "Cálido, amigable y robusto, con tonos tierra.",
+        "description": "Cálido, amigable y robusto, con tonos tierra y perros.",
         "is_dark": false,
         "preview": [
             "#fffaf3",
@@ -94,8 +94,8 @@
             "#8b5e3c",
             "#4c8c4a"
         ],
-        "version": "1.0.0",
-        "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro.json"
+        "version": "1.1.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro.json?v=2026-11-28-dog-svgs"
     },
     {
         "id": "oled",
@@ -320,5 +320,19 @@
         ],
         "version": "1.0.0",
         "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-midnight.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "perro-noche",
+        "name": "Perro Noche",
+        "description": "Noche cálida con perros y huellas en tonos ámbar.",
+        "is_dark": true,
+        "preview": [
+            "#1f1711",
+            "#2b2017",
+            "#d97706",
+            "#84cc16"
+        ],
+        "version": "1.1.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro-noche.json?v=2026-11-28-dog-svgs"
     }
 ]
