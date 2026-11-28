@@ -334,5 +334,215 @@
         ],
         "version": "1.1.0",
         "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro-noche.json?v=2026-11-28-dog-svgs"
+    },
+    {
+        "id": "perro-caramelo",
+        "name": "Perro Caramelo",
+        "description": "Caramelo cálido con perros juguetones.",
+        "is_dark": false,
+        "preview": [
+            "#fff8ef",
+            "#f7e6cc",
+            "#c2410c",
+            "#65a30d"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro-caramelo.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "perro-husky",
+        "name": "Perro Husky",
+        "description": "Azul hielo con perros árticos.",
+        "is_dark": true,
+        "preview": [
+            "#0f1724",
+            "#18243a",
+            "#60a5fa",
+            "#a5f3fc"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro-husky.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "perro-pastor",
+        "name": "Perro Pastor",
+        "description": "Verde campo con perros guardianes.",
+        "is_dark": true,
+        "preview": [
+            "#141a12",
+            "#1f291b",
+            "#84cc16",
+            "#d97706"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro-pastor.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "perro-dalmata",
+        "name": "Perro Dálmata",
+        "description": "Alto contraste con manchas y perros.",
+        "is_dark": false,
+        "preview": [
+            "#fbfbfb",
+            "#ffffff",
+            "#111827",
+            "#ef4444"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro-dalmata.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "perro-playa",
+        "name": "Perro Playa",
+        "description": "Arena y mar con perros veraniegos.",
+        "is_dark": false,
+        "preview": [
+            "#f0fbff",
+            "#ffffff",
+            "#0891b2",
+            "#f59e0b"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro-playa.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "panda",
+        "name": "Panda Bambú",
+        "description": "Verde bambú con pandas tranquilos.",
+        "is_dark": true,
+        "preview": [
+            "#121915",
+            "#1b2620",
+            "#4ade80",
+            "#e5e7eb"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/panda.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "panda-rojo",
+        "name": "Panda Rojo",
+        "description": "Rojo cálido con pandas y bambú.",
+        "is_dark": true,
+        "preview": [
+            "#1d1212",
+            "#2b1a1a",
+            "#f87171",
+            "#fca5a5"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/panda-rojo.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "panda-jade",
+        "name": "Panda Jade",
+        "description": "Jade oscuro con pandas serenos.",
+        "is_dark": true,
+        "preview": [
+            "#0d1716",
+            "#152423",
+            "#2dd4bf",
+            "#99f6e4"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/panda-jade.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "panda-lavanda",
+        "name": "Panda Lavanda",
+        "description": "Lavanda suave con pandas soñadores.",
+        "is_dark": true,
+        "preview": [
+            "#171425",
+            "#231f38",
+            "#a78bfa",
+            "#ddd6fe"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/panda-lavanda.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "panda-nieve",
+        "name": "Panda Nieve",
+        "description": "Claro y limpio con pandas en nieve.",
+        "is_dark": false,
+        "preview": [
+            "#f5f7fb",
+            "#ffffff",
+            "#334155",
+            "#64748b"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/panda-nieve.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "panda-sakura",
+        "name": "Panda Sakura",
+        "description": "Rosa sakura con pandas dulces.",
+        "is_dark": false,
+        "preview": [
+            "#fff5f8",
+            "#ffffff",
+            "#db2777",
+            "#f9a8d4"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/panda-sakura.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "grafito",
+        "name": "Grafito Moderno",
+        "description": "Minimalista oscuro con acento cian.",
+        "is_dark": true,
+        "preview": [
+            "#111318",
+            "#191c24",
+            "#22d3ee",
+            "#a1a1aa"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/grafito.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "aurora",
+        "name": "Aurora Moderna",
+        "description": "Gradientes aurora con estilo moderno.",
+        "is_dark": true,
+        "preview": [
+            "#0b1220",
+            "#131d33",
+            "#7c3aed",
+            "#22d3ee"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/aurora.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "nube",
+        "name": "Nube Moderna",
+        "description": "Claro, aireado y moderno.",
+        "is_dark": false,
+        "preview": [
+            "#f6f8fc",
+            "#ffffff",
+            "#2563eb",
+            "#0ea5e9"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/nube.json?v=2026-11-28-new-themes"
+    },
+    {
+        "id": "neon",
+        "name": "Neón Moderno",
+        "description": "Oscuro con acentos neón vibrantes.",
+        "is_dark": true,
+        "preview": [
+            "#09090f",
+            "#141422",
+            "#e879f9",
+            "#22d3ee"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/neon.json?v=2026-11-28-new-themes"
     }
 ]
