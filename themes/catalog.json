@@ -1,324 +1,324 @@
 [
-  {
-    "id": "nord",
-    "name": "Nord",
-    "description": "Paleta fría inspirada en Nord.",
-    "is_dark": true,
-    "preview": [
-      "#2e3440",
-      "#3b4252",
-      "#88c0d0",
-      "#a3be8c"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/nord.json"
-  },
-  {
-    "id": "dracula",
-    "name": "Dracula",
-    "description": "Oscuro con acentos vibrantes.",
-    "is_dark": true,
-    "preview": [
-      "#282a36",
-      "#44475a",
-      "#bd93f9",
-      "#50fa7b"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/dracula.json"
-  },
-  {
-    "id": "solarized-light",
-    "name": "Solarized claro",
-    "description": "Claro suave con contraste equilibrado.",
-    "is_dark": false,
-    "preview": [
-      "#fdf6e3",
-      "#eee8d5",
-      "#268bd2",
-      "#859900"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/solarized-light.json"
-  },
-  {
-    "id": "dragon-ball",
-    "name": "Dragon Ball",
-    "description": "Energía naranja y dorada, con contenedores dinámicos.",
-    "is_dark": true,
-    "preview": [
-      "#1a0f00",
-      "#2b1600",
-      "#ff7a00",
-      "#ffd000"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/dragon-ball.json"
-  },
-  {
-    "id": "naruto",
-    "name": "Naruto",
-    "description": "Naranja ninja, oscuro y con bordes afilados.",
-    "is_dark": true,
-    "preview": [
-      "#111216",
-      "#1c1f26",
-      "#ff8a00",
-      "#e53935"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/naruto.json"
-  },
-  {
-    "id": "gato",
-    "name": "Gato neón",
-    "description": "Oscuro con caras de gato y huellas de colores en los contenedores.",
-    "is_dark": true,
-    "preview": [
-      "#0f172a",
-      "#18253b",
-      "#22d3ee",
-      "#a3e635"
-    ],
-    "version": "1.4.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato.json?v=1.4.0"
-  },
-  {
-    "id": "perro",
-    "name": "Perro",
-    "description": "Cálido, amigable y robusto, con tonos tierra.",
-    "is_dark": false,
-    "preview": [
-      "#fffaf3",
-      "#f5ead7",
-      "#8b5e3c",
-      "#4c8c4a"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro.json"
-  },
-  {
-    "id": "oled",
-    "name": "OLED negro",
-    "description": "Negro puro, ideal para pantallas OLED.",
-    "is_dark": true,
-    "preview": [
-      "#000000",
-      "#101010",
-      "#4f8cff",
-      "#2dd4a7"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/oled.json"
-  },
-  {
-    "id": "sepia",
-    "name": "Sepia",
-    "description": "Tonos cálidos para lectura cómoda.",
-    "is_dark": false,
-    "preview": [
-      "#f4ecd8",
-      "#fff8e8",
-      "#8b5e34",
-      "#5f8f3a"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/sepia.json"
-  },
-  {
-    "id": "high-contrast",
-    "name": "Alto contraste",
-    "description": "Máxima legibilidad y contraste.",
-    "is_dark": true,
-    "preview": [
-      "#000000",
-      "#111111",
-      "#00aaff",
-      "#00ff88"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/high-contrast.json"
-  },
-  {
-    "id": "commit",
-    "name": "Estilo commit",
-    "description": "Inspirado en terminal/git, con acentos verdes.",
-    "is_dark": true,
-    "preview": [
-      "#0d1117",
-      "#161b22",
-      "#238636",
-      "#58a6ff"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/commit.json"
-  },
-  {
-    "id": "gato-morado",
-    "name": "Gato Morado",
-    "description": "Oscuro morado con caras de gato y huellas de colores.",
-    "is_dark": true,
-    "preview": [
-      "#0f172a",
-      "#1e1b4b",
-      "#a78bfa",
-      "#67e8f9"
-    ],
-    "version": "1.4.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-morado.json?v=1.4.0"
-  },
-  {
-    "id": "gato-naranja",
-    "name": "Gato Ámbar",
-    "description": "Oscuro cálido con caras de gato y huellas de colores.",
-    "is_dark": true,
-    "preview": [
-      "#0f172a",
-      "#2b1a10",
-      "#fb923c",
-      "#fde047"
-    ],
-    "version": "1.4.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-naranja.json?v=1.4.0"
-  },
-  {
-    "id": "gato-github",
-    "name": "Gato GitHub",
-    "description": "Oscuro inspirado en GitHub con caras de gato y huellas.",
-    "is_dark": true,
-    "preview": [
-      "#0d1117",
-      "#161b22",
-      "#238636",
-      "#58a6ff"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-github.json"
-  },
-  {
-    "id": "gato-sakura",
-    "name": "Gato Sakura",
-    "description": "Oscuro con acentos sakura rosados y gatos de colores.",
-    "is_dark": true,
-    "preview": [
-      "#1a1016",
-      "#2d1824",
-      "#f472b6",
-      "#fbbf24"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-sakura.json"
-  },
-  {
-    "id": "gato-oceano",
-    "name": "Gato Océano",
-    "description": "Azul profundo con gatos turquesa y olas de color.",
-    "is_dark": true,
-    "preview": [
-      "#071827",
-      "#0f2940",
-      "#22d3ee",
-      "#38bdf8"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-oceano.json"
-  },
-  {
-    "id": "gato-bosque",
-    "name": "Gato Bosque",
-    "description": "Verdes naturales con gatos y huellas en el bosque.",
-    "is_dark": true,
-    "preview": [
-      "#0f1a14",
-      "#182a20",
-      "#4ade80",
-      "#a3e635"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-bosque.json"
-  },
-  {
-    "id": "gato-atardecer",
-    "name": "Gato Atardecer",
-    "description": "Tonos cálidos de atardecer con gatos juguetones.",
-    "is_dark": true,
-    "preview": [
-      "#1c1210",
-      "#2e1d18",
-      "#fb7185",
-      "#fb923c"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-atardecer.json"
-  },
-  {
-    "id": "gato-lavanda",
-    "name": "Gato Lavanda",
-    "description": "Morado suave y lavanda con gatos elegantes.",
-    "is_dark": true,
-    "preview": [
-      "#15121f",
-      "#221d33",
-      "#c4b5fd",
-      "#a78bfa"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-lavanda.json"
-  },
-  {
-    "id": "gato-fuego",
-    "name": "Gato Fuego",
-    "description": "Rojo y naranja intenso con gatos de fuego.",
-    "is_dark": true,
-    "preview": [
-      "#1a0c0a",
-      "#2d1512",
-      "#f97316",
-      "#ef4444"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-fuego.json"
-  },
-  {
-    "id": "gato-hielo",
-    "name": "Gato Hielo",
-    "description": "Azul hielo y blanco con gatos cristalinos.",
-    "is_dark": true,
-    "preview": [
-      "#0b1520",
-      "#132337",
-      "#67e8f9",
-      "#e0f2fe"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-hielo.json"
-  },
-  {
-    "id": "gato-chocolate",
-    "name": "Gato Chocolate",
-    "description": "Marrones cálidos con gatos crema y caramelo.",
-    "is_dark": true,
-    "preview": [
-      "#1a120d",
-      "#2a1d15",
-      "#d97706",
-      "#fcd34d"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-chocolate.json"
-  },
-  {
-    "id": "gato-midnight",
-    "name": "Gato Midnight",
-    "description": "Azul medianoche con gatos neón violeta y cian.",
-    "is_dark": true,
-    "preview": [
-      "#09090f",
-      "#131320",
-      "#818cf8",
-      "#22d3ee"
-    ],
-    "version": "1.0.0",
-    "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-midnight.json"
-  }
+    {
+        "id": "nord",
+        "name": "Nord",
+        "description": "Paleta fría inspirada en Nord.",
+        "is_dark": true,
+        "preview": [
+            "#2e3440",
+            "#3b4252",
+            "#88c0d0",
+            "#a3be8c"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/nord.json"
+    },
+    {
+        "id": "dracula",
+        "name": "Dracula",
+        "description": "Oscuro con acentos vibrantes.",
+        "is_dark": true,
+        "preview": [
+            "#282a36",
+            "#44475a",
+            "#bd93f9",
+            "#50fa7b"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/dracula.json"
+    },
+    {
+        "id": "solarized-light",
+        "name": "Solarized claro",
+        "description": "Claro suave con contraste equilibrado.",
+        "is_dark": false,
+        "preview": [
+            "#fdf6e3",
+            "#eee8d5",
+            "#268bd2",
+            "#859900"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/solarized-light.json"
+    },
+    {
+        "id": "dragon-ball",
+        "name": "Dragon Ball",
+        "description": "Energía naranja y dorada, con contenedores dinámicos.",
+        "is_dark": true,
+        "preview": [
+            "#1a0f00",
+            "#2b1600",
+            "#ff7a00",
+            "#ffd000"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/dragon-ball.json"
+    },
+    {
+        "id": "naruto",
+        "name": "Naruto",
+        "description": "Naranja ninja, oscuro y con bordes afilados.",
+        "is_dark": true,
+        "preview": [
+            "#111216",
+            "#1c1f26",
+            "#ff8a00",
+            "#e53935"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/naruto.json"
+    },
+    {
+        "id": "gato",
+        "name": "Gato Menta",
+        "description": "Tema oscuro con gatos y huellas en tonos menta.",
+        "is_dark": true,
+        "preview": [
+            "#101916",
+            "#182724",
+            "#22d3ee",
+            "#a3e635"
+        ],
+        "version": "1.4.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "perro",
+        "name": "Perro",
+        "description": "Cálido, amigable y robusto, con tonos tierra.",
+        "is_dark": false,
+        "preview": [
+            "#fffaf3",
+            "#f5ead7",
+            "#8b5e3c",
+            "#4c8c4a"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/perro.json"
+    },
+    {
+        "id": "oled",
+        "name": "OLED negro",
+        "description": "Negro puro, ideal para pantallas OLED.",
+        "is_dark": true,
+        "preview": [
+            "#000000",
+            "#101010",
+            "#4f8cff",
+            "#2dd4a7"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/oled.json"
+    },
+    {
+        "id": "sepia",
+        "name": "Sepia",
+        "description": "Tonos cálidos para lectura cómoda.",
+        "is_dark": false,
+        "preview": [
+            "#f4ecd8",
+            "#fff8e8",
+            "#8b5e34",
+            "#5f8f3a"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/sepia.json"
+    },
+    {
+        "id": "high-contrast",
+        "name": "Alto contraste",
+        "description": "Máxima legibilidad y contraste.",
+        "is_dark": true,
+        "preview": [
+            "#000000",
+            "#111111",
+            "#00aaff",
+            "#00ff88"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/high-contrast.json"
+    },
+    {
+        "id": "commit",
+        "name": "Estilo commit",
+        "description": "Inspirado en terminal/git, con acentos verdes.",
+        "is_dark": true,
+        "preview": [
+            "#0d1117",
+            "#161b22",
+            "#238636",
+            "#58a6ff"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/commit.json"
+    },
+    {
+        "id": "gato-morado",
+        "name": "Gato Morado",
+        "description": "Tema oscuro con gatos y huellas en tonos morados.",
+        "is_dark": true,
+        "preview": [
+            "#171326",
+            "#211a36",
+            "#c084fc",
+            "#f472b6"
+        ],
+        "version": "1.4.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-morado.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-naranja",
+        "name": "Gato Naranja",
+        "description": "Tema oscuro con gatos y huellas en tonos naranja.",
+        "is_dark": true,
+        "preview": [
+            "#1d140f",
+            "#2a1c14",
+            "#fb923c",
+            "#fbbf24"
+        ],
+        "version": "1.4.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-naranja.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-github",
+        "name": "Gato GitHub",
+        "description": "Oscuro inspirado en GitHub con gatos y huellas.",
+        "is_dark": true,
+        "preview": [
+            "#0d1117",
+            "#161b22",
+            "#238636",
+            "#58a6ff"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-github.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-sakura",
+        "name": "Gato Sakura",
+        "description": "Rosa sakura suave con gatos y huellas.",
+        "is_dark": true,
+        "preview": [
+            "#1a1218",
+            "#271a24",
+            "#f472b6",
+            "#fda4af"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-sakura.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-oceano",
+        "name": "Gato Océano",
+        "description": "Azules profundos con gatos marinos y huellas.",
+        "is_dark": true,
+        "preview": [
+            "#08151d",
+            "#102330",
+            "#38bdf8",
+            "#22d3ee"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-oceano.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-bosque",
+        "name": "Gato Bosque",
+        "description": "Verdes naturales con gatos y huellas en el bosque.",
+        "is_dark": true,
+        "preview": [
+            "#0f1a14",
+            "#182a20",
+            "#4ade80",
+            "#a3e635"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-bosque.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-atardecer",
+        "name": "Gato Atardecer",
+        "description": "Tonos cálidos de atardecer con gatos juguetones.",
+        "is_dark": true,
+        "preview": [
+            "#1c1210",
+            "#2e1d18",
+            "#fb7185",
+            "#fb923c"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-atardecer.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-lavanda",
+        "name": "Gato Lavanda",
+        "description": "Lavanda suave con gatos elegantes y huellas.",
+        "is_dark": true,
+        "preview": [
+            "#151320",
+            "#211d33",
+            "#a78bfa",
+            "#c4b5fd"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-lavanda.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-fuego",
+        "name": "Gato Fuego",
+        "description": "Rojo y naranja intenso con gatos de fuego.",
+        "is_dark": true,
+        "preview": [
+            "#1a0c0a",
+            "#2d1512",
+            "#f97316",
+            "#ef4444"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-fuego.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-hielo",
+        "name": "Gato Hielo",
+        "description": "Azules helados con gatos y huellas cristalinas.",
+        "is_dark": true,
+        "preview": [
+            "#0b1720",
+            "#122535",
+            "#67e8f9",
+            "#bae6fd"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-hielo.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-chocolate",
+        "name": "Gato Chocolate",
+        "description": "Marrones cálidos con gatos crema y caramelo.",
+        "is_dark": true,
+        "preview": [
+            "#1a120d",
+            "#2a1d15",
+            "#d97706",
+            "#fcd34d"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-chocolate.json?v=2026-11-28-user-svgs"
+    },
+    {
+        "id": "gato-midnight",
+        "name": "Gato Midnight",
+        "description": "Azul medianoche con gatos plateados y huellas.",
+        "is_dark": true,
+        "preview": [
+            "#0b1020",
+            "#151d35",
+            "#818cf8",
+            "#a5b4fc"
+        ],
+        "version": "1.0.0",
+        "download_url": "https://josefestevesp.github.io/financeVZ/themes/gato-midnight.json?v=2026-11-28-user-svgs"
+    }
 ]
