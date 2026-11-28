@@ -26,6 +26,10 @@ const MIGRATIONS: &[M<'_>] = &[
     M::up(include_str!("../migrations/0008_activity_log.sql")),
     M::up(include_str!("../migrations/0009_original_amount.sql")),
     M::up(include_str!("../migrations/0010_credit_card.sql")),
+    M::up(include_str!("../migrations/0011_payment_last_day.sql")),
+    M::up(include_str!(
+        "../migrations/0012_payment_first_active_period.sql"
+    )),
 ];
 
 pub struct SqliteRepository {
@@ -432,7 +436,7 @@ impl SqliteRepository {
         let mut stmt = self.conn.prepare(
             "SELECT id, name, amount_cents, currency, category_id, due_day, due_date,
                     payment_method, kind, note, last_paid_period, is_active,
-                    statement_closing_day, payment_due_day
+                    statement_closing_day, payment_due_day, due_day_last, first_active_period
              FROM recurring_payments ORDER BY id",
         )?;
         let rows = stmt.query_map([], |row| {
@@ -451,6 +455,8 @@ impl SqliteRepository {
                 is_active: row.get::<_, i64>(11)? == 1,
                 statement_closing_day: row.get(12)?,
                 payment_due_day: row.get(13)?,
+                due_day_last: row.get::<_, i64>(14).unwrap_or(0) != 0,
+                first_active_period: row.get(15)?,
             })
         })?;
         backup.payments = rows.collect::<Result<Vec<_>, _>>()?;
@@ -610,8 +616,8 @@ impl SqliteRepository {
             tx.execute(
                 "INSERT INTO recurring_payments (id, name, amount_cents, currency, category_id,
                         due_day, due_date, payment_method, kind, note, last_paid_period, is_active,
-                        statement_closing_day, payment_due_day, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+                        statement_closing_day, payment_due_day, due_day_last, first_active_period, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
                 params![
                     payment.id,
                     payment.name,
@@ -627,6 +633,8 @@ impl SqliteRepository {
                     i64::from(payment.is_active),
                     payment.statement_closing_day,
                     payment.payment_due_day,
+                    i64::from(payment.due_day_last),
+                    payment.first_active_period,
                     backup.exported_at,
                     backup.exported_at,
                 ],
@@ -768,7 +776,7 @@ impl SqliteRepository {
         let mut stmt = self.conn.prepare(
             "SELECT id, kind, name, amount_cents, currency, category_id, due_day,
                     due_date, payment_method, note, last_paid_period, is_active,
-                    statement_closing_day, payment_due_day
+                    statement_closing_day, payment_due_day, due_day_last, first_active_period
              FROM recurring_payments WHERE is_active = 1 ORDER BY due_date, due_day, name",
         )?;
         let rows = stmt.query_map([], mapping::recurring_from_row)?;
@@ -785,8 +793,8 @@ impl SqliteRepository {
         self.conn.execute(
             "INSERT INTO recurring_payments
              (kind, name, amount_cents, currency, category_id, due_day, due_date,
-              payment_method, note, statement_closing_day, payment_due_day, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+              payment_method, note, statement_closing_day, payment_due_day, due_day_last, first_active_period, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
             params![
                 new.kind.as_str(),
                 new.name.trim(),
@@ -799,6 +807,9 @@ impl SqliteRepository {
                 new.note,
                 new.statement_closing_day.map(i64::from),
                 new.payment_due_day.map(i64::from),
+                i64::from(new.due_day_last),
+                new.first_active_period
+                    .map(|(y, m)| format!("{y:04}-{m:02}")),
                 now,
                 now,
             ],

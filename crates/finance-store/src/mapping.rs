@@ -87,6 +87,14 @@ pub fn recurring_from_row(row: &Row<'_>) -> Result<RecurringPayment, Error> {
 
     let closing: Option<i64> = row.get("statement_closing_day")?;
     let payment_due: Option<i64> = row.get("payment_due_day")?;
+    let due_day_last: i64 = row.get("due_day_last").unwrap_or(0);
+    let first_active: Option<String> = row.get("first_active_period").unwrap_or(None);
+    let first_active_period = first_active.and_then(|value| {
+        let mut parts = value.split('-');
+        let year = parts.next()?.parse().ok()?;
+        let month = parts.next()?.parse().ok()?;
+        Some((year, month))
+    });
     Ok(RecurringPayment {
         id: RecurringPaymentId::new(row.get("id")?),
         kind: RecurringKind::parse(&row.get::<_, String>("kind")?),
@@ -101,5 +109,7 @@ pub fn recurring_from_row(row: &Row<'_>) -> Result<RecurringPayment, Error> {
         is_active: row.get::<_, i64>("is_active")? == 1,
         statement_closing_day: closing.filter(|d| *d > 0).map(|d| d as u8),
         payment_due_day: payment_due.filter(|d| *d > 0).map(|d| d as u8),
+        due_day_last: due_day_last != 0,
+        first_active_period,
     })
 }

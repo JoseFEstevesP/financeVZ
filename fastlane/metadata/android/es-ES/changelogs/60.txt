@@ -1,0 +1,4 @@
+• Pagos mensuales: opción "Último día del mes" (ajusta a 28/29/30/31).
+• Pagos mensuales: elige primer vencimiento "Este mes" o "Siguiente mes".
+• Los pagos mensuales pagados pasan al siguiente periodo en vez de mostrarse como "vence mañana".
+• El banner de actualización ajusta su ancho para evitar cortes de texto.

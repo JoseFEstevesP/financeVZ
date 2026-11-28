@@ -356,10 +356,10 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
   transform: translateX(-50%); z-index: 20; background: var(--toast-bg); color: var(--toast-text);
   border: 1px solid var(--toast-border); border-radius: 999px; padding: .6875rem 1.25rem; font-size: .875rem;
   font-weight: 600; box-shadow: 0 .625rem 1.875rem var(--shadow); white-space: nowrap; }
-.update-banner { position: fixed; left: 1rem; right: 1rem; bottom: calc(5.25rem + env(safe-area-inset-bottom));
-  z-index: 19; background: var(--chip-active-bg); color: var(--link); border: 1px solid var(--link-border);
+.update-banner { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  width: max-content; max-width: calc(100% - 2rem); box-sizing: border-box; z-index: 19; background: var(--chip-active-bg); color: var(--link); border: 1px solid var(--link-border);
   border-radius: .875rem; padding: .75rem 1rem; font-size: .8125rem; font-weight: 600; text-align: center;
-  box-shadow: 0 .625rem 1.875rem var(--shadow); cursor: pointer; }
+  box-shadow: 0 .625rem 1.875rem var(--shadow); cursor: pointer; white-space: normal; }
 .bottom-nav { display: flex; border-top: 1px solid var(--nav-border); background: var(--nav-bg);
   padding-bottom: env(safe-area-inset-bottom); }
 .file-drop { position: relative; display: flex; align-items: center; gap: .75rem;

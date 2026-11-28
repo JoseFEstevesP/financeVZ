@@ -183,6 +183,8 @@ pub struct AppState {
     pub cashea_purchase_date: String,
     pub credit_closing_day: String,
     pub credit_due_day: String,
+    pub payment_due_day_last: bool,
+    pub payment_start_next_month: bool,
     pub payment_category_id: Option<CategoryId>,
     pub feedback: Option<String>,
     pub toast: Option<String>,
@@ -272,6 +274,8 @@ impl AppState {
             cashea_purchase_date: Local::now().date_naive().to_string(),
             credit_closing_day: String::new(),
             credit_due_day: String::new(),
+            payment_due_day_last: false,
+            payment_start_next_month: false,
             payment_category_id: None,
             feedback: None,
             toast: None,
@@ -1159,7 +1163,8 @@ impl AppState {
             self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
             return;
         };
-        let (due_day, due_date, statement_closing_day, payment_due_day) = if is_credit {
+        let (due_day, due_date, statement_closing_day, payment_due_day, due_day_last) = if is_credit
+        {
             let Ok(closing) = self.credit_closing_day.trim().parse::<u8>() else {
                 self.feedback = Some("Escribe el día de corte (1-31)".into());
                 return;
@@ -1172,26 +1177,31 @@ impl AppState {
                 self.feedback = Some("Los días de corte y límite deben estar entre 1 y 31".into());
                 return;
             }
-            (due, None, Some(closing), Some(due))
+            (due, None, Some(closing), Some(due), false)
         } else {
             match self.payment_kind {
                 PaymentKind::Monthly => {
-                    let Ok(day) = self.payment_day.trim().parse::<u8>() else {
-                        self.feedback = Some("Escribe el día de vencimiento (1-31)".into());
-                        return;
+                    let day = if self.payment_due_day_last {
+                        31
+                    } else {
+                        let Ok(day) = self.payment_day.trim().parse::<u8>() else {
+                            self.feedback = Some("Escribe el día de vencimiento (1-31)".into());
+                            return;
+                        };
+                        if !(1..=31).contains(&day) {
+                            self.feedback = Some("El día debe estar entre 1 y 31".into());
+                            return;
+                        }
+                        day
                     };
-                    if !(1..=31).contains(&day) {
-                        self.feedback = Some("El día debe estar entre 1 y 31".into());
-                        return;
-                    }
-                    (day, None, None, None)
+                    (day, None, None, None, self.payment_due_day_last)
                 }
                 PaymentKind::OneTime => {
                     let Ok(date) = NaiveDate::parse_from_str(&self.payment_date, "%Y-%m-%d") else {
                         self.feedback = Some("Elige la fecha del pago".into());
                         return;
                     };
-                    (date.day() as u8, Some(date), None, None)
+                    (date.day() as u8, Some(date), None, None, false)
                 }
             }
         };
@@ -1207,6 +1217,19 @@ impl AppState {
             Some(note) => format!("{name} · {note}"),
             None => name.clone(),
         };
+        let first_active_period = if !is_credit
+            && self.payment_kind == PaymentKind::Monthly
+            && self.payment_start_next_month
+        {
+            let today = Local::now().date_naive();
+            Some(if today.month() == 12 {
+                (today.year() + 1, 1)
+            } else {
+                (today.year(), today.month() + 1)
+            })
+        } else {
+            None
+        };
         let payment = NewRecurringPayment {
             kind: self.recurring_kind,
             name,
@@ -1218,12 +1241,17 @@ impl AppState {
             note,
             statement_closing_day,
             payment_due_day,
+            due_day_last,
+            first_active_period,
         };
         let result = self
             .repo
             .lock()
-            .map_err(|_| ())
-            .and_then(|repo| repo.add_recurring_payment(&payment).map_err(|_| ()));
+            .map_err(|e| e.to_string())
+            .and_then(|repo| {
+                repo.add_recurring_payment(&payment)
+                    .map_err(|e| e.to_string())
+            });
         match result {
             Ok(id) => {
                 self.log_activity(ActivityKind::PaymentCreated, id.get(), summary, usd_cents);
@@ -1233,6 +1261,8 @@ impl AppState {
                 self.payment_note.clear();
                 self.credit_closing_day.clear();
                 self.credit_due_day.clear();
+                self.payment_due_day_last = false;
+                self.payment_start_next_month = false;
                 self.feedback = Some(if is_credit {
                     "Tarjeta de crédito creada".into()
                 } else {
@@ -1243,7 +1273,9 @@ impl AppState {
                 });
                 self.refresh();
             }
-            Err(()) => self.feedback = Some("No se pudo crear el pago".into()),
+            Err(e) => {
+                self.feedback = Some(format!("No se pudo crear el pago: {e}"));
+            }
         }
     }
 
@@ -1366,6 +1398,8 @@ impl AppState {
                 note: Some(note),
                 statement_closing_day: None,
                 payment_due_day: None,
+                due_day_last: false,
+                first_active_period: None,
             };
             match self
                 .repo

@@ -1,3 +1,4 @@
+use chrono::Datelike;
 use dioxus::prelude::*;
 use finance_core::{
     CategoryId, PaymentMethod, PaymentStatus, RecurringKind, RecurringPayment, RecurringPaymentId,
@@ -124,13 +125,15 @@ pub fn Payments(props: PaymentsProps) -> Element {
     let mut state = props.state;
     let snapshot = state.read();
     let rate = snapshot.exchange_rate_cents;
+    let today = chrono::Local::now().date_naive();
     let rows: Vec<PaymentRow> = snapshot
         .payments
         .iter()
         .map(|payment| {
-            let status = payment.status(chrono::Local::now().date_naive());
+            let status = payment.status(today);
             let schedule = match payment.due_date {
                 Some(date) => format!("fecha {}", format_date(date)),
+                None if payment.due_day_last => "último día del mes".to_owned(),
                 None => format!("día {}", payment.due_day),
             };
             let mut detail = vec![payment.method.label().to_owned(), schedule];
@@ -146,21 +149,28 @@ pub fn Payments(props: PaymentsProps) -> Element {
             {
                 detail.push(note.trim().to_owned());
             }
-            let recommendation = credit_recommendation(payment, chrono::Local::now().date_naive());
+            let recommendation = credit_recommendation(payment, today);
+            let paid_this_period = !payment.is_one_time()
+                && payment.last_paid_period == Some((today.year(), today.month()));
             PaymentRow {
                 id: payment.id,
                 name: payment.name.clone(),
                 amount: money_usd(payment.amount.cents()),
                 secondary: money_ves(payment.amount.cents(), rate),
-                status: payment_status_text(status),
+                status: if paid_this_period {
+                    format!("Pagado este mes · {}", payment_status_text(status))
+                } else {
+                    payment_status_text(status)
+                },
                 kind: payment.kind,
                 detail: detail.join(" · "),
                 recommendation,
-                done: status == PaymentStatus::Paid,
-                urgent: matches!(
-                    status,
-                    PaymentStatus::Overdue(_) | PaymentStatus::DueSoon(_)
-                ),
+                done: status == PaymentStatus::Paid || paid_this_period,
+                urgent: !paid_this_period
+                    && matches!(
+                        status,
+                        PaymentStatus::Overdue(_) | PaymentStatus::DueSoon(_)
+                    ),
             }
         })
         .collect();
@@ -418,14 +428,47 @@ pub fn Payments(props: PaymentsProps) -> Element {
                         },
                     }
                 } else if payment_kind == PaymentKind::Monthly {
-                    label { class: "field-label", "Día de vencimiento" }
-                    input {
-                        class: "text-input",
-                        value: day,
-                        inputmode: "numeric",
-                        placeholder: "25",
-                        maxlength: "2",
-                        oninput: move |event| { state.write().payment_day = event.value(); },
+                    div { class: "category-grid two",
+                        button {
+                            class: if !state.read().payment_due_day_last { "chip active" } else { "chip" },
+                            onclick: move |_| state.write().payment_due_day_last = false,
+                            Icon { name: "calendar", class: "chip-icon" }
+                            span { "Día fijo" }
+                        }
+                        button {
+                            class: if state.read().payment_due_day_last { "chip active" } else { "chip" },
+                            onclick: move |_| state.write().payment_due_day_last = true,
+                            Icon { name: "repeat", class: "chip-icon" }
+                            span { "Último día" }
+                        }
+                    }
+                    if !state.read().payment_due_day_last {
+                        label { class: "field-label", "Día de vencimiento" }
+                        input {
+                            class: "text-input",
+                            value: day,
+                            inputmode: "numeric",
+                            placeholder: "25",
+                            maxlength: "2",
+                            oninput: move |event| { state.write().payment_day = event.value(); },
+                        }
+                    } else {
+                        p { class: "muted", "Se vence el último día de cada mes (28/29/30/31 según corresponda)." }
+                    }
+                    label { class: "field-label", "Primer vencimiento" }
+                    div { class: "category-grid two",
+                        button {
+                            class: if !state.read().payment_start_next_month { "chip active" } else { "chip" },
+                            onclick: move |_| state.write().payment_start_next_month = false,
+                            Icon { name: "calendar", class: "chip-icon" }
+                            span { "Este mes" }
+                        }
+                        button {
+                            class: if state.read().payment_start_next_month { "chip active" } else { "chip" },
+                            onclick: move |_| state.write().payment_start_next_month = true,
+                            Icon { name: "repeat", class: "chip-icon" }
+                            span { "Siguiente mes" }
+                        }
                     }
                 } else {
                     label { class: "field-label", "Fecha del pago" }

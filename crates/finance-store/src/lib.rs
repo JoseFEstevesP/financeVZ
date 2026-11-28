@@ -121,6 +121,8 @@ mod tests {
             note: Some("Cuota 1/6".into()),
             statement_closing_day: None,
             payment_due_day: None,
+            due_day_last: false,
+            first_active_period: None,
         };
         let id = repo.add_recurring_payment(&payment).unwrap();
         let payments = repo.recurring_payments().unwrap();
@@ -151,7 +153,7 @@ mod tests {
 
         let payments = repo.recurring_payments().unwrap();
         assert_eq!(payments[0].last_paid_period, Some((2026, 11)));
-        assert_eq!(payments[0].status(local_date), PaymentStatus::Paid);
+        assert_eq!(payments[0].status(local_date), PaymentStatus::Pending(35));
         assert_eq!(
             repo.expenses_between(local_date, local_date).unwrap().len(),
             1
@@ -176,6 +178,8 @@ mod tests {
             note: Some("Cuota 3/6".into()),
             statement_closing_day: None,
             payment_due_day: None,
+            due_day_last: false,
+            first_active_period: None,
         };
         let id = repo.add_recurring_payment(&payment).unwrap();
         let payments = repo.recurring_payments().unwrap();

@@ -93,6 +93,10 @@ pub struct NewRecurringPayment {
     pub statement_closing_day: Option<u8>,
     /// Día límite de pago (tarjeta de crédito). 0/None = no aplica.
     pub payment_due_day: Option<u8>,
+    /// Si es true, el vencimiento mensual es el último día del mes.
+    pub due_day_last: bool,
+    /// Primer periodo mensual activo (YYYY-MM). Permite iniciar en el mes siguiente.
+    pub first_active_period: Option<(i32, u32)>,
 }
 
 impl NewRecurringPayment {
@@ -102,6 +106,9 @@ impl NewRecurringPayment {
             return Err(DomainError::InvalidPaymentName);
         }
         if self.due_date.is_none() && !(1..=31).contains(&self.due_day) {
+            return Err(DomainError::InvalidDueDay);
+        }
+        if self.due_day_last && self.due_date.is_some() {
             return Err(DomainError::InvalidDueDay);
         }
         if self.amount.cents() < 0 {
@@ -145,6 +152,10 @@ pub struct RecurringPayment {
     pub is_active: bool,
     pub statement_closing_day: Option<u8>,
     pub payment_due_day: Option<u8>,
+    /// Si es true, el vencimiento mensual es el último día del mes.
+    pub due_day_last: bool,
+    /// Primer periodo mensual activo (YYYY-MM).
+    pub first_active_period: Option<(i32, u32)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,26 +171,59 @@ impl RecurringPayment {
         self.due_date.is_some()
     }
 
+    pub fn effective_due_day(&self, year: i32, month: u32) -> u8 {
+        if self.due_day_last {
+            last_day_of_month(year, month)
+        } else {
+            self.due_day
+        }
+    }
+
     pub fn due_date(&self, year: i32, month: u32) -> NaiveDate {
         if let Some(day) = self.due_date {
             return day;
         }
-        (1..=self.due_day)
+        let day = self.effective_due_day(year, month);
+        (1..=day)
             .rev()
-            .find_map(|day| NaiveDate::from_ymd_opt(year, month, day.into()))
+            .find_map(|d| NaiveDate::from_ymd_opt(year, month, d.into()))
             .expect("mes válido")
+    }
+
+    fn next_period((year, month): (i32, u32)) -> (i32, u32) {
+        if month == 12 {
+            (year + 1, 1)
+        } else {
+            (year, month + 1)
+        }
+    }
+
+    fn period_is_before(a: (i32, u32), b: (i32, u32)) -> bool {
+        a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
+    }
+
+    fn active_period(&self, today: NaiveDate) -> (i32, u32) {
+        let current = (today.year(), today.month());
+        if let Some(first) = self.first_active_period
+            && Self::period_is_before(current, first)
+        {
+            return first;
+        }
+        current
     }
 
     pub fn status(&self, today: NaiveDate) -> PaymentStatus {
         if self.is_one_time() && self.last_paid_period.is_some() {
             return PaymentStatus::Paid;
         }
-        if !self.is_one_time() && self.last_paid_period == Some((today.year(), today.month())) {
-            return PaymentStatus::Paid;
-        }
-        Self::status_from_days(
-            (self.due_date(today.year(), today.month()) - today).num_days() as i32,
-        )
+        let period = self.active_period(today);
+        let effective_period = if !self.is_one_time() && self.last_paid_period == Some(period) {
+            Self::next_period(period)
+        } else {
+            period
+        };
+        let due = self.due_date(effective_period.0, effective_period.1);
+        Self::status_from_days((due - today).num_days() as i32)
     }
 
     fn status_from_days(days: i32) -> PaymentStatus {
@@ -189,6 +233,18 @@ impl RecurringPayment {
             days => PaymentStatus::Pending(days),
         }
     }
+}
+
+fn last_day_of_month(year: i32, month: u32) -> u8 {
+    let (ny, nm) = if month == 12 {
+        (year + 1, 1)
+    } else {
+        (year, month + 1)
+    };
+    NaiveDate::from_ymd_opt(ny, nm, 1)
+        .and_then(|d| d.pred_opt())
+        .map(|d| d.day() as u8)
+        .unwrap_or(30)
 }
 
 #[cfg(test)]
@@ -211,6 +267,8 @@ mod tests {
             is_active: true,
             statement_closing_day: None,
             payment_due_day: None,
+            due_day_last: false,
+            first_active_period: None,
         }
     }
 
@@ -227,6 +285,8 @@ mod tests {
             note: None,
             statement_closing_day: None,
             payment_due_day: None,
+            due_day_last: false,
+            first_active_period: None,
         };
         assert_eq!(new.validate(), Ok(()));
         new.due_day = 32;
@@ -249,6 +309,8 @@ mod tests {
             note: None,
             statement_closing_day: Some(20),
             payment_due_day: Some(15),
+            due_day_last: false,
+            first_active_period: None,
         };
         assert_eq!(new.validate(), Ok(()));
         new.statement_closing_day = Some(0);
@@ -278,7 +340,16 @@ mod tests {
 
         let mut paid = payment(5);
         paid.last_paid_period = Some((2026, 11));
-        assert_eq!(paid.status(today), PaymentStatus::Paid);
+        assert_eq!(paid.status(today), PaymentStatus::Pending(15));
+    }
+
+    #[test]
+    fn monthly_paid_this_month_rolls_to_next_month() {
+        let today = NaiveDate::from_ymd_opt(2026, 11, 28).unwrap();
+        let mut paid = payment(30);
+        paid.last_paid_period = Some((2026, 11));
+        // Mañana es 29, vence el 30 del mes siguiente => 32 días, no "vence mañana"
+        assert_eq!(paid.status(today), PaymentStatus::Pending(32));
     }
 
     #[test]
@@ -310,5 +381,31 @@ mod tests {
         assert_eq!(PaymentMethod::parse("cash"), PaymentMethod::Cash);
         assert_eq!(PaymentMethod::parse("otro"), PaymentMethod::Other);
         assert_eq!(PaymentMethod::Cashea.label(), "Cashea");
+    }
+
+    #[test]
+    fn last_day_of_month_handles_short_months() {
+        let mut p = payment(31);
+        p.due_day_last = true;
+        assert_eq!(
+            p.due_date(2026, 2),
+            NaiveDate::from_ymd_opt(2026, 2, 28).unwrap()
+        );
+        assert_eq!(
+            p.due_date(2024, 2),
+            NaiveDate::from_ymd_opt(2024, 2, 29).unwrap()
+        );
+        assert_eq!(
+            p.due_date(2026, 11),
+            NaiveDate::from_ymd_opt(2026, 11, 30).unwrap()
+        );
+    }
+
+    #[test]
+    fn monthly_can_start_next_month() {
+        let today = NaiveDate::from_ymd_opt(2026, 11, 28).unwrap();
+        let mut p = payment(30);
+        p.first_active_period = Some((2026, 12));
+        assert_eq!(p.status(today), PaymentStatus::Pending(32));
     }
 }

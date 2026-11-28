@@ -1,0 +1,4 @@
+• Monthly payments: "Last day of month" option (28/29/30/31 aware).
+• Monthly payments: choose first due period as "This month" or "Next month".
+• Fixed paid monthly payments rolling to next period instead of showing due tomorrow.
+• Update banner now auto-sizes to avoid text clipping.

@@ -164,6 +164,10 @@ pub struct BackupPayment {
     pub statement_closing_day: Option<i64>,
     #[serde(default)]
     pub payment_due_day: Option<i64>,
+    #[serde(default)]
+    pub due_day_last: bool,
+    #[serde(default)]
+    pub first_active_period: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

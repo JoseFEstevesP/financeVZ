@@ -4,6 +4,18 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.60] - 2026-11-28
+
+### Añadido
+
+- Pagos mensuales: opción "Último día del mes" (ajusta a 28/29/30/31).
+- Pagos mensuales: opción de primer vencimiento "Este mes" o "Siguiente mes".
+
+### Corregido
+
+- Pagos mensuales pagados del mes actual pasan al siguiente periodo en el estado/countdown, en vez de quedar como vencidos mañana.
+- Banner de actualización con ancho automático para evitar corte de texto.
+
 ## [0.1.59] - 2026-11-28
 
 ### Corregido
