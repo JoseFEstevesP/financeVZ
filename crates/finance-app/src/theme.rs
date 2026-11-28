@@ -141,7 +141,7 @@ pub fn load_installed_themes() -> Vec<ThemeDef> {
         }
         if let Ok(text) = std::fs::read_to_string(&path)
             && let Ok(mut theme) = serde_json::from_str::<ThemeDef>(&text)
-            && validate_theme(&theme).is_ok()
+            && validate_theme(&mut theme).is_ok()
         {
             theme.builtin = false;
             theme.css_class = format!("theme-{}", theme.id);
@@ -153,11 +153,12 @@ pub fn load_installed_themes() -> Vec<ThemeDef> {
 }
 
 pub fn save_installed_theme(theme: &ThemeDef) -> Result<PathBuf, String> {
-    validate_theme(theme)?;
+    let mut theme = theme.clone();
+    validate_theme(&mut theme)?;
     let dir = themes_dir().ok_or_else(|| "No se pudo acceder al almacenamiento".to_owned())?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("No se pudo crear carpeta de temas: {e}"))?;
     let path = dir.join(format!("{}.json", theme.id));
-    let json = serde_json::to_string_pretty(theme).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string_pretty(&theme).map_err(|e| e.to_string())?;
     std::fs::write(&path, json).map_err(|e| format!("No se pudo guardar el tema: {e}"))?;
     Ok(path)
 }
@@ -175,7 +176,7 @@ pub fn remove_installed_theme(id: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn validate_theme(theme: &ThemeDef) -> Result<(), String> {
+pub fn validate_theme(theme: &mut ThemeDef) -> Result<(), String> {
     let id = sanitize_id(&theme.id).ok_or_else(|| "ID de tema inválido".to_owned())?;
     if theme.builtin && id != "dark" && id != "light" {
         return Err("Solo oscuro y claro pueden ser temas integrados".to_owned());
@@ -199,12 +200,25 @@ pub fn validate_theme(theme: &ThemeDef) -> Result<(), String> {
         if theme.vars.is_empty() {
             return Err("El tema descargado no tiene variables CSS".to_owned());
         }
+        let mut normalized = std::collections::BTreeMap::new();
         for (k, v) in &theme.vars {
-            if !k.starts_with("--") || k.chars().any(|c| !(c.is_ascii_alphanumeric() || c == '-')) {
+            let key = if k.starts_with("--") {
+                k.clone()
+            } else {
+                format!("--{k}")
+            };
+            if key
+                .chars()
+                .skip(2)
+                .any(|c| !(c.is_ascii_alphanumeric() || c == '-'))
+                || key == "--"
+            {
                 return Err(format!("Variable CSS inválida: {k}"));
             }
             validate_color(v)?;
+            normalized.insert(key, v.clone());
         }
+        theme.vars = normalized;
         for required in REQUIRED_VARS {
             if !theme.vars.contains_key(*required) {
                 return Err(format!("Falta la variable {required}"));
@@ -304,15 +318,16 @@ pub fn sanitize_extra_css(css: &str) -> String {
 pub fn css_for_installed(themes: &[ThemeDef]) -> String {
     let mut out = String::new();
     for theme in themes.iter().filter(|t| !t.builtin) {
-        if validate_theme(theme).is_err() {
+        let mut t = theme.clone();
+        if validate_theme(&mut t).is_err() {
             continue;
         }
-        out.push_str(&format!(".{} {{\n", theme.css_class));
-        for (k, v) in &theme.vars {
+        out.push_str(&format!(".{} {{\n", t.css_class));
+        for (k, v) in &t.vars {
             out.push_str(&format!("  {k}: {v};\n"));
         }
         out.push_str("}\n");
-        let extra = sanitize_extra_css(&theme.extra_css);
+        let extra = sanitize_extra_css(&t.extra_css);
         if !extra.is_empty() {
             out.push_str(&extra);
             if !extra.ends_with('\n') {
@@ -367,6 +382,7 @@ mod tests {
             extra_css: String::new(),
             builtin: false,
         };
-        assert!(validate_theme(&theme).is_ok());
+        let mut t = theme;
+        assert!(validate_theme(&mut t).is_ok());
     }
 }

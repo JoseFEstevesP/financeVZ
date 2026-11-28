@@ -98,15 +98,9 @@ pub fn Settings(props: SettingsProps) -> Element {
 
                 h4 { class: "subheading", "Más temas" }
                 p { class: "muted",
-                    "Explora y descarga temas desde la página web del proyecto."
+                    "Descarga temas adicionales desde el catálogo."
                 }
                 div { class: "row-buttons",
-                    a {
-                        class: "secondary",
-                        href: "https://josefestevesp.github.io/financeVZ/themes.html",
-                        target: "_blank",
-                        "Ver temas en la web"
-                    }
                     button {
                         class: "secondary",
                         onclick: move |_| app_state.write().refresh_theme_catalog(),

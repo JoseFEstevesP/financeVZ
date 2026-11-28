@@ -4,6 +4,18 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.57] - 2026-11-28
+
+### Añadido
+
+- Nuevos temas descargables: 5 variantes de perro, 6 temas panda y 4 temas modernos.
+- SVGs de fondo distintos por cada tema de perro y panda.
+
+### Cambiado
+
+- Configuración: se quitó el botón redundante "Ver temas en la web"; queda "Buscar temas" para el catálogo.
+- `validate_theme` normaliza claves de variables CSS (`accent` → `--accent`) al validar/instalar temas.
+
 ## [0.1.56] - 2026-11-28
 
 ### Corregido

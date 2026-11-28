@@ -1,0 +1,3 @@
+• Nuevos temas descargables: 5 variantes de perro, 6 temas panda y 4 temas modernos.
+• Cada tema de perro/panda usa ahora SVGs de fondo distintos.
+• Ajustes: se quitó el botón redundante "Ver temas en la web".

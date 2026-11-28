@@ -1,0 +1,3 @@
+• New downloadable themes: 5 dog variants, 6 panda themes, and 4 modern themes.
+• Each dog/panda theme now uses distinct SVG backgrounds.
+• Settings: removed redundant "View themes on web" button.
