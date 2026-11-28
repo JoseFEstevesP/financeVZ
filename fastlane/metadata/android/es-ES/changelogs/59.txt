@@ -1,0 +1,2 @@
+• Corrige la actualización de tasa USD/VES: usa BCV si DolarAPI está desactualizada.
+• Guarda la fecha real de la tasa y refresca la UI tras actualizar.

@@ -1,0 +1,2 @@
+• Fix USD/VES rate refresh: falls back to BCV when DolarAPI is stale.
+• Stores the rate's actual date and refreshes UI after update.

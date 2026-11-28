@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.59] - 2026-11-28
+
+### Corregido
+
+- Tasa USD/VES: si DolarAPI devuelve una fecha anterior a hoy, se usa el BCV del día actual; se guarda la fecha real de la tasa y se refresca el estado tras actualizar.
+
 ## [0.1.58] - 2026-11-28
 
 ### Corregido

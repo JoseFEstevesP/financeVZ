@@ -5,7 +5,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use chrono::Local;
+use chrono::{Local, NaiveDate};
 use serde::Deserialize;
 #[cfg(feature = "self-update")]
 use sha2::{Digest, Sha256};
@@ -22,6 +22,8 @@ const GITHUB_RELEASES_URL: &str =
 #[derive(Deserialize)]
 struct DolarApiResponse {
     promedio: Option<f64>,
+    #[serde(default, rename = "fechaActualizacion")]
+    fecha_actualizacion: Option<String>,
 }
 
 fn parse_bcv_rate(html: &str) -> Option<i64> {
@@ -46,10 +48,18 @@ fn parse_dolarapi_rate(promedio: Option<f64>) -> Option<i64> {
     Some((value * 100.0).round() as i64)
 }
 
-fn fetch_rate_from_dolarapi(agent: &ureq::Agent) -> Option<i64> {
+fn parse_dolarapi_date(fecha_actualizacion: Option<&str>) -> Option<NaiveDate> {
+    let raw = fecha_actualizacion?.trim();
+    NaiveDate::parse_from_str(raw.get(..10)?, "%Y-%m-%d").ok()
+}
+
+fn fetch_rate_from_dolarapi(agent: &ureq::Agent) -> Option<(i64, NaiveDate)> {
     let mut response = agent.get(DOLARAPI_URL).call().ok()?;
     let body: DolarApiResponse = response.body_mut().read_json().ok()?;
-    parse_dolarapi_rate(body.promedio)
+    let rate = parse_dolarapi_rate(body.promedio)?;
+    let day = parse_dolarapi_date(body.fecha_actualizacion.as_deref())
+        .unwrap_or_else(|| Local::now().date_naive());
+    Some((rate, day))
 }
 
 fn fetch_rate_from_bcv(agent: &ureq::Agent) -> Option<i64> {
@@ -72,7 +82,7 @@ pub fn http_agent() -> ureq::Agent {
         .new_agent()
 }
 
-pub fn fetch_exchange_rate() -> Option<(i64, &'static str)> {
+pub fn fetch_exchange_rate() -> Option<(i64, NaiveDate, &'static str)> {
     let secure_agent = http_agent();
     let bcv_agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(15)))
@@ -80,9 +90,14 @@ pub fn fetch_exchange_rate() -> Option<(i64, &'static str)> {
         .tls_config(TlsConfig::builder().disable_verification(true).build())
         .build()
         .new_agent();
-    fetch_rate_from_dolarapi(&secure_agent)
-        .map(|rate| (rate, "dolarapi"))
-        .or_else(|| fetch_rate_from_bcv(&bcv_agent).map(|rate| (rate, "bcv")))
+    let today = Local::now().date_naive();
+    match fetch_rate_from_dolarapi(&secure_agent) {
+        Some((rate, day)) if day >= today => Some((rate, day, "dolarapi")),
+        Some((rate, day)) => fetch_rate_from_bcv(&bcv_agent)
+            .map(|bcv_rate| (bcv_rate, today, "bcv"))
+            .or(Some((rate, day, "dolarapi"))),
+        None => fetch_rate_from_bcv(&bcv_agent).map(|rate| (rate, today, "bcv")),
+    }
 }
 
 #[cfg(feature = "self-update")]
@@ -960,6 +975,15 @@ mod tests {
         assert_eq!(parse_dolarapi_rate(None), None);
         assert_eq!(parse_dolarapi_rate(Some(0.0)), None);
         assert_eq!(parse_dolarapi_rate(Some(f64::NAN)), None);
+    }
+
+    #[test]
+    fn parses_dolarapi_date() {
+        assert_eq!(
+            parse_dolarapi_date(Some("2026-11-27T00:00:00-04:00")),
+            NaiveDate::from_ymd_opt(2026, 11, 27)
+        );
+        assert_eq!(parse_dolarapi_date(None), None);
     }
 
     #[cfg(feature = "self-update")]

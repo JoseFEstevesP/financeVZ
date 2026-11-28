@@ -664,14 +664,14 @@ impl AppState {
 
     pub fn update_rate_from_api(&mut self) {
         match platform::fetch_exchange_rate() {
-            Some((rate, source)) => {
+            Some((rate, day, source)) => {
                 self.exchange_rate_cents = rate;
                 self.rate_input = input_from_cents(rate);
-                let today = Local::now().date_naive();
                 if let Ok(repo) = self.repo.lock() {
                     let _ = repo.set_setting(RATE_SETTING, &rate.to_string());
-                    let _ = repo.set_rate_for_day(today, rate, source);
+                    let _ = repo.set_rate_for_day(day, rate, source);
                 }
+                self.refresh();
                 self.feedback = Some(format!("Tasa actualizada: {}", format_rate(rate)));
             }
             None => {
@@ -2399,12 +2399,11 @@ pub fn start_rate_refresh_loop(repo: Arc<Mutex<SqliteRepository>>) {
     std::thread::spawn(move || {
         loop {
             std::thread::sleep(StdDuration::from_secs(30 * 60));
-            if let Some((rate, source)) = platform::fetch_exchange_rate() {
-                let today = Local::now().date_naive();
-                if let Ok(guard) = repo.lock() {
-                    let _ = guard.set_setting(RATE_SETTING, &rate.to_string());
-                    let _ = guard.set_rate_for_day(today, rate, source);
-                }
+            if let Some((rate, day, source)) = platform::fetch_exchange_rate()
+                && let Ok(guard) = repo.lock()
+            {
+                let _ = guard.set_setting(RATE_SETTING, &rate.to_string());
+                let _ = guard.set_rate_for_day(day, rate, source);
             }
         }
     });
