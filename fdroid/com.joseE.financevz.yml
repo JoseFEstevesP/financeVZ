@@ -1,5 +1,5 @@
 Categories:
-  - Money
+  - Finance Manager
 License: GPL-3.0-only
 AuthorName: Jose F. Esteves P.
 WebSite: https://josefestevesp.github.io/financeVZ/
@@ -18,11 +18,26 @@ Builds:
     commit: v0.1.61
     sudo:
       - apt-get update
-      - apt-get install -y openjdk-17-jdk-headless
-    output: target/dx/finance-app/debug/android/app/app/build/outputs/apk/release/app-release-unsigned.apk
+      - apt-get install -y openjdk-21-jdk-headless build-essential pkg-config libssl-dev
+    output: 
+      target/dx/finance-app/debug/android/app/app/build/outputs/apk/release/app-release-unsigned.apk
     srclibs:
       - rustup@1.27.1
     build:
+      - sed -i 's/env -u CDPATH cd/cd/' scripts/build-release.sh scripts/build-android.sh
+        scripts/install-brand-icon.sh
+      - sed -i 's|export ANDROID_HOME="$HOME/Android/Sdk"|export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"|'
+        scripts/build-release.sh scripts/build-android.sh
+      - sed -i 's|export NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"|export NDK_HOME="${NDK_HOME:-$ANDROID_HOME/ndk/27.2.12479018}"|'
+        scripts/build-release.sh scripts/build-android.sh
+      - sed -i 's|export JAVA_HOME="$HOME/.local/share/financeVZ-toolchain/jdk"|export
+        JAVA_HOME="${JAVA_HOME:-$HOME/.local/share/financeVZ-toolchain/jdk}"|' scripts/build-release.sh
+        scripts/build-android.sh
+      - sed -i 's/CODE=$((LAST_CODE + 1))/CODE=$LAST_CODE/' scripts/build-release.sh
+        scripts/build-android.sh
+      - sed -i 's/dx build --android -p finance-app --target "$TARGET" $DX_FEATURES/dx
+        build --android -p finance-app --target "$TARGET" $DX_FEATURES || true/' scripts/build-release.sh
+        scripts/build-android.sh
       - $$rustup$$/rustup-init.sh -y --default-toolchain stable --target aarch64-linux-android
       - source $HOME/.cargo/env
       - cargo install dioxus-cli --version 0.7.10 --locked
@@ -30,12 +45,14 @@ Builds:
       - export ANDROID_SDK_ROOT=$$SDK$$
       - export NDK_HOME=$$NDK$$
       - export ANDROID_NDK_HOME=$$NDK$$
-      - export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+      - export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
       - export PATH="$HOME/.cargo/bin:$PATH"
       - FINANCEVZ_FDROID=1 bash scripts/build-release.sh aarch64-linux-android
     ndk: 27.2.12479018
 
 AutoUpdateMode: Version
-UpdateCheckMode: Tags
+UpdateCheckMode: Tags ^v[0-9.]+$
+UpdateCheckData: crates/finance-app/android/version-code.txt|(\d+)|CHANGELOG.md|##
+  \[([\d.]+)\]
 CurrentVersion: 0.1.61
 CurrentVersionCode: 61
