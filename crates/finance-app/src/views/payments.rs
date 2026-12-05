@@ -76,6 +76,8 @@ struct PaymentRow {
     recommendation: Option<String>,
     done: bool,
     urgent: bool,
+    partial: bool,
+    can_abonar: bool,
 }
 
 fn next_monthly_day(today: chrono::NaiveDate, day: u8) -> chrono::NaiveDate {
@@ -152,11 +154,28 @@ pub fn Payments(props: PaymentsProps) -> Element {
             let recommendation = credit_recommendation(payment, today);
             let paid_this_period = !payment.is_one_time()
                 && payment.last_paid_period == Some((today.year(), today.month()));
+            let done = status == PaymentStatus::Paid || paid_this_period;
+            if payment.is_one_time()
+                && payment.paid_cents > 0
+                && payment.paid_cents < payment.amount.cents()
+            {
+                detail.push(format!(
+                    "Abonado {} de {}",
+                    money_usd(payment.paid_cents),
+                    money_usd(payment.amount.cents())
+                ));
+            }
+            let remaining = payment.remaining_cents();
+            let display_cents = if done {
+                payment.amount.cents()
+            } else {
+                remaining
+            };
             PaymentRow {
                 id: payment.id,
                 name: payment.name.clone(),
-                amount: money_usd(payment.amount.cents()),
-                secondary: money_ves(payment.amount.cents(), rate),
+                amount: money_usd(display_cents),
+                secondary: money_ves(display_cents, rate),
                 status: if paid_this_period {
                     format!("Pagado este mes · {}", payment_status_text(status))
                 } else {
@@ -165,12 +184,17 @@ pub fn Payments(props: PaymentsProps) -> Element {
                 kind: payment.kind,
                 detail: detail.join(" · "),
                 recommendation,
-                done: status == PaymentStatus::Paid || paid_this_period,
+                done,
                 urgent: !paid_this_period
                     && matches!(
                         status,
                         PaymentStatus::Overdue(_) | PaymentStatus::DueSoon(_)
                     ),
+                partial: payment.is_one_time() && payment.paid_cents > 0 && !done,
+                can_abonar: payment.method == PaymentMethod::Cashea
+                    && payment.is_one_time()
+                    && !done
+                    && remaining > 0,
             }
         })
         .collect();
@@ -240,11 +264,18 @@ pub fn Payments(props: PaymentsProps) -> Element {
                                 }
                             }
                             span { class: "expense-amount", "{row.amount}" }
+                            if row.can_abonar {
+                                button {
+                                    class: "chip small",
+                                    onclick: move |_| state.write().request_abono(row.id),
+                                    "Abonar"
+                                }
+                            }
                             if !row.done {
                                 button {
                                     class: "primary small",
                                     onclick: move |_| state.write().pay_payment(row.id),
-                                    "Pagar"
+                                    if row.partial { "Pagar resto" } else { "Pagar" }
                                 }
                             }
                             button {

@@ -1,6 +1,6 @@
 use chrono::{Local, NaiveDate};
 use dioxus::prelude::*;
-use finance_core::{CategoryId, format_cents_input, format_rate};
+use finance_core::{CategoryId, MovementMethod, format_cents_input, format_rate};
 
 use crate::{
     components::{
@@ -52,16 +52,31 @@ pub fn Add(props: AddProps) -> Element {
     let evidence_name = snapshot.evidence_name.clone();
     let selected = snapshot.category_id;
     let entry_currency = snapshot.entry_currency;
+    let split_mode = snapshot.expense_method == MovementMethod::Mixed;
+    let split_cash = snapshot.split_cash.clone();
+    let split_transfer = snapshot.split_transfer.clone();
+    let split_cash_display = format_cents_input(&split_cash, entry_currency.code());
+    let split_transfer_display = format_cents_input(&split_transfer, entry_currency.code());
+    let split_total =
+        parse_cents(&split_cash).unwrap_or(0) + parse_cents(&split_transfer).unwrap_or(0);
+    let split_total_display = format_cents_input(&split_total.to_string(), entry_currency.code());
+    let total_cents = if split_mode {
+        split_total
+    } else {
+        parse_cents(&amount).unwrap_or(0)
+    };
     let day = NaiveDate::parse_from_str(&expense_date, "%Y-%m-%d")
         .unwrap_or_else(|_| Local::now().date_naive());
     let history_rate = snapshot.rate_value_for(day).unwrap_or(0);
     let rate = parse_cents(&expense_rate_input).unwrap_or(history_rate);
-    let converted = parse_cents(&amount).and_then(|cents| match entry_currency {
-        EntryCurrency::Usd => money_ves(cents, rate),
-        EntryCurrency::Ves => snapshot
-            .convert_amount(cents, rate)
-            .map(|usd| format!("≈ {}", money_usd(usd))),
-    });
+    let converted = (total_cents > 0)
+        .then(|| match entry_currency {
+            EntryCurrency::Usd => money_ves(total_cents, rate),
+            EntryCurrency::Ves => snapshot
+                .convert_amount(total_cents, rate)
+                .map(|usd| format!("≈ {}", money_usd(usd))),
+        })
+        .flatten();
     let chips: Vec<ChipProps> = snapshot
         .categories
         .iter()
@@ -96,16 +111,46 @@ pub fn Add(props: AddProps) -> Element {
                     }
                 }
 
-                label { class: "field-label", "Importe ({entry_currency.label()})" }
-                input {
-                    class: "amount-input",
-                    value: amount_display,
-                    inputmode: "numeric",
-                    placeholder: "0.00",
-                    oninput: move |event| {
-                        let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                        state.write().amount = digits;
-                    },
+                MethodChips { state, target: MethodTarget::Expense }
+
+                if split_mode {
+                    label { class: "field-label", "Parte en efectivo ({entry_currency.label()})" }
+                    input {
+                        class: "amount-input",
+                        value: split_cash_display,
+                        inputmode: "numeric",
+                        placeholder: "0.00",
+                        oninput: move |event| {
+                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                            state.write().split_cash = digits;
+                        },
+                    }
+                    label { class: "field-label", "Parte por transferencia ({entry_currency.label()})" }
+                    input {
+                        class: "amount-input",
+                        value: split_transfer_display,
+                        inputmode: "numeric",
+                        placeholder: "0.00",
+                        oninput: move |event| {
+                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                            state.write().split_transfer = digits;
+                        },
+                    }
+                    if split_total > 0 {
+                        p { class: "muted", "Total del gasto: {split_total_display}" }
+                    }
+                } else {
+                    label { class: "field-label", "Importe ({entry_currency.label()})" }
+                    input {
+                        class: "amount-input",
+                        value: amount_display,
+                        inputmode: "numeric",
+                        placeholder: "0.00",
+                        oninput: move |event| {
+                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                            state.write().amount = digits;
+                        },
+                    }
                 }
                 if let Some(preview) = converted {
                     p { class: "muted", "{preview}" }
@@ -142,8 +187,6 @@ pub fn Add(props: AddProps) -> Element {
                         "Usar tasa automática"
                     }
                 }
-
-                MethodChips { state, target: MethodTarget::Expense }
 
                 label { class: "field-label", "Categoría" }
                 div { class: "category-grid",

@@ -4,6 +4,17 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.63] - 2026-12-04
+
+### Añadido
+
+- Cuotas Cashea: abono parcial en USD o Bs; el saldo pendiente se descuenta y «Pagar» cobra solo el resto.
+- Gastos mixtos: un solo gasto dividido entre efectivo y transferencia.
+
+### Corregido
+
+- Edición de gastos e ingresos: el importe y la tasa se muestran con su valor real al abrir el formulario, sin reformatear dos veces.
+
 ## [0.1.61] - 2026-11-28
 
 ### Corregido

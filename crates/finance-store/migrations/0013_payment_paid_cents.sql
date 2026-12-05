@@ -1,0 +1,1 @@
+ALTER TABLE recurring_payments ADD COLUMN paid_cents INTEGER NOT NULL DEFAULT 0;

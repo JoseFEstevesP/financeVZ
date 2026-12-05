@@ -30,6 +30,8 @@ const MIGRATIONS: &[M<'_>] = &[
     M::up(include_str!(
         "../migrations/0012_payment_first_active_period.sql"
     )),
+    M::up(include_str!("../migrations/0013_payment_paid_cents.sql")),
+    M::up(include_str!("../migrations/0014_expense_split.sql")),
 ];
 
 pub struct SqliteRepository {
@@ -103,7 +105,8 @@ impl SqliteRepository {
     ) -> Result<Vec<Expense>, StoreError> {
         let mut stmt = self.conn.prepare(
             "SELECT id, amount_cents, currency, category_id, note, spent_at, local_date,
-                    evidence_path, rate_cents, rate_day, method, original_amount_cents, original_currency
+                    evidence_path, rate_cents, rate_day, method, original_amount_cents, original_currency,
+                    split_cash_cents, split_transfer_cents
              FROM expenses WHERE local_date BETWEEN ?1 AND ?2
              ORDER BY local_date DESC, id DESC",
         )?;
@@ -207,7 +210,8 @@ impl SqliteRepository {
             "UPDATE expenses SET amount_cents = ?2, currency = ?3, category_id = ?4,
                     note = ?5, spent_at = ?6, local_date = ?7, evidence_path = ?8,
                     rate_cents = ?9, rate_day = ?10, method = ?11, updated_at = ?12,
-                    original_amount_cents = ?13, original_currency = ?14
+                    original_amount_cents = ?13, original_currency = ?14,
+                    split_cash_cents = ?15, split_transfer_cents = ?16
              WHERE id = ?1",
             params![
                 expense.id.get(),
@@ -224,6 +228,8 @@ impl SqliteRepository {
                 now,
                 expense.original_amount_cents,
                 expense.original_currency,
+                expense.split_cash_cents,
+                expense.split_transfer_cents,
             ],
         )?;
         Ok(updated > 0)
@@ -388,7 +394,8 @@ impl SqliteRepository {
 
         let mut stmt = self.conn.prepare(
             "SELECT id, amount_cents, currency, category_id, note, spent_at, local_date,
-                    evidence_path, rate_cents, rate_day, method, original_amount_cents, original_currency
+                    evidence_path, rate_cents, rate_day, method, original_amount_cents, original_currency,
+                    split_cash_cents, split_transfer_cents
              FROM expenses ORDER BY id",
         )?;
         let rows = stmt.query_map([], |row| {
@@ -406,6 +413,8 @@ impl SqliteRepository {
                 method: row.get(10)?,
                 original_amount_cents: row.get(11)?,
                 original_currency: row.get(12)?,
+                split_cash_cents: row.get(13)?,
+                split_transfer_cents: row.get(14)?,
             })
         })?;
         backup.expenses = rows.collect::<Result<Vec<_>, _>>()?;
@@ -435,7 +444,7 @@ impl SqliteRepository {
 
         let mut stmt = self.conn.prepare(
             "SELECT id, name, amount_cents, currency, category_id, due_day, due_date,
-                    payment_method, kind, note, last_paid_period, is_active,
+                    payment_method, kind, note, last_paid_period, paid_cents, is_active,
                     statement_closing_day, payment_due_day, due_day_last, first_active_period
              FROM recurring_payments ORDER BY id",
         )?;
@@ -452,11 +461,12 @@ impl SqliteRepository {
                 kind: row.get(8)?,
                 note: row.get(9)?,
                 last_paid_period: row.get(10)?,
-                is_active: row.get::<_, i64>(11)? == 1,
-                statement_closing_day: row.get(12)?,
-                payment_due_day: row.get(13)?,
-                due_day_last: row.get::<_, i64>(14).unwrap_or(0) != 0,
-                first_active_period: row.get(15)?,
+                paid_cents: row.get(11)?,
+                is_active: row.get::<_, i64>(12)? == 1,
+                statement_closing_day: row.get(13)?,
+                payment_due_day: row.get(14)?,
+                due_day_last: row.get::<_, i64>(15).unwrap_or(0) != 0,
+                first_active_period: row.get(16)?,
             })
         })?;
         backup.payments = rows.collect::<Result<Vec<_>, _>>()?;
@@ -567,8 +577,8 @@ impl SqliteRepository {
             tx.execute(
                 "INSERT INTO expenses (id, amount_cents, currency, category_id, note, spent_at,
                         local_date, evidence_path, rate_cents, rate_day, method, created_at, updated_at,
-                        original_amount_cents, original_currency)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                        original_amount_cents, original_currency, split_cash_cents, split_transfer_cents)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
                 params![
                     expense.id,
                     expense.amount_cents,
@@ -585,6 +595,8 @@ impl SqliteRepository {
                     backup.exported_at,
                     expense.original_amount_cents,
                     expense.original_currency,
+                    expense.split_cash_cents,
+                    expense.split_transfer_cents,
                 ],
             )?;
         }
@@ -615,9 +627,9 @@ impl SqliteRepository {
         for payment in &backup.payments {
             tx.execute(
                 "INSERT INTO recurring_payments (id, name, amount_cents, currency, category_id,
-                        due_day, due_date, payment_method, kind, note, last_paid_period, is_active,
+                        due_day, due_date, payment_method, kind, note, last_paid_period, paid_cents, is_active,
                         statement_closing_day, payment_due_day, due_day_last, first_active_period, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
                 params![
                     payment.id,
                     payment.name,
@@ -630,6 +642,7 @@ impl SqliteRepository {
                     payment.kind,
                     payment.note,
                     payment.last_paid_period,
+                    payment.paid_cents,
                     i64::from(payment.is_active),
                     payment.statement_closing_day,
                     payment.payment_due_day,
@@ -775,7 +788,7 @@ impl SqliteRepository {
     pub fn recurring_payments(&self) -> Result<Vec<RecurringPayment>, StoreError> {
         let mut stmt = self.conn.prepare(
             "SELECT id, kind, name, amount_cents, currency, category_id, due_day,
-                    due_date, payment_method, note, last_paid_period, is_active,
+                    due_date, payment_method, note, last_paid_period, paid_cents, is_active,
                     statement_closing_day, payment_due_day, due_day_last, first_active_period
              FROM recurring_payments WHERE is_active = 1 ORDER BY due_date, due_day, name",
         )?;
@@ -841,9 +854,47 @@ impl SqliteRepository {
         let now = Utc::now().to_rfc3339();
         tx.execute(
             "UPDATE recurring_payments
-             SET last_paid_period = ?2, updated_at = ?3 WHERE id = ?1",
+             SET last_paid_period = ?2,
+                 paid_cents = CASE WHEN due_date IS NOT NULL THEN amount_cents ELSE paid_cents END,
+                 updated_at = ?3
+             WHERE id = ?1",
             params![id.get(), period, now],
         )?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Registra un abono parcial (o final) y actualiza el saldo abonado de la
+    /// cuota. `mark_paid` fija el periodo pagado cuando ya no queda saldo.
+    pub fn abonar_recurring_payment(
+        &self,
+        id: RecurringPaymentId,
+        expense: &NewExpense,
+        paid_cents: i64,
+        mark_paid: bool,
+    ) -> Result<(), StoreError> {
+        expense.validate()?;
+        let tx = self.conn.unchecked_transaction()?;
+        insert_expense_on(&tx, expense)?;
+        let now = Utc::now().to_rfc3339();
+        if mark_paid {
+            let period = format!(
+                "{:04}-{:02}",
+                expense.local_date.year(),
+                expense.local_date.month()
+            );
+            tx.execute(
+                "UPDATE recurring_payments
+                 SET paid_cents = ?2, last_paid_period = ?3, updated_at = ?4
+                 WHERE id = ?1",
+                params![id.get(), paid_cents, period, now],
+            )?;
+        } else {
+            tx.execute(
+                "UPDATE recurring_payments SET paid_cents = ?2, updated_at = ?3 WHERE id = ?1",
+                params![id.get(), paid_cents, now],
+            )?;
+        }
         tx.commit()?;
         Ok(())
     }
@@ -856,8 +907,8 @@ fn insert_expense_on(conn: &Connection, new: &NewExpense) -> Result<ExpenseId, S
         "INSERT INTO expenses
          (amount_cents, currency, category_id, note, spent_at, local_date,
           evidence_path, rate_cents, rate_day, method, created_at, updated_at,
-          original_amount_cents, original_currency)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+          original_amount_cents, original_currency, split_cash_cents, split_transfer_cents)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         params![
             new.amount.cents(),
             new.amount.currency().as_str(),
@@ -873,6 +924,8 @@ fn insert_expense_on(conn: &Connection, new: &NewExpense) -> Result<ExpenseId, S
             now,
             new.original_amount_cents,
             new.original_currency,
+            new.split_cash_cents,
+            new.split_transfer_cents,
         ],
     )?;
     Ok(ExpenseId::new(conn.last_insert_rowid()))

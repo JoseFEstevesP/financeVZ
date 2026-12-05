@@ -125,6 +125,10 @@ pub struct BackupExpense {
     pub original_amount_cents: Option<i64>,
     #[serde(default)]
     pub original_currency: Option<String>,
+    #[serde(default)]
+    pub split_cash_cents: Option<i64>,
+    #[serde(default)]
+    pub split_transfer_cents: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -159,6 +163,8 @@ pub struct BackupPayment {
     pub kind: String,
     pub note: Option<String>,
     pub last_paid_period: Option<String>,
+    #[serde(default)]
+    pub paid_cents: i64,
     pub is_active: bool,
     #[serde(default)]
     pub statement_closing_day: Option<i64>,

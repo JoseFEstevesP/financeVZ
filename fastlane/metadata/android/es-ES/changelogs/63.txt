@@ -1,0 +1,3 @@
+• Cuotas Cashea: abonos parciales en USD o Bs con saldo pendiente actualizado.
+• Gastos mixtos: divide un gasto entre efectivo y transferencia.
+• Edición de gastos e ingresos: importe y tasa se muestran con su valor real.

@@ -8,10 +8,11 @@ pub mod views;
 use std::sync::OnceLock;
 
 use dioxus::prelude::*;
+use finance_core::format_cents_input;
 use finance_store::SqliteRepository;
 
 use components::icon::Icon;
-use state::{AppState, View};
+use state::{AppState, EntryCurrency, View};
 use views::{
     activity::Activity, add::Add, add_income::AddIncome, categories::Categories, home::Home,
     income::Incomes, payments::Payments, reports::Reports, search::Search, settings::Settings,
@@ -79,6 +80,10 @@ fn App() -> Element {
     let biometric_unlock = snapshot.biometric_enabled;
     let evidence = snapshot.evidence_viewer.clone();
     let pending_delete_message = snapshot.pending_delete_message();
+    let abono_info = snapshot.pending_abono_info();
+    let abono_amount = snapshot.abono_amount.clone();
+    let abono_currency = snapshot.abono_currency;
+    let abono_feedback = snapshot.feedback.clone();
     #[cfg(feature = "self-update")]
     let update_available = snapshot.update_available.clone();
     let theme = snapshot.current_theme().clone();
@@ -176,6 +181,52 @@ fn App() -> Element {
                                 class: "chip danger grow",
                                 onclick: move |_| app_state.write().confirm_remove(),
                                 "Eliminar"
+                            }
+                        }
+                    }
+                }
+            }
+            if let Some((name, remaining)) = abono_info {
+                div { class: "overlay", role: "dialog", aria_label: "Abonar cuota",
+                    div { class: "modal",
+                        h3 { "Abonar a {name}" }
+                        p { class: "muted", "Saldo pendiente: {crate::state::money_usd(remaining)}" }
+                        label { class: "field-label", "Monto del abono" }
+                        input {
+                            class: "amount-input",
+                            value: format_cents_input(&abono_amount, abono_currency.code()),
+                            inputmode: "numeric",
+                            placeholder: "0.00",
+                            oninput: move |event| {
+                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                app_state.write().abono_amount = digits;
+                            },
+                        }
+                        div { class: "category-grid two",
+                            button {
+                                class: if abono_currency == EntryCurrency::Usd { "chip active" } else { "chip" },
+                                onclick: move |_| app_state.write().abono_currency = EntryCurrency::Usd,
+                                "USD"
+                            }
+                            button {
+                                class: if abono_currency == EntryCurrency::Ves { "chip active" } else { "chip" },
+                                onclick: move |_| app_state.write().abono_currency = EntryCurrency::Ves,
+                                "Bs"
+                            }
+                        }
+                        if let Some(message) = abono_feedback {
+                            p { class: "feedback", "{message}" }
+                        }
+                        div { class: "row-buttons",
+                            button {
+                                class: "chip grow",
+                                onclick: move |_| app_state.write().cancel_abono(),
+                                "Cancelar"
+                            }
+                            button {
+                                class: "primary grow",
+                                onclick: move |_| app_state.write().confirm_abono(),
+                                "Abonar"
                             }
                         }
                     }

@@ -149,6 +149,8 @@ pub struct RecurringPayment {
     pub method: PaymentMethod,
     pub note: Option<String>,
     pub last_paid_period: Option<(i32, u32)>,
+    /// Monto ya abonado a un pago de fecha única. Los pagos mensuales no lo usan.
+    pub paid_cents: i64,
     pub is_active: bool,
     pub statement_closing_day: Option<u8>,
     pub payment_due_day: Option<u8>,
@@ -169,6 +171,16 @@ pub enum PaymentStatus {
 impl RecurringPayment {
     pub fn is_one_time(&self) -> bool {
         self.due_date.is_some()
+    }
+
+    /// Saldo pendiente de un pago de fecha única. Los mensuales siempre muestran
+    /// su monto completo porque se reprograman al pagarse.
+    pub fn remaining_cents(&self) -> i64 {
+        if self.is_one_time() {
+            (self.amount.cents() - self.paid_cents).max(0)
+        } else {
+            self.amount.cents()
+        }
     }
 
     pub fn effective_due_day(&self, year: i32, month: u32) -> u8 {
@@ -264,6 +276,7 @@ mod tests {
             method: PaymentMethod::Other,
             note: None,
             last_paid_period: None,
+            paid_cents: 0,
             is_active: true,
             statement_closing_day: None,
             payment_due_day: None,
@@ -407,5 +420,20 @@ mod tests {
         let mut p = payment(30);
         p.first_active_period = Some((2026, 12));
         assert_eq!(p.status(today), PaymentStatus::Pending(32));
+    }
+
+    #[test]
+    fn remaining_only_discounts_one_time_payments() {
+        let mut one = payment(25);
+        one.due_date = NaiveDate::from_ymd_opt(2026, 11, 25);
+        one.paid_cents = 500;
+        assert_eq!(one.remaining_cents(), 1000);
+
+        one.paid_cents = 2000;
+        assert_eq!(one.remaining_cents(), 0);
+
+        let mut monthly = payment(25);
+        monthly.paid_cents = 500;
+        assert_eq!(monthly.remaining_cents(), 1500);
     }
 }

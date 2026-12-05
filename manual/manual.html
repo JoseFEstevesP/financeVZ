@@ -189,7 +189,7 @@
 		<tbody>
 			<tr><td>Importe</td><td>Numérico</td><td class="req">Sí</td><td>Los dígitos se escriben como centavos y se formatean al escribir; no conviertas dentro del campo.</td></tr>
 			<tr><td>Moneda</td><td>USD / Bs</td><td class="req">Sí</td><td>Si eliges Bs, se convierte a USD con la tasa vigente.</td></tr>
-			<tr><td>Tipo de movimiento</td><td>Chips</td><td class="req">Sí</td><td>Efectivo, Banco · Transferencia, Banco · Pago móvil, Página externa u Otro. Se muestra en los listados.</td></tr>
+			<tr><td>Tipo de movimiento</td><td>Chips</td><td class="req">Sí</td><td>Efectivo, Banco · Transferencia, Banco · Pago móvil, Mixto, Página externa u Otro. Se muestra en los listados.</td></tr>
 			<tr><td>Categoría</td><td>Lista</td><td class="req">Sí</td><td>Usa las categorías de gasto creadas en Categorías.</td></tr>
 			<tr><td>Fecha del gasto</td><td>Fecha</td><td class="req">Sí</td><td>Visible como <code>dd/mm/aaaa</code>.</td></tr>
 			<tr><td>Tasa del dólar</td><td>Numérico</td><td class="opt">No</td><td>Déjala vacía para usar la automática de la fecha; si la corriges, se guarda para ese gasto.</td></tr>
@@ -198,6 +198,7 @@
 		</tbody>
 	</table>
 	<p class="desc">Termina con <b>Guardar gasto</b>. Si estás editando, el botón cambia a <b>Guardar cambios</b> y puedes <b>Cancelar edición</b>.</p>
+	<p class="desc">Si eliges el tipo <b>Mixto</b>, el campo de importe se reemplaza por <b>Parte en efectivo</b> y <b>Parte por transferencia</b>. La app muestra el total y guarda un solo gasto con ambas partes.</p>
 	<figure><img src="../capturas/09-tipo-movimiento.webp" alt="Selector de tipo de movimiento"><figcaption>Tipo de movimiento en el formulario de gasto.</figcaption></figure>
 
 	<h3><span class="num">3.2</span> Registrar un ingreso</h3>
@@ -258,6 +259,7 @@
 
 	<h3><span class="num">6.1</span> Pagos por hacer</h3>
 	<p class="desc">Cada fila muestra el nombre, el tipo, el estado, el método, la fecha o día de vencimiento y una nota opcional. El importe aparece en USD y su equivalente en Bs. El botón <b>Pagar</b> está disponible solo mientras el pago no esté marcado como pagado.</p>
+	<p class="desc">En cuotas Cashea con saldo pendiente aparece además el botón <b>Abonar</b> para registrar un pago parcial. La fila muestra el saldo restante y <b>Pagar</b> cambia a <b>Pagar resto</b>.</p>
 	<p class="desc">Los pagos <b>Mensuales</b> se programan de nuevo al pagarlos; los de <b>Fecha única</b> quedan marcados como pagados. Los vencimientos próximos o pasados se resaltan. Puedes eliminar cualquier pago con el icono de cerrar.</p>
 
 	<h3><span class="num">6.2</span> Crear un pago</h3>
@@ -280,7 +282,8 @@
 
 	<h3><span class="num">6.3</span> Cashea</h3>
 	<p class="desc">Al elegir <b>Cashea</b>, la app pide un <b>Pago inicial</b>, el <b>número de cuotas</b> y el <b>monto de cada cuota</b>, y calcula el <b>Total de la compra</b>. Sin intereses: la inicial se paga hoy y el resto cada 14 días.</p>
-	<div class="purpose-box"><strong>Cómo contabiliza:</strong> cada cuota se convierte en gasto solo cuando pulsas <b>Pagar</b>. La cuota se calcula con la tasa vigente en su fecha, por lo que el equivalente en bolívares puede cambiar entre cuotas.</div>
+	<div class="purpose-box"><strong>Cómo contabiliza:</strong> cada cuota se convierte en gasto cuando pulsas <b>Pagar</b> o registras un <b>Abono</b>. La cuota se calcula con la tasa vigente en su fecha, por lo que el equivalente en bolívares puede cambiar entre cuotas.</div>
+	<p class="desc">El abono se escribe en <b>USD</b> o en <b>Bs</b>; si usas bolívares se convierte con la tasa del día. El saldo pendiente se descuenta y, cuando llega a cero, la cuota queda pagada. Cada abono genera su propio gasto en el historial.</p>
 </section>
 
 <h2 class="chapter-title" id="c-7">7. Actualizar la app</h2>

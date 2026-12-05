@@ -25,7 +25,7 @@
 
 - Dinero en centavos `i64`, base USD; Bs es solo presentación. Tasa automática desde DolarAPI (`promedio`) con respaldo BCV y corrección manual; se consulta al arrancar y se refresca cada 30 min mientras la app está abierta. Si no hay tasa del día, se usa la última anterior.
 - Formatos: USD `en-US`, Bs `es-VE`; fechas visibles `dd/mm/aaaa`, ISO solo internamente. En el input POS los dígitos son centavos y se formatean al escribir, sin convertir dentro del campo.
-- Pagos: `due_day` 1–31 o `due_date` concreto; Cashea = inicial + cuotas; una cuota se convierte en gasto solo al pulsar «Pagar».
+- Pagos: `due_day` 1–31 o `due_date` concreto; Cashea = inicial + cuotas; una cuota se convierte en gasto al pulsar «Pagar» o al registrar un abono (parcial o final).
 - Navegación: menú inferior Reportes / Categorías / Pagos / Actualizar; Inicio se abre con el logo; una sola tuerca de ajustes en la cabecera, sin enlace duplicado ni FAB central. La sección Huella aparece siempre en Configuración, con el PIN como respaldo obligatorio.
 - Actualizador: el campo URL es solo la raíz (sin `/update.json` ni nombre de APK); descarga y después «Instalar APK descargado» desde un clic real, sin auto-lanzamiento. `sha256` de 64 hexadecimales es obligatorio; sin manifiesto válido no se descarga nada.
 - Seguridad: PIN de 4 dígitos guardado como SHA-256 (`state::sha256_hex`); la huella usa `BiometricPrompt` en Kotlin y la app solo persiste `biometric_enabled`.

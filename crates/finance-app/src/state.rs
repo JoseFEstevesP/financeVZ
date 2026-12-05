@@ -156,7 +156,12 @@ pub struct AppState {
     pub evidence_name: Option<String>,
     pub expense_method: MovementMethod,
     pub income_method: MovementMethod,
+    pub split_cash: String,
+    pub split_transfer: String,
     pub pending_delete: Option<PendingDelete>,
+    pub pending_abono: Option<RecurringPaymentId>,
+    pub abono_amount: String,
+    pub abono_currency: EntryCurrency,
     pub income_amount: String,
     pub income_date: String,
     pub income_rate_input: String,
@@ -247,7 +252,12 @@ impl AppState {
             evidence_name: None,
             expense_method: MovementMethod::Other,
             income_method: MovementMethod::Other,
+            split_cash: String::new(),
+            split_transfer: String::new(),
             pending_delete: None,
+            pending_abono: None,
+            abono_amount: String::new(),
+            abono_currency: EntryCurrency::Usd,
             income_amount: String::new(),
             income_date: Local::now().date_naive().to_string(),
             income_rate_input: String::new(),
@@ -475,6 +485,7 @@ impl AppState {
         self.editing_income = None;
         self.evidence_viewer = None;
         self.pending_delete = None;
+        self.pending_abono = None;
     }
 
     /// Texto del aviso de confirmación; `None` cuando no hay borrado pendiente.
@@ -716,10 +727,6 @@ impl AppState {
     }
 
     pub fn add_expense(&mut self) {
-        let Some(cents) = parse_cents(&self.amount) else {
-            self.feedback = Some("Escribe un importe válido, por ejemplo 12.50".into());
-            return;
-        };
         let day = NaiveDate::parse_from_str(&self.expense_date, "%Y-%m-%d")
             .unwrap_or_else(|_| Local::now().date_naive());
         let raw_rate = self.expense_rate_input.trim();
@@ -734,9 +741,36 @@ impl AppState {
                 }
             }
         };
-        let Some(usd_cents) = (match manual_rate {
+        let split = self.expense_method == MovementMethod::Mixed;
+        let (cents, split_cash_input, split_transfer_input) = if split {
+            let (Some(cash), Some(transfer)) = (
+                parse_cents(&self.split_cash),
+                parse_cents(&self.split_transfer),
+            ) else {
+                self.feedback = Some("Escribe las partes en efectivo y transferencia".into());
+                return;
+            };
+            if cash <= 0 || transfer <= 0 {
+                self.feedback = Some("Cada parte del gasto debe ser mayor a 0".into());
+                return;
+            }
+            (cash + transfer, Some(cash), Some(transfer))
+        } else {
+            let Some(cents) = parse_cents(&self.amount) else {
+                self.feedback = Some("Escribe un importe válido, por ejemplo 12.50".into());
+                return;
+            };
+            (cents, None, None)
+        };
+        let convert = |cents: i64| match manual_rate {
             Some(rate) => self.convert_amount(cents, rate),
             None => self.to_usd(cents, day),
+        };
+        let Some(usd_cents) = (match (split_cash_input, split_transfer_input) {
+            (Some(cash), Some(transfer)) => convert(cash)
+                .zip(convert(transfer))
+                .map(|(cash, transfer)| cash + transfer),
+            _ => convert(cents),
         }) else {
             self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
             return;
@@ -781,6 +815,8 @@ impl AppState {
             method: self.expense_method,
             original_amount_cents,
             original_currency,
+            split_cash_cents: split_cash_input,
+            split_transfer_cents: split_transfer_input,
         };
 
         let editing = self.editing_expense;
@@ -798,6 +834,8 @@ impl AppState {
                     expense.method = new.method;
                     expense.original_amount_cents = new.original_amount_cents;
                     expense.original_currency = new.original_currency.clone();
+                    expense.split_cash_cents = new.split_cash_cents;
+                    expense.split_transfer_cents = new.split_transfer_cents;
                     self.repo
                         .lock()
                         .map_err(|_| ())
@@ -832,6 +870,8 @@ impl AppState {
                 self.amount.clear();
                 self.note.clear();
                 self.expense_rate_input.clear();
+                self.split_cash.clear();
+                self.split_transfer.clear();
                 self.clear_evidence();
                 self.editing_expense = None;
                 self.refresh();
@@ -1343,6 +1383,8 @@ impl AppState {
                     .then_some(initial),
                 original_currency: (self.entry_currency == EntryCurrency::Ves)
                     .then(|| "VES".to_owned()),
+                split_cash_cents: None,
+                split_transfer_cents: None,
             };
             let initial_summary = new.note.clone().unwrap_or_else(|| "Gasto".into());
             let initial_amount = new.amount.cents();
@@ -1466,9 +1508,13 @@ impl AppState {
                 payment.method.label()
             )
         };
-        let paid_amount = payment.amount.cents();
+        let paid_amount = payment.remaining_cents();
+        if paid_amount <= 0 {
+            self.feedback = Some("Ese pago ya no tiene saldo pendiente".into());
+            return;
+        }
         let new = NewExpense {
-            amount: payment.amount,
+            amount: Money::from_cents(paid_amount, payment.amount.currency().clone()),
             category_id: payment.category_id,
             note: Some(note),
             spent_at: now.fixed_offset(),
@@ -1479,6 +1525,8 @@ impl AppState {
             method: MovementMethod::from_payment_method(payment.method),
             original_amount_cents: None,
             original_currency: None,
+            split_cash_cents: None,
+            split_transfer_cents: None,
         };
         let result = self
             .repo
@@ -1497,6 +1545,155 @@ impl AppState {
                 self.refresh();
             }
             Err(()) => self.feedback = Some("No se pudo registrar el pago".into()),
+        }
+    }
+
+    pub fn request_abono(&mut self, id: RecurringPaymentId) {
+        let Some(payment) = self.payments.iter().find(|payment| payment.id == id) else {
+            return;
+        };
+        if payment.method != PaymentMethod::Cashea
+            || !payment.is_one_time()
+            || payment.remaining_cents() <= 0
+        {
+            return;
+        }
+        self.pending_abono = Some(id);
+        self.abono_amount.clear();
+        self.abono_currency = EntryCurrency::Usd;
+        self.feedback = None;
+    }
+
+    pub fn cancel_abono(&mut self) {
+        self.pending_abono = None;
+        self.abono_amount.clear();
+        self.feedback = None;
+    }
+
+    /// Nombre y saldo pendiente de la cuota que se está abonando.
+    pub fn pending_abono_info(&self) -> Option<(String, i64)> {
+        let id = self.pending_abono?;
+        self.payments
+            .iter()
+            .find(|payment| payment.id == id)
+            .map(|payment| (payment.name.clone(), payment.remaining_cents()))
+    }
+
+    pub fn confirm_abono(&mut self) {
+        let Some(id) = self.pending_abono else {
+            return;
+        };
+        let Some(payment) = self
+            .payments
+            .iter()
+            .find(|payment| payment.id == id)
+            .cloned()
+        else {
+            return;
+        };
+        if payment.method != PaymentMethod::Cashea || !payment.is_one_time() {
+            self.feedback = Some("Solo puedes abonar cuotas Cashea".into());
+            return;
+        }
+        let remaining = payment.remaining_cents();
+        if remaining <= 0 {
+            self.feedback = Some("Esa cuota ya está pagada".into());
+            return;
+        }
+        let Some(input) = parse_cents(&self.abono_amount) else {
+            self.feedback = Some("Escribe un abono válido, por ejemplo 5.00".into());
+            return;
+        };
+        if input <= 0 {
+            self.feedback = Some("El abono debe ser mayor a 0".into());
+            return;
+        }
+        let day = Local::now().date_naive();
+        let rate = self.rate_for(day);
+        let usd = match self.abono_currency {
+            EntryCurrency::Usd => input,
+            EntryCurrency::Ves => match rate.and_then(|(_, rate)| ves_to_usd(input, rate)) {
+                Some(usd) => usd,
+                None => {
+                    self.feedback =
+                        Some("Configura la tasa del dólar para convertir el abono".into());
+                    return;
+                }
+            },
+        };
+        let (rate_day, rate_cents) = rate.unzip();
+        let abono_usd = usd.min(remaining);
+        if abono_usd <= 0 {
+            self.feedback = Some("El abono debe ser mayor a 0".into());
+            return;
+        }
+        let fully_paid = abono_usd >= remaining;
+        let paid_cents = if fully_paid {
+            payment.amount.cents()
+        } else {
+            payment.paid_cents + abono_usd
+        };
+        let Ok(currency) = Currency::new(DEFAULT_CURRENCY) else {
+            return;
+        };
+        let Ok(amount) = Money::new(abono_usd, currency) else {
+            self.feedback = Some("El abono debe ser mayor a 0".into());
+            return;
+        };
+        let note = if fully_paid {
+            format!(
+                "{} · abono final (saldo {})",
+                payment.name,
+                money_usd(remaining)
+            )
+        } else {
+            format!(
+                "{} · abono (resta {})",
+                payment.name,
+                money_usd(remaining - abono_usd)
+            )
+        };
+        let new = NewExpense {
+            amount,
+            category_id: payment.category_id,
+            note: Some(note),
+            spent_at: Local::now().fixed_offset(),
+            local_date: day,
+            evidence_path: None,
+            rate_cents,
+            rate_day: rate_day.map(|day| day.to_string()),
+            method: MovementMethod::from_payment_method(PaymentMethod::Cashea),
+            original_amount_cents: (self.abono_currency == EntryCurrency::Ves).then_some(input),
+            original_currency: (self.abono_currency == EntryCurrency::Ves)
+                .then(|| "VES".to_owned()),
+            split_cash_cents: None,
+            split_transfer_cents: None,
+        };
+        let result = self.repo.lock().map_err(|_| ()).and_then(|repo| {
+            repo.abonar_recurring_payment(id, &new, paid_cents, fully_paid)
+                .map_err(|_| ())
+        });
+        match result {
+            Ok(()) => {
+                self.log_activity(
+                    ActivityKind::PaymentAbono,
+                    id.get(),
+                    payment.name.clone(),
+                    abono_usd,
+                );
+                self.pending_abono = None;
+                self.abono_amount.clear();
+                self.feedback = Some(if fully_paid {
+                    format!("{} pagado por completo", payment.name)
+                } else {
+                    format!(
+                        "Abono registrado; restan {}",
+                        money_usd(remaining - abono_usd)
+                    )
+                });
+                self.refresh();
+            }
+            Err(()) => self.feedback = Some("No se pudo registrar el abono".into()),
         }
     }
 
@@ -1554,23 +1751,31 @@ impl AppState {
         let original_ves = expense.original_currency.as_deref() == Some("VES")
             && expense.original_amount_cents.is_some();
         if original_ves {
-            self.amount = format_cents_input(
-                &expense
-                    .original_amount_cents
-                    .unwrap_or_default()
-                    .to_string(),
-                "VES",
-            );
+            self.amount = expense
+                .original_amount_cents
+                .unwrap_or_default()
+                .to_string();
             self.entry_currency = EntryCurrency::Ves;
         } else {
-            self.amount = format_cents_input(&expense.amount.cents().to_string(), "USD");
+            self.amount = expense.amount.cents().to_string();
             self.entry_currency = EntryCurrency::Usd;
         }
+        self.split_cash = expense
+            .split_cash_cents
+            .map(|cents| cents.to_string())
+            .unwrap_or_default();
+        self.split_transfer = expense
+            .split_transfer_cents
+            .map(|cents| cents.to_string())
+            .unwrap_or_default();
         self.note = expense.note.clone().unwrap_or_default();
         self.expense_date = expense.local_date.to_string();
         self.category_id = Some(expense.category_id);
         self.expense_method = expense.method;
-        self.expense_rate_input = expense.rate_cents.map(input_from_cents).unwrap_or_default();
+        self.expense_rate_input = expense
+            .rate_cents
+            .map(|cents| cents.to_string())
+            .unwrap_or_default();
         self.evidence_path = expense.evidence_path.clone();
         self.evidence_name = expense
             .evidence_path
@@ -1590,20 +1795,20 @@ impl AppState {
         let original_ves = income.original_currency.as_deref() == Some("VES")
             && income.original_amount_cents.is_some();
         if original_ves {
-            self.income_amount = format_cents_input(
-                &income.original_amount_cents.unwrap_or_default().to_string(),
-                "VES",
-            );
+            self.income_amount = income.original_amount_cents.unwrap_or_default().to_string();
             self.income_entry_currency = EntryCurrency::Ves;
         } else {
-            self.income_amount = format_cents_input(&income.amount.cents().to_string(), "USD");
+            self.income_amount = income.amount.cents().to_string();
             self.income_entry_currency = EntryCurrency::Usd;
         }
         self.income_note = income.note.clone().unwrap_or_default();
         self.income_date = income.local_date.to_string();
         self.income_category_id = Some(income.category_id);
         self.income_method = income.method;
-        self.income_rate_input = income.rate_cents.map(input_from_cents).unwrap_or_default();
+        self.income_rate_input = income
+            .rate_cents
+            .map(|cents| cents.to_string())
+            .unwrap_or_default();
         self.feedback = None;
         self.view = View::AddIncome;
     }
@@ -2261,6 +2466,7 @@ impl AppState {
                 | ActivityKind::ExpenseDeleted => amount_cents,
                 ActivityKind::ExpenseCreated
                 | ActivityKind::PaymentPaid
+                | ActivityKind::PaymentAbono
                 | ActivityKind::IncomeDeleted => -amount_cents,
                 ActivityKind::ExpenseUpdated
                 | ActivityKind::IncomeUpdated
@@ -2761,5 +2967,107 @@ mod tests {
         assert!(state.activity.iter().any(
             |entry| entry.kind == ActivityKind::PaymentCreated && entry.summary.contains("Luz")
         ));
+    }
+
+    #[test]
+    fn edit_prefills_raw_digits_for_amounts_and_rates() {
+        let repo = finance_store::SqliteRepository::open_in_memory().expect("repo en memoria");
+        let mut state = AppState::new(repo);
+        state.refresh();
+        let day = NaiveDate::from_ymd_opt(2026, 11, 23).expect("fecha válida");
+        state.category_id = Some(state.categories[0].id);
+        state.entry_currency = EntryCurrency::Ves;
+        state.amount = "4499203".into();
+        state.expense_rate_input = "85789".into();
+        state.expense_date = day.to_string();
+        state.add_expense();
+
+        assert_eq!(state.expenses.len(), 1, "feedback: {:?}", state.feedback);
+        let expense = state.expenses[0].clone();
+        let original = expense.original_amount_cents.expect("monto original en Bs");
+
+        state.begin_edit_expense(expense.id);
+        assert_eq!(state.amount, original.to_string());
+        assert_eq!(format_cents_input(&state.amount, "VES"), "44.992,03");
+        assert_eq!(state.expense_rate_input, "85789");
+        assert_eq!(
+            format_cents_input(&state.expense_rate_input, "VES"),
+            "857,89"
+        );
+    }
+
+    #[test]
+    fn mixed_expense_saves_parts_and_prefills_on_edit() {
+        let repo = finance_store::SqliteRepository::open_in_memory().expect("repo en memoria");
+        let mut state = AppState::new(repo);
+        state.refresh();
+        state.category_id = Some(state.categories[0].id);
+        state.entry_currency = EntryCurrency::Usd;
+        state.expense_method = MovementMethod::Mixed;
+        state.split_cash = "500".into();
+        state.split_transfer = "750".into();
+        state.add_expense();
+
+        assert_eq!(state.expenses.len(), 1, "feedback: {:?}", state.feedback);
+        let expense = state.expenses[0].clone();
+        assert_eq!(expense.method, MovementMethod::Mixed);
+        assert_eq!(expense.amount.cents(), 1250);
+        assert_eq!(expense.split_cash_cents, Some(500));
+        assert_eq!(expense.split_transfer_cents, Some(750));
+
+        state.begin_edit_expense(expense.id);
+        assert_eq!(state.expense_method, MovementMethod::Mixed);
+        assert_eq!(state.split_cash, "500");
+        assert_eq!(state.split_transfer, "750");
+    }
+
+    #[test]
+    fn abono_partial_converts_bolivars_and_reduces_balance() {
+        let repo = finance_store::SqliteRepository::open_in_memory().expect("repo en memoria");
+        let category_id = repo.add_category("Compras", None, "#ffffff").unwrap();
+        let today = Local::now().date_naive();
+        repo.set_rate_for_day(today, 10000, "test").unwrap();
+        let due = NaiveDate::from_ymd_opt(2026, 12, 1).expect("fecha válida");
+        let id = repo
+            .add_recurring_payment(&NewRecurringPayment {
+                kind: RecurringKind::Payment,
+                name: "Cashea".into(),
+                amount: Money::new(1000, Currency::new("USD").unwrap()).unwrap(),
+                category_id,
+                due_day: 1,
+                due_date: Some(due),
+                method: PaymentMethod::Cashea,
+                note: None,
+                statement_closing_day: None,
+                payment_due_day: None,
+                due_day_last: false,
+                first_active_period: None,
+            })
+            .unwrap();
+
+        let mut state = AppState::new(repo);
+        state.refresh();
+        state.request_abono(id);
+        state.abono_currency = EntryCurrency::Ves;
+        state.abono_amount = "50000".into();
+        state.confirm_abono();
+
+        assert!(
+            state.pending_abono.is_none(),
+            "feedback: {:?}",
+            state.feedback
+        );
+        let payment = &state.payments[0];
+        assert_eq!(payment.paid_cents, 500);
+        assert_eq!(payment.remaining_cents(), 500);
+        assert_eq!(state.expenses.len(), 1);
+        assert_eq!(state.expenses[0].amount.cents(), 500);
+        assert_eq!(state.expenses[0].original_amount_cents, Some(50000));
+        assert!(
+            state
+                .activity
+                .iter()
+                .any(|entry| entry.kind == ActivityKind::PaymentAbono)
+        );
     }
 }

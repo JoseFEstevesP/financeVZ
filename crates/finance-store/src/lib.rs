@@ -39,6 +39,8 @@ mod tests {
             method: MovementMethod::Other,
             original_amount_cents: None,
             original_currency: None,
+            split_cash_cents: None,
+            split_transfer_cents: None,
         };
         let expense_id = repo.insert_expense(&new).unwrap();
 
@@ -148,6 +150,8 @@ mod tests {
             method: MovementMethod::Other,
             original_amount_cents: None,
             original_currency: None,
+            split_cash_cents: None,
+            split_transfer_cents: None,
         };
         repo.pay_recurring_payment(id, &expense).unwrap();
 
@@ -200,6 +204,8 @@ mod tests {
             method: MovementMethod::Other,
             original_amount_cents: None,
             original_currency: None,
+            split_cash_cents: None,
+            split_transfer_cents: None,
         };
         repo.pay_recurring_payment(id, &expense).unwrap();
         assert_eq!(
@@ -235,6 +241,8 @@ mod tests {
             method: MovementMethod::Other,
             original_amount_cents: None,
             original_currency: None,
+            split_cash_cents: None,
+            split_transfer_cents: None,
         };
         let id = repo.insert_expense(&new).unwrap();
         let saved = repo
@@ -297,6 +305,8 @@ mod tests {
             method: MovementMethod::BankTransfer,
             original_amount_cents: None,
             original_currency: None,
+            split_cash_cents: None,
+            split_transfer_cents: None,
         })
         .unwrap();
 
@@ -360,5 +370,104 @@ mod tests {
         assert_eq!(restored[0].kind, ActivityKind::PaymentPaid);
         assert_eq!(restored[0].occurred_at, entries[0].occurred_at);
         assert_eq!(restored[1].kind, ActivityKind::ExpenseCreated);
+    }
+
+    #[test]
+    fn abono_reduces_payment_balance_and_marks_it_paid() {
+        let repo = SqliteRepository::open_in_memory().unwrap();
+        let category_id = repo.add_category("Compras", None, "#ffffff").unwrap();
+        let due = NaiveDate::from_ymd_opt(2026, 12, 1).unwrap();
+        let payment = NewRecurringPayment {
+            kind: finance_core::RecurringKind::Payment,
+            name: "Cashea".into(),
+            amount: Money::new(10000, Currency::new("USD").unwrap()).unwrap(),
+            category_id,
+            due_day: 1,
+            due_date: Some(due),
+            method: PaymentMethod::Cashea,
+            note: None,
+            statement_closing_day: None,
+            payment_due_day: None,
+            due_day_last: false,
+            first_active_period: None,
+        };
+        let id = repo.add_recurring_payment(&payment).unwrap();
+        let day = NaiveDate::from_ymd_opt(2026, 11, 20).unwrap();
+        let abono = |cents: i64| NewExpense {
+            amount: Money::new(cents, Currency::new("USD").unwrap()).unwrap(),
+            category_id,
+            note: Some("abono".into()),
+            spent_at: DateTime::parse_from_rfc3339("2026-11-20T09:00:00-04:00").unwrap(),
+            local_date: day,
+            evidence_path: None,
+            rate_cents: None,
+            rate_day: None,
+            method: MovementMethod::ExternalPage,
+            original_amount_cents: None,
+            original_currency: None,
+            split_cash_cents: None,
+            split_transfer_cents: None,
+        };
+
+        repo.abonar_recurring_payment(id, &abono(4000), 4000, false)
+            .unwrap();
+        let saved = repo.recurring_payments().unwrap().remove(0);
+        assert_eq!(saved.paid_cents, 4000);
+        assert_eq!(saved.remaining_cents(), 6000);
+        assert!(saved.last_paid_period.is_none());
+        assert_eq!(repo.expenses_between(day, day).unwrap().len(), 1);
+
+        repo.abonar_recurring_payment(id, &abono(6000), 10000, true)
+            .unwrap();
+        let saved = repo.recurring_payments().unwrap().remove(0);
+        assert_eq!(saved.remaining_cents(), 0);
+        assert!(saved.last_paid_period.is_some());
+        assert_eq!(saved.status(day), PaymentStatus::Paid);
+        assert_eq!(repo.expenses_between(day, day).unwrap().len(), 2);
+
+        let backup = repo.export_backup().unwrap();
+        repo.import_backup(&Backup::new("2026-11-22T00:00:00Z".into()))
+            .unwrap();
+        repo.import_backup(&backup).unwrap();
+        let restored = repo.recurring_payments().unwrap().remove(0);
+        assert_eq!(restored.paid_cents, 10000);
+        assert_eq!(restored.remaining_cents(), 0);
+    }
+
+    #[test]
+    fn persists_split_expense_and_backup_roundtrip() {
+        let repo = SqliteRepository::open_in_memory().unwrap();
+        let category_id = repo.add_category("Comida", None, "#ff0000").unwrap();
+        let day = NaiveDate::from_ymd_opt(2026, 11, 23).unwrap();
+        repo.insert_expense(&NewExpense {
+            amount: Money::new(1250, Currency::new("USD").unwrap()).unwrap(),
+            category_id,
+            note: Some("dividido".into()),
+            spent_at: DateTime::parse_from_rfc3339("2026-11-23T12:00:00-04:00").unwrap(),
+            local_date: day,
+            evidence_path: None,
+            rate_cents: None,
+            rate_day: None,
+            method: MovementMethod::Mixed,
+            original_amount_cents: None,
+            original_currency: None,
+            split_cash_cents: Some(500),
+            split_transfer_cents: Some(750),
+        })
+        .unwrap();
+
+        let saved = repo.expenses_between(day, day).unwrap().remove(0);
+        assert_eq!(saved.method, MovementMethod::Mixed);
+        assert_eq!(saved.split_cash_cents, Some(500));
+        assert_eq!(saved.split_transfer_cents, Some(750));
+
+        let backup = repo.export_backup().unwrap();
+        repo.import_backup(&Backup::new("2026-11-23T00:00:00Z".into()))
+            .unwrap();
+        repo.import_backup(&backup).unwrap();
+        let restored = repo.expenses_between(day, day).unwrap().remove(0);
+        assert_eq!(restored.method, MovementMethod::Mixed);
+        assert_eq!(restored.split_cash_cents, Some(500));
+        assert_eq!(restored.split_transfer_cents, Some(750));
     }
 }

@@ -6,6 +6,7 @@ pub enum MovementMethod {
     Cash,
     BankTransfer,
     BankMobile,
+    Mixed,
     ExternalPage,
     #[default]
     Other,
@@ -20,11 +21,22 @@ impl MovementMethod {
         Self::Other,
     ];
 
+    /// Métodos disponibles para gastos; `Mixed` no aplica a ingresos.
+    pub const EXPENSE_ALL: [Self; 6] = [
+        Self::Cash,
+        Self::BankTransfer,
+        Self::BankMobile,
+        Self::Mixed,
+        Self::ExternalPage,
+        Self::Other,
+    ];
+
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Cash => "cash",
             Self::BankTransfer => "bank_transfer",
             Self::BankMobile => "bank_mobile",
+            Self::Mixed => "mixed",
             Self::ExternalPage => "external",
             Self::Other => "other",
         }
@@ -35,6 +47,7 @@ impl MovementMethod {
             Self::Cash => "Efectivo",
             Self::BankTransfer => "Banco · Transferencia",
             Self::BankMobile => "Banco · Pago móvil",
+            Self::Mixed => "Mixto",
             Self::ExternalPage => "Página externa",
             Self::Other => "Otro",
         }
@@ -45,6 +58,7 @@ impl MovementMethod {
             Self::Cash => "cash",
             Self::BankTransfer => "transfer",
             Self::BankMobile => "card",
+            Self::Mixed => "transfer",
             Self::ExternalPage => "shopping",
             Self::Other => "other",
         }
@@ -55,6 +69,7 @@ impl MovementMethod {
             "cash" | "efectivo" => Self::Cash,
             "bank_transfer" | "transfer" | "transferencia" => Self::BankTransfer,
             "bank_mobile" | "pago_movil" | "pago móvil" => Self::BankMobile,
+            "mixed" | "mixto" => Self::Mixed,
             "external" | "pagina" | "página externa" => Self::ExternalPage,
             _ => Self::Other,
         }
@@ -87,6 +102,9 @@ mod tests {
             MovementMethod::parse("transferencia"),
             MovementMethod::BankTransfer
         );
+        assert_eq!(MovementMethod::parse("mixed"), MovementMethod::Mixed);
+        assert!(MovementMethod::EXPENSE_ALL.contains(&MovementMethod::Mixed));
+        assert!(!MovementMethod::ALL.contains(&MovementMethod::Mixed));
         assert_eq!(MovementMethod::parse(""), MovementMethod::Other);
     }
 

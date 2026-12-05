@@ -159,6 +159,8 @@ mod tests {
             method: MovementMethod::Other,
             original_amount_cents: None,
             original_currency: None,
+            split_cash_cents: None,
+            split_transfer_cents: None,
         }
     }
 

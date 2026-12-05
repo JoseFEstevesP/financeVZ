@@ -42,6 +42,8 @@ pub fn expense_from_row(row: &Row<'_>) -> Result<Expense, Error> {
         method: MovementMethod::parse(&row.get::<_, String>("method")?),
         original_amount_cents: row.get("original_amount_cents")?,
         original_currency: row.get("original_currency")?,
+        split_cash_cents: row.get("split_cash_cents")?,
+        split_transfer_cents: row.get("split_transfer_cents")?,
     })
 }
 
@@ -106,6 +108,7 @@ pub fn recurring_from_row(row: &Row<'_>) -> Result<RecurringPayment, Error> {
         method,
         note: row.get("note")?,
         last_paid_period,
+        paid_cents: row.get("paid_cents")?,
         is_active: row.get::<_, i64>("is_active")? == 1,
         statement_closing_day: closing.filter(|d| *d > 0).map(|d| d as u8),
         payment_due_day: payment_due.filter(|d| *d > 0).map(|d| d as u8),

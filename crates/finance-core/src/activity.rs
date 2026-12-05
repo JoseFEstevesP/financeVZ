@@ -12,6 +12,7 @@ pub enum ActivityKind {
     IncomeDeleted,
     PaymentCreated,
     PaymentPaid,
+    PaymentAbono,
     PaymentDeleted,
 }
 
@@ -27,6 +28,7 @@ impl ActivityKind {
             Self::IncomeDeleted => "income_deleted",
             Self::PaymentCreated => "payment_created",
             Self::PaymentPaid => "payment_paid",
+            Self::PaymentAbono => "payment_abono",
             Self::PaymentDeleted => "payment_deleted",
         }
     }
@@ -41,6 +43,7 @@ impl ActivityKind {
             "income_deleted" => Self::IncomeDeleted,
             "payment_created" => Self::PaymentCreated,
             "payment_paid" => Self::PaymentPaid,
+            "payment_abono" => Self::PaymentAbono,
             "payment_deleted" => Self::PaymentDeleted,
             _ => Self::ExpenseCreated,
         }
@@ -57,6 +60,7 @@ impl ActivityKind {
             Self::IncomeDeleted => "Ingreso eliminado",
             Self::PaymentCreated => "Pago creado",
             Self::PaymentPaid => "Pago realizado",
+            Self::PaymentAbono => "Abono a pago",
             Self::PaymentDeleted => "Pago eliminado",
         }
     }
@@ -81,7 +85,7 @@ impl ActivityKind {
     pub fn is_payment(self) -> bool {
         matches!(
             self,
-            Self::PaymentCreated | Self::PaymentPaid | Self::PaymentDeleted
+            Self::PaymentCreated | Self::PaymentPaid | Self::PaymentAbono | Self::PaymentDeleted
         )
     }
 }

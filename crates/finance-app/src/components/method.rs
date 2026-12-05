@@ -18,16 +18,26 @@ pub fn MethodChips(state: Signal<AppState>, target: MethodTarget) -> Element {
             MethodTarget::Income => snapshot.income_method,
         }
     };
+    let methods: &[MovementMethod] = match target {
+        MethodTarget::Expense => &MovementMethod::EXPENSE_ALL,
+        MethodTarget::Income => &MovementMethod::ALL,
+    };
     rsx! {
         label { class: "field-label", "Tipo de movimiento" }
         div { class: "category-grid two",
-            for method in MovementMethod::ALL {
+            for method in methods.iter().copied() {
                 button {
                     class: if selected == method { "chip active" } else { "chip" },
                     onclick: move |_| {
                         let mut state = state.write();
                         match target {
-                            MethodTarget::Expense => state.expense_method = method,
+                            MethodTarget::Expense => {
+                                state.expense_method = method;
+                                if method != MovementMethod::Mixed {
+                                    state.split_cash.clear();
+                                    state.split_transfer.clear();
+                                }
+                            }
                             MethodTarget::Income => state.income_method = method,
                         }
                     },

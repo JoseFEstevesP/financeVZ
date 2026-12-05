@@ -20,12 +20,38 @@ pub struct NewExpense {
     pub method: MovementMethod,
     pub original_amount_cents: Option<i64>,
     pub original_currency: Option<String>,
+    /// Partes de un gasto mixto, en la moneda original (USD si no hay
+    /// `original_currency`).
+    pub split_cash_cents: Option<i64>,
+    pub split_transfer_cents: Option<i64>,
 }
 
 impl NewExpense {
     pub fn validate(&self) -> Result<(), DomainError> {
         if self.amount.cents() <= 0 {
             return Err(DomainError::InvalidAmount);
+        }
+        match (
+            self.method,
+            self.split_cash_cents,
+            self.split_transfer_cents,
+        ) {
+            (MovementMethod::Mixed, Some(cash), Some(transfer)) => {
+                if cash <= 0 || transfer <= 0 {
+                    return Err(DomainError::InvalidAmount);
+                }
+                let expected = if self.original_currency.as_deref() == Some("VES") {
+                    self.original_amount_cents.unwrap_or(self.amount.cents())
+                } else {
+                    self.amount.cents()
+                };
+                if cash + transfer != expected {
+                    return Err(DomainError::InvalidAmount);
+                }
+            }
+            (MovementMethod::Mixed, _, _) => return Err(DomainError::InvalidAmount),
+            (_, None, None) => {}
+            _ => return Err(DomainError::InvalidAmount),
         }
         if self
             .note
@@ -55,6 +81,10 @@ pub struct Expense {
     pub method: MovementMethod,
     pub original_amount_cents: Option<i64>,
     pub original_currency: Option<String>,
+    /// Partes de un gasto mixto, en la moneda original (USD si no hay
+    /// `original_currency`).
+    pub split_cash_cents: Option<i64>,
+    pub split_transfer_cents: Option<i64>,
 }
 
 impl Expense {
@@ -72,6 +102,8 @@ impl Expense {
             method: new.method,
             original_amount_cents: new.original_amount_cents,
             original_currency: new.original_currency,
+            split_cash_cents: new.split_cash_cents,
+            split_transfer_cents: new.split_transfer_cents,
         }
     }
 }
@@ -95,6 +127,8 @@ mod tests {
             method: MovementMethod::Other,
             original_amount_cents: None,
             original_currency: None,
+            split_cash_cents: None,
+            split_transfer_cents: None,
         }
     }
 
@@ -117,5 +151,21 @@ mod tests {
 
         let wrong_date = expense(None, NaiveDate::from_ymd_opt(2026, 11, 20).unwrap());
         assert_eq!(wrong_date.validate(), Err(DomainError::DateMismatch));
+    }
+
+    #[test]
+    fn validates_split_expense_parts() {
+        let day = NaiveDate::from_ymd_opt(2026, 11, 21).unwrap();
+        let mut new = expense(None, day);
+        new.method = MovementMethod::Mixed;
+        new.split_cash_cents = Some(500);
+        new.split_transfer_cents = Some(750);
+        assert_eq!(new.validate(), Ok(()));
+
+        new.split_transfer_cents = Some(751);
+        assert_eq!(new.validate(), Err(DomainError::InvalidAmount));
+
+        new.method = MovementMethod::Cash;
+        assert_eq!(new.validate(), Err(DomainError::InvalidAmount));
     }
 }

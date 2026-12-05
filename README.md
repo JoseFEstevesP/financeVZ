@@ -4,9 +4,10 @@ App Android de finanzas personales para uso personal. La lógica de negocio est�
 
 ## Qué permite hacer
 
-- Registrar y editar gastos e ingresos, con categorías, tipo de movimiento (efectivo, transferencia, pago móvil, página externa u otro) y tasa de cambio.
+- Registrar y editar gastos e ingresos, con categorías, tipo de movimiento (efectivo, transferencia, pago móvil, mixto, página externa u otro) y tasa de cambio.
+- Dividir un gasto entre efectivo y transferencia en un solo registro «Mixto».
 - Devolver un gasto como ingreso y eliminar movimientos o pagos con confirmación.
-- Registrar pagos y gastos recurrentes, y cuotas (incluido Cashea).
+- Registrar pagos y gastos recurrentes, y cuotas (incluido Cashea), con abonos parciales en USD o Bs.
 - Definir presupuestos mensuales por categoría.
 - Buscar y filtrar movimientos por texto, categoría y rango de fechas.
 - Adjuntar evidencia a los gastos y verla dentro de la app.
@@ -23,7 +24,7 @@ Manual de usuario: [HTML](manual/manual.html) · [PDF](manual/manual.pdf). Polí
 ## Descargar
 
 - Página web: https://josefestevesp.github.io/financeVZ/
-- APK firmado 0.1.61: https://github.com/JoseFEstevesP/financeVZ/releases/latest/download/financevz.apk
+- APK firmado 0.1.63: https://github.com/JoseFEstevesP/financeVZ/releases/latest/download/financevz.apk
 - Todas las versiones: https://github.com/JoseFEstevesP/financeVZ/releases
 
 Si vienes de un build debug, desinstálalo antes: la firma release es distinta y Android no permite actualizar entre firmas.

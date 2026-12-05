@@ -1,0 +1,3 @@
+• Cashea installments: partial payments in USD or Bs with updated balance.
+• Mixed expenses: split one expense between cash and transfer.
+• Editing expenses and incomes: amount and rate now show their real values.
