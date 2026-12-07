@@ -4,6 +4,13 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.66] - 2026-12-07
+
+### Corregido
+
+- Select de banco al crear cuenta: ahora muestra bancos predeterminados (Venezuela, Tesoro, Mercantil, Provincial, Banesco) además de los creados.
+- Campo de saldo inicial: permite escribir dígitos crudos sin doble formateo.
+
 ## [0.1.65] - 2026-12-07
 
 ### Añadido

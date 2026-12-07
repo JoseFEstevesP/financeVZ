@@ -1,0 +1,2 @@
+• Bank select when creating account: preset banks and "Other bank…" option.
+• Initial balance field: raw digit input without double formatting.

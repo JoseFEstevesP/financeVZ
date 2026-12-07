@@ -1,0 +1,2 @@
+• Select de banco al crear cuenta: bancos predeterminados y opción "Otro banco…".
+• Campo de saldo inicial: escritura sin doble formateo.
