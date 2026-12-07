@@ -169,6 +169,8 @@ pub struct AppState {
     pub account_bank: String,
     pub account_balance: String,
     pub account_currency: EntryCurrency,
+    pub account_bank_custom: String,
+    pub show_bank_custom: bool,
     pub card_name: String,
     pub card_provider: String,
     pub card_balance: String,
@@ -283,6 +285,8 @@ impl AppState {
             account_bank: String::new(),
             account_balance: String::new(),
             account_currency: EntryCurrency::Usd,
+            account_bank_custom: String::new(),
+            show_bank_custom: false,
             card_name: String::new(),
             card_provider: String::new(),
             card_balance: String::new(),
@@ -536,6 +540,8 @@ impl AppState {
         self.transfer_from_account = None;
         self.transfer_to_account = None;
         self.transfer_amount.clear();
+        self.account_bank_custom.clear();
+        self.show_bank_custom = false;
         self.topup_from_account = None;
         self.topup_to_card = None;
         self.topup_amount.clear();
@@ -1237,7 +1243,11 @@ impl AppState {
             self.feedback = Some("Escribe el nombre de la cuenta".into());
             return;
         }
-        let bank = self.account_bank.trim().to_owned();
+        let bank = if self.show_bank_custom {
+            self.account_bank_custom.trim().to_owned()
+        } else {
+            self.account_bank.trim().to_owned()
+        };
         if bank.is_empty() {
             self.feedback = Some("Escribe el banco, por ejemplo Banco Venezuela".into());
             return;
@@ -1269,8 +1279,10 @@ impl AppState {
             Ok(_) => {
                 self.account_name.clear();
                 self.account_bank.clear();
+                self.account_bank_custom.clear();
                 self.account_balance.clear();
                 self.account_currency = EntryCurrency::Usd;
+                self.show_bank_custom = false;
                 self.feedback = Some("Cuenta creada".into());
                 self.refresh();
             }

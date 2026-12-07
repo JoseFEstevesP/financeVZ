@@ -1,0 +1,2 @@
+• Select de banco al crear cuenta: elegir banco existente o escribir uno nuevo.
+• Select de moneda para cuenta y tarjeta.

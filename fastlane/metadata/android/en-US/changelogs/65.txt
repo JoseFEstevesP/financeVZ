@@ -1,0 +1,2 @@
+• Bank select when creating account: choose existing bank or enter a new one.
+• Currency select for account and card.

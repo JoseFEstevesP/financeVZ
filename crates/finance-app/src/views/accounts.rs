@@ -16,6 +16,15 @@ pub fn Accounts(props: AccountsProps) -> Element {
     let mut state = props.state;
     let snapshot = state.read();
     let feedback = snapshot.feedback.clone();
+    let show_bank_custom = snapshot.show_bank_custom;
+    let bank_custom = snapshot.account_bank_custom.clone();
+    let bank_names: Vec<String> = snapshot
+        .accounts
+        .iter()
+        .map(|a| a.bank.clone())
+        .collect::<std::collections::HashSet<_>>()
+        .into_iter()
+        .collect();
     let accounts_rows: Vec<(i64, String, String, i64, &'static str)> = snapshot
         .accounts
         .iter()
@@ -80,12 +89,32 @@ pub fn Accounts(props: AccountsProps) -> Element {
                     oninput: move |event| { state.write().account_name = event.value(); },
                 }
                 label { class: "field-label", "Banco" }
-                input {
+                select {
                     class: "text-input",
-                    value: snapshot_account_bank(&state),
-                    placeholder: "Ej. Banco Venezuela",
-                    maxlength: "80",
-                    oninput: move |event| { state.write().account_bank = event.value(); },
+                    value: if show_bank_custom { "custom" } else { snapshot_account_bank(&state) },
+                    onchange: move |event| {
+                        let val = event.value();
+                        if val == "custom" {
+                            state.write().show_bank_custom = true;
+                        } else {
+                            state.write().show_bank_custom = false;
+                            state.write().account_bank = val;
+                        }
+                    },
+                    option { value: "custom", "Otro banco…" }
+                    for bank in &bank_names {
+                        option { value: "{bank}", "{bank}" }
+                    }
+                }
+                if show_bank_custom {
+                    label { class: "field-label", "Nombre del banco" }
+                    input {
+                        class: "text-input",
+                        value: bank_custom,
+                        placeholder: "Ej. Banco Mercantil",
+                        maxlength: "80",
+                        oninput: move |event| { state.write().account_bank_custom = event.value(); },
+                    }
                 }
                 label { class: "field-label", "Moneda" }
                 select {

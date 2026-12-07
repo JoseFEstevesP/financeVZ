@@ -4,6 +4,13 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.65] - 2026-12-07
+
+### Añadido
+
+- Select de banco al crear cuenta: elegir banco existente o escribir uno nuevo ("Otro banco…").
+- Select de moneda para cuenta y tarjeta.
+
 ## [0.1.64] - 2026-12-05
 
 ### Añadido
