@@ -132,6 +132,7 @@
 		<li class="toc-section">8.3 PIN y huella</li>
 		<li class="toc-chapter">9. Datos, copias y privacidad</li>
 		<li class="toc-chapter">10. Preguntas frecuentes</li>
+		<li class="toc-chapter">11. Cuentas, tarjetas, transferencias y recargas</li>
 	</ol>
 </nav>
 
@@ -158,7 +159,7 @@
 	<div class="tip-box"><strong>Importante:</strong> un build debug y uno release firmado tienen firmas distintas. Para pasar de debug a release, desinstala la versión anterior y conserva antes una copia de <code>financevz.db</code> si quieres mantener los datos.</div>
 
 	<h3><span class="num">1.3</span> Cómo se organiza la pantalla</h3>
-	<p class="desc">La app tiene una cabecera con el logo (vuelve a Inicio) y una tuerca (abre Configuración). Abajo hay un menú fijo con cuatro pestañas: <b>Reportes</b>, <b>Categorías</b>, <b>Pagos</b> y <b>Actualizar</b>. Inicio se abre tocando el logo; no hay botón flotante central.</p>
+	<p class="desc">La app tiene una cabecera con el logo (vuelve a Inicio) y una tuerca (abre Configuración). Abajo hay un menú fijo con ocho pestañas: <b>Inicio</b>, <b>Reportes</b>, <b>Categorías</b>, <b>Pagos</b>, <b>Cuentas</b>, <b>Tarjetas</b>, <b>Transferir</b>, <b>Recargar</b> y <b>Actualizar</b>. Inicio se abre tocando el logo; no hay botón flotante central.</p>
 	<figure><img src="../capturas/01-inicio.webp" alt="Pantalla de Inicio de finanzasVZ"><figcaption>Estructura general: cabecera, contenido y menú inferior.</figcaption></figure>
 	<div class="figure-row">
 		<figure><img src="../capturas/01-inicio-extra.webp" alt="Inicio desplazado"><figcaption>Inicio: más contenido de resumen.</figcaption></figure>
@@ -371,6 +372,23 @@
 	<p class="desc">Android/Play Protect avisa porque la instalación es externa a Play Store. Autoriza la instalación de aplicaciones desconocidas únicamente para APKs que hayas generado tú.</p>
 	<h3>¿Cambió la firma y no puedo actualizar?</h3>
 	<p class="desc">Desinstala la versión anterior, exporta antes una copia desde Configuración y vuelve a instalar. Android no permite actualizar entre firmas distintas.</p>
+</section>
+
+<h2 class="chapter-title" id="c-11">11. Cuentas, tarjetas, transferencias y recargas</h2>
+<section class="module">
+	<h3>11.1 Cuentas bancarias</h3>
+	<p class="desc">Una cuenta tiene nombre, banco, moneda (USD o Bs) y un saldo propio en centavos. Desde <b>Cuentas</b> puedes crearlas, ver su saldo y eliminarlas. Eliminar una cuenta borra su registro y su saldo; no lo mueve a ningún lado.</p>
+
+	<h3>11.2 Tarjetas y billeteras</h3>
+	<p class="desc">Una tarjeta tiene nombre, proveedor (p. ej. Metro de Caracas SuVe), moneda y saldo propio. Desde <b>Tarjetas</b> puedes crearlas, ver su saldo y eliminarlas. Sirven para llevar el control de saldo de tarjetas de transporte u otras billeteras propias.</p>
+
+	<h3>11.3 Transferencia entre cuentas</h3>
+	<p class="desc">Desde <b>Transferir</b> eliges la cuenta de origen, la de destino (debe ser distinta) y el importe en USD o Bs. La app descuenta del origen y suma al destino en una sola operación atómica. No es un gasto: no reduce tu dinero disponible, solo lo mueve entre tus cuentas. Si el origen no tiene saldo suficiente, la operación se rechaza.</p>
+
+	<h3>11.4 Recarga a tarjeta</h3>
+	<p class="desc">Desde <b>Recargar</b> eliges la cuenta de origen, la tarjeta de destino y el importe. La app descuenta del origen y suma a la tarjeta. No es un gasto: el dinero sigue siendo tuyo, solo pasa a la tarjeta.</p>
+
+	<div class="purpose-box"><strong>Importante:</strong> las transferencias y recargas no aparecen en los reportes de gastos ni afectan el balance mensual. Solo se registran en el historial de actividad y en el saldo de cada cuenta o tarjeta.</div>
 </section>
 
 </body>

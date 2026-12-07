@@ -5,9 +5,10 @@ use std::{
 
 use chrono::{DateTime, Datelike, Duration, FixedOffset, Local, NaiveDate, Timelike, Utc};
 use finance_core::{
-    ActivityEntry, ActivityKind, Backup, Category, CategoryId, Currency, Expense, ExpenseId,
-    Income, IncomeId, Money, MovementMethod, NewExpense, NewIncome, NewRecurringPayment,
-    PaymentMethod, PaymentStatus, RecurringKind, RecurringPayment, RecurringPaymentId, Report,
+    Account, AccountId, ActivityEntry, ActivityKind, Backup, Card, CardId, Category, CategoryId,
+    Currency, Expense, ExpenseId, Income, IncomeId, Money, MovementMethod, NewAccount, NewCard,
+    NewCardTopUp, NewExpense, NewIncome, NewRecurringPayment, NewTransfer, PaymentMethod,
+    PaymentStatus, RecurringKind, RecurringPayment, RecurringPaymentId, Report,
     build_income_report, build_report, format_cents_input, format_money, format_rate, usd_to_ves,
     ves_to_usd,
 };
@@ -91,6 +92,10 @@ pub enum View {
     Search,
     Activity,
     Settings,
+    Accounts,
+    Cards,
+    Transfer,
+    CardTopUp,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -158,6 +163,24 @@ pub struct AppState {
     pub income_method: MovementMethod,
     pub split_cash: String,
     pub split_transfer: String,
+    pub accounts: Vec<Account>,
+    pub cards: Vec<Card>,
+    pub account_name: String,
+    pub account_bank: String,
+    pub account_balance: String,
+    pub account_currency: EntryCurrency,
+    pub card_name: String,
+    pub card_provider: String,
+    pub card_balance: String,
+    pub card_currency: EntryCurrency,
+    pub transfer_from_account: Option<AccountId>,
+    pub transfer_to_account: Option<AccountId>,
+    pub transfer_amount: String,
+    pub transfer_currency: EntryCurrency,
+    pub topup_from_account: Option<AccountId>,
+    pub topup_to_card: Option<CardId>,
+    pub topup_amount: String,
+    pub topup_currency: EntryCurrency,
     pub pending_delete: Option<PendingDelete>,
     pub pending_abono: Option<RecurringPaymentId>,
     pub abono_amount: String,
@@ -254,6 +277,24 @@ impl AppState {
             income_method: MovementMethod::Other,
             split_cash: String::new(),
             split_transfer: String::new(),
+            accounts: Vec::new(),
+            cards: Vec::new(),
+            account_name: String::new(),
+            account_bank: String::new(),
+            account_balance: String::new(),
+            account_currency: EntryCurrency::Usd,
+            card_name: String::new(),
+            card_provider: String::new(),
+            card_balance: String::new(),
+            card_currency: EntryCurrency::Usd,
+            transfer_from_account: None,
+            transfer_to_account: None,
+            transfer_amount: String::new(),
+            transfer_currency: EntryCurrency::Usd,
+            topup_from_account: None,
+            topup_to_card: None,
+            topup_amount: String::new(),
+            topup_currency: EntryCurrency::Usd,
             pending_delete: None,
             pending_abono: None,
             abono_amount: String::new(),
@@ -425,6 +466,12 @@ impl AppState {
         if let Ok(payments) = repo.recurring_payments() {
             self.payments = payments;
         }
+        if let Ok(accounts) = repo.accounts() {
+            self.accounts = accounts;
+        }
+        if let Ok(cards) = repo.cards() {
+            self.cards = cards;
+        }
         if let Ok(budgets) = repo.budgets() {
             self.budgets = budgets;
         }
@@ -486,6 +533,12 @@ impl AppState {
         self.evidence_viewer = None;
         self.pending_delete = None;
         self.pending_abono = None;
+        self.transfer_from_account = None;
+        self.transfer_to_account = None;
+        self.transfer_amount.clear();
+        self.topup_from_account = None;
+        self.topup_to_card = None;
+        self.topup_amount.clear();
     }
 
     /// Texto del aviso de confirmación; `None` cuando no hay borrado pendiente.
@@ -1173,6 +1226,328 @@ impl AppState {
                 self.refresh();
             }
             Err(()) => self.feedback = Some("No se pudo crear la categoría de ingreso".into()),
+        }
+    }
+
+    /* ── Cuentas bancarias ── */
+
+    pub fn add_account(&mut self) {
+        let name = self.account_name.trim().to_owned();
+        if name.is_empty() {
+            self.feedback = Some("Escribe el nombre de la cuenta".into());
+            return;
+        }
+        let bank = self.account_bank.trim().to_owned();
+        if bank.is_empty() {
+            self.feedback = Some("Escribe el banco, por ejemplo Banco Venezuela".into());
+            return;
+        }
+        let Some(balance) = parse_cents(&self.account_balance) else {
+            self.feedback = Some("Escribe un saldo válido, por ejemplo 100.00".into());
+            return;
+        };
+        if balance < 0 {
+            self.feedback = Some("El saldo no puede ser negativo".into());
+            return;
+        }
+        let currency = match self.account_currency {
+            EntryCurrency::Usd => Currency::new("USD").unwrap(),
+            EntryCurrency::Ves => Currency::new("VES").unwrap(),
+        };
+        let new = NewAccount {
+            name,
+            bank,
+            currency,
+            balance_cents: balance,
+        };
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| ())
+            .and_then(|repo| repo.add_account(&new).map_err(|_| ()));
+        match result {
+            Ok(_) => {
+                self.account_name.clear();
+                self.account_bank.clear();
+                self.account_balance.clear();
+                self.account_currency = EntryCurrency::Usd;
+                self.feedback = Some("Cuenta creada".into());
+                self.refresh();
+            }
+            Err(()) => self.feedback = Some("No se pudo crear la cuenta".into()),
+        }
+    }
+
+    pub fn delete_account(&mut self, id: AccountId) {
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| ())
+            .and_then(|repo| repo.delete_account(id).map_err(|_| ()));
+        match result {
+            Ok(true) => {
+                self.feedback = Some("Cuenta eliminada".into());
+                self.refresh();
+            }
+            Ok(false) => self.feedback = Some("No se encontró la cuenta".into()),
+            Err(()) => self.feedback = Some("No se pudo eliminar la cuenta".into()),
+        }
+    }
+
+    /* ── Tarjetas / billeteras ── */
+
+    pub fn add_card(&mut self) {
+        let name = self.card_name.trim().to_owned();
+        if name.is_empty() {
+            self.feedback = Some("Escribe el nombre de la tarjeta".into());
+            return;
+        }
+        let provider = self.card_provider.trim().to_owned();
+        if provider.is_empty() {
+            self.feedback = Some("Escribe el proveedor, por ejemplo Metro de Caracas".into());
+            return;
+        }
+        let Some(balance) = parse_cents(&self.card_balance) else {
+            self.feedback = Some("Escribe un saldo válido, por ejemplo 50.00".into());
+            return;
+        };
+        if balance < 0 {
+            self.feedback = Some("El saldo no puede ser negativo".into());
+            return;
+        }
+        let currency = match self.card_currency {
+            EntryCurrency::Usd => Currency::new("USD").unwrap(),
+            EntryCurrency::Ves => Currency::new("VES").unwrap(),
+        };
+        let new = NewCard {
+            name,
+            provider,
+            currency,
+            balance_cents: balance,
+        };
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| ())
+            .and_then(|repo| repo.add_card(&new).map_err(|_| ()));
+        match result {
+            Ok(_) => {
+                self.card_name.clear();
+                self.card_provider.clear();
+                self.card_balance.clear();
+                self.card_currency = EntryCurrency::Usd;
+                self.feedback = Some("Tarjeta creada".into());
+                self.refresh();
+            }
+            Err(()) => self.feedback = Some("No se pudo crear la tarjeta".into()),
+        }
+    }
+
+    pub fn delete_card(&mut self, id: CardId) {
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| ())
+            .and_then(|repo| repo.delete_card(id).map_err(|_| ()));
+        match result {
+            Ok(true) => {
+                self.feedback = Some("Tarjeta eliminada".into());
+                self.refresh();
+            }
+            Ok(false) => self.feedback = Some("No se encontró la tarjeta".into()),
+            Err(()) => self.feedback = Some("No se pudo eliminar la tarjeta".into()),
+        }
+    }
+
+    /* ── Transferencias entre cuentas ── */
+
+    pub fn request_transfer(&mut self) {
+        self.transfer_from_account = None;
+        self.transfer_to_account = None;
+        self.transfer_amount.clear();
+        self.transfer_currency = EntryCurrency::Usd;
+        self.feedback = None;
+    }
+
+    pub fn cancel_transfer(&mut self) {
+        self.transfer_from_account = None;
+        self.transfer_to_account = None;
+        self.transfer_amount.clear();
+        self.feedback = None;
+    }
+
+    pub fn confirm_transfer(&mut self) {
+        let Some(from) = self.transfer_from_account else {
+            self.feedback = Some("Elige la cuenta de origen".into());
+            return;
+        };
+        let Some(to) = self.transfer_to_account else {
+            self.feedback = Some("Elige la cuenta de destino".into());
+            return;
+        };
+        if from == to {
+            self.feedback = Some("La cuenta origen y destino deben ser distintas".into());
+            return;
+        }
+        let Some(amount) = parse_cents(&self.transfer_amount) else {
+            self.feedback = Some("Escribe un importe válido, por ejemplo 2400.00".into());
+            return;
+        };
+        if amount <= 0 {
+            self.feedback = Some("El importe debe ser mayor a 0".into());
+            return;
+        }
+        let currency = match self.transfer_currency {
+            EntryCurrency::Usd => Currency::new("USD").unwrap(),
+            EntryCurrency::Ves => Currency::new("VES").unwrap(),
+        };
+        let day = Local::now().date_naive();
+        let Some(usd_cents) = self.to_usd(amount, day) else {
+            self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
+            return;
+        };
+        let Some(from_acc) = self.accounts.iter().find(|a| a.id == from).cloned() else {
+            self.feedback = Some("Cuenta de origen no encontrada".into());
+            return;
+        };
+        if usd_cents > from_acc.balance_cents {
+            self.feedback = Some("Saldo insuficiente en la cuenta de origen".into());
+            return;
+        }
+        let new = NewTransfer {
+            from_account_id: from,
+            to_account_id: to,
+            amount_cents: amount,
+            currency: currency.clone(),
+            note: None,
+        };
+        let result = self.repo.lock().map_err(|_| ()).and_then(|repo| {
+            let tx = repo.conn().unchecked_transaction().map_err(|_| ())?;
+            let from_debited = from_acc.debited(amount).map_err(|_| ())?;
+            let _ = repo
+                .update_account_balance(from, from_debited)
+                .map_err(|_| ())?;
+            let to_acc = self
+                .accounts
+                .iter()
+                .find(|a| a.id == to)
+                .cloned()
+                .ok_or(())?;
+            let to_credited = to_acc.credited(amount);
+            let _ = repo
+                .update_account_balance(to, to_credited)
+                .map_err(|_| ())?;
+            let transfer_id = repo.insert_transfer(&new).map_err(|_| ())?;
+            let _ = repo.insert_activity(
+                ActivityKind::Transfer,
+                transfer_id.get(),
+                &format!("Transferencia de {}", format_money(amount, &currency)),
+                usd_cents,
+            );
+            tx.commit().map_err(|_| ())?;
+            Ok(transfer_id)
+        });
+        match result {
+            Ok(_) => {
+                self.transfer_from_account = None;
+                self.transfer_to_account = None;
+                self.transfer_amount.clear();
+                self.refresh();
+                self.feedback = Some("Transferencia realizada".into());
+            }
+            Err(()) => self.feedback = Some("No se pudo realizar la transferencia".into()),
+        }
+    }
+
+    /* ── Recargas a tarjetas ── */
+
+    pub fn request_topup(&mut self) {
+        self.topup_from_account = None;
+        self.topup_to_card = None;
+        self.topup_amount.clear();
+        self.topup_currency = EntryCurrency::Usd;
+        self.feedback = None;
+    }
+
+    pub fn cancel_topup(&mut self) {
+        self.topup_from_account = None;
+        self.topup_to_card = None;
+        self.topup_amount.clear();
+        self.feedback = None;
+    }
+
+    pub fn confirm_topup(&mut self) {
+        let Some(from) = self.topup_from_account else {
+            self.feedback = Some("Elige la cuenta de origen".into());
+            return;
+        };
+        let Some(to) = self.topup_to_card else {
+            self.feedback = Some("Elige la tarjeta de destino".into());
+            return;
+        };
+        let Some(amount) = parse_cents(&self.topup_amount) else {
+            self.feedback = Some("Escribe un importe válido, por ejemplo 2000.00".into());
+            return;
+        };
+        if amount <= 0 {
+            self.feedback = Some("El importe debe ser mayor a 0".into());
+            return;
+        }
+        let currency = match self.topup_currency {
+            EntryCurrency::Usd => Currency::new("USD").unwrap(),
+            EntryCurrency::Ves => Currency::new("VES").unwrap(),
+        };
+        let day = Local::now().date_naive();
+        let Some(usd_cents) = self.to_usd(amount, day) else {
+            self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
+            return;
+        };
+        let Some(from_acc) = self.accounts.iter().find(|a| a.id == from).cloned() else {
+            self.feedback = Some("Cuenta de origen no encontrada".into());
+            return;
+        };
+        if usd_cents > from_acc.balance_cents {
+            self.feedback = Some("Saldo insuficiente en la cuenta de origen".into());
+            return;
+        }
+        let new = NewCardTopUp {
+            from_account_id: from,
+            to_card_id: to,
+            amount_cents: amount,
+            currency,
+            note: None,
+        };
+        let result = self.repo.lock().map_err(|_| ()).and_then(|repo| {
+            let tx = repo.conn().unchecked_transaction().map_err(|_| ())?;
+            let from_debited = from_acc.debited(amount).map_err(|_| ())?;
+            let _ = repo
+                .update_account_balance(from, from_debited)
+                .map_err(|_| ())?;
+            let card = self.cards.iter().find(|c| c.id == to).cloned().ok_or(())?;
+            let to_credited = card.credited(amount);
+            let _ = repo.update_card_balance(to, to_credited).map_err(|_| ())?;
+            let topup_id = repo.insert_card_topup(&new).map_err(|_| ())?;
+            let _ = repo.insert_activity(
+                ActivityKind::CardTopUp,
+                topup_id.get(),
+                &format!(
+                    "Recarga a {}",
+                    new.note.clone().unwrap_or_else(|| "tarjeta".into())
+                ),
+                usd_cents,
+            );
+            tx.commit().map_err(|_| ())?;
+            Ok(topup_id)
+        });
+        match result {
+            Ok(_) => {
+                self.topup_from_account = None;
+                self.topup_to_card = None;
+                self.topup_amount.clear();
+                self.refresh();
+                self.feedback = Some("Recarga realizada".into());
+            }
+            Err(()) => self.feedback = Some("No se pudo realizar la recarga".into()),
         }
     }
 
@@ -2471,7 +2846,9 @@ impl AppState {
                 ActivityKind::ExpenseUpdated
                 | ActivityKind::IncomeUpdated
                 | ActivityKind::PaymentCreated
-                | ActivityKind::PaymentDeleted => 0,
+                | ActivityKind::PaymentDeleted
+                | ActivityKind::Transfer
+                | ActivityKind::CardTopUp => 0,
             }
         }
         // self.activity está en orden desc (más reciente primero). Calculamos hacia atrás.

@@ -21,6 +21,14 @@ pub struct Backup {
     pub settings: Vec<BackupSetting>,
     #[serde(default)]
     pub activities: Vec<BackupActivity>,
+    #[serde(default)]
+    pub accounts: Vec<BackupAccount>,
+    #[serde(default)]
+    pub cards: Vec<BackupCard>,
+    #[serde(default)]
+    pub transfers: Vec<BackupTransfer>,
+    #[serde(default)]
+    pub card_top_ups: Vec<BackupCardTopUp>,
 }
 
 impl Backup {
@@ -37,6 +45,10 @@ impl Backup {
             rates: Vec::new(),
             settings: Vec::new(),
             activities: Vec::new(),
+            accounts: Vec::new(),
+            cards: Vec::new(),
+            transfers: Vec::new(),
+            card_top_ups: Vec::new(),
         }
     }
 
@@ -174,6 +186,52 @@ pub struct BackupPayment {
     pub due_day_last: bool,
     #[serde(default)]
     pub first_active_period: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupAccount {
+    pub id: i64,
+    pub name: String,
+    pub bank: String,
+    pub currency: String,
+    pub balance_cents: i64,
+    pub is_active: bool,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupCard {
+    pub id: i64,
+    pub name: String,
+    pub provider: String,
+    pub currency: String,
+    pub balance_cents: i64,
+    pub is_active: bool,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupTransfer {
+    pub id: i64,
+    pub from_account_id: i64,
+    pub to_account_id: i64,
+    pub amount_cents: i64,
+    pub currency: String,
+    pub occurred_at: String,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupCardTopUp {
+    pub id: i64,
+    pub from_account_id: i64,
+    pub to_card_id: i64,
+    pub amount_cents: i64,
+    pub currency: String,
+    pub occurred_at: String,
+    #[serde(default)]
+    pub note: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

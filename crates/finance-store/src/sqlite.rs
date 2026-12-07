@@ -2,9 +2,10 @@ use std::path::Path;
 
 use chrono::{DateTime, Datelike, NaiveDate, Utc};
 use finance_core::{
-    ActivityEntry, ActivityKind, Backup, BackupActivity, BackupBudget, BackupCategory,
-    BackupExpense, BackupIncome, BackupPayment, BackupRate, BackupSetting, Category, CategoryId,
-    Expense, ExpenseId, Income, IncomeId, NewExpense, NewIncome, NewRecurringPayment,
+    ActivityEntry, ActivityKind, Backup, BackupAccount, BackupActivity, BackupBudget, BackupCard,
+    BackupCardTopUp, BackupCategory, BackupExpense, BackupIncome, BackupPayment, BackupRate,
+    BackupSetting, BackupTransfer, Category, CategoryId, Expense, ExpenseId, Income, IncomeId,
+    NewAccount, NewCard, NewCardTopUp, NewExpense, NewIncome, NewRecurringPayment, NewTransfer,
     RecurringPayment, RecurringPaymentId, Report, build_income_report, build_report,
     category::validate_name,
 };
@@ -12,6 +13,10 @@ use rusqlite::{Connection, params};
 use rusqlite_migration::{M, Migrations};
 
 use crate::{error::StoreError, mapping};
+
+use finance_core::{
+    Account, AccountId, Card, CardId, CardTopUp, CardTopUpId, Transfer, TransferId,
+};
 
 const MIGRATIONS: &[M<'_>] = &[
     M::up(include_str!("../migrations/0001_init.sql")),
@@ -32,6 +37,10 @@ const MIGRATIONS: &[M<'_>] = &[
     )),
     M::up(include_str!("../migrations/0013_payment_paid_cents.sql")),
     M::up(include_str!("../migrations/0014_expense_split.sql")),
+    M::up(include_str!("../migrations/0015_accounts.sql")),
+    M::up(include_str!("../migrations/0016_cards.sql")),
+    M::up(include_str!("../migrations/0017_transfers.sql")),
+    M::up(include_str!("../migrations/0018_card_topups.sql")),
 ];
 
 pub struct SqliteRepository {
@@ -45,6 +54,10 @@ impl SqliteRepository {
 
     pub fn open_in_memory() -> Result<Self, StoreError> {
         Self::from_connection(Connection::open_in_memory()?)
+    }
+
+    pub fn conn(&self) -> &Connection {
+        &self.conn
     }
 
     fn from_connection(mut conn: Connection) -> Result<Self, StoreError> {
@@ -202,6 +215,176 @@ impl SqliteRepository {
             .conn
             .execute("DELETE FROM incomes WHERE id = ?1", params![id.get()])?;
         Ok(deleted > 0)
+    }
+
+    /* ── Cuentas bancarias ── */
+
+    pub fn add_account(&self, new: &NewAccount) -> Result<AccountId, StoreError> {
+        new.validate()?;
+        let now = Utc::now().to_rfc3339();
+        self.conn.execute(
+            "INSERT INTO accounts (name, bank, currency, balance_cents, is_active, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                new.name.trim(),
+                new.bank.trim(),
+                new.currency.as_str(),
+                new.balance_cents,
+                1,
+                now
+            ],
+        )?;
+        Ok(AccountId::new(self.conn.last_insert_rowid()))
+    }
+
+    pub fn accounts(&self) -> Result<Vec<Account>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, bank, currency, balance_cents, is_active, created_at
+             FROM accounts ORDER BY is_active DESC, name",
+        )?;
+        let rows = stmt.query_map([], mapping::account_from_row)?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(StoreError::from)
+    }
+
+    pub fn update_account_balance(
+        &self,
+        id: AccountId,
+        balance_cents: i64,
+    ) -> Result<bool, StoreError> {
+        let updated = self.conn.execute(
+            "UPDATE accounts SET balance_cents = ?2 WHERE id = ?1",
+            params![id.get(), balance_cents],
+        )?;
+        Ok(updated > 0)
+    }
+
+    pub fn delete_account(&self, id: AccountId) -> Result<bool, StoreError> {
+        let deleted = self
+            .conn
+            .execute("DELETE FROM accounts WHERE id = ?1", params![id.get()])?;
+        Ok(deleted > 0)
+    }
+
+    /* ── Tarjetas / billeteras ── */
+
+    pub fn add_card(&self, new: &NewCard) -> Result<CardId, StoreError> {
+        new.validate()?;
+        let now = Utc::now().to_rfc3339();
+        self.conn.execute(
+            "INSERT INTO cards (name, provider, currency, balance_cents, is_active, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                new.name.trim(),
+                new.provider.trim(),
+                new.currency.as_str(),
+                new.balance_cents,
+                1,
+                now
+            ],
+        )?;
+        Ok(CardId::new(self.conn.last_insert_rowid()))
+    }
+
+    pub fn cards(&self) -> Result<Vec<Card>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, provider, currency, balance_cents, is_active, created_at
+             FROM cards ORDER BY is_active DESC, name",
+        )?;
+        let rows = stmt.query_map([], mapping::card_from_row)?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(StoreError::from)
+    }
+
+    pub fn update_card_balance(&self, id: CardId, balance_cents: i64) -> Result<bool, StoreError> {
+        let updated = self.conn.execute(
+            "UPDATE cards SET balance_cents = ?2 WHERE id = ?1",
+            params![id.get(), balance_cents],
+        )?;
+        Ok(updated > 0)
+    }
+
+    pub fn delete_card(&self, id: CardId) -> Result<bool, StoreError> {
+        let deleted = self
+            .conn
+            .execute("DELETE FROM cards WHERE id = ?1", params![id.get()])?;
+        Ok(deleted > 0)
+    }
+
+    /* ── Transferencias entre cuentas ── */
+
+    pub fn insert_transfer(&self, new: &NewTransfer) -> Result<TransferId, StoreError> {
+        new.validate()?;
+        let now = Utc::now().to_rfc3339();
+        self.conn.execute(
+            "INSERT INTO transfers (from_account_id, to_account_id, amount_cents, currency, occurred_at, note)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                new.from_account_id.get(),
+                new.to_account_id.get(),
+                new.amount_cents,
+                new.currency.as_str(),
+                now,
+                new.note
+            ],
+        )?;
+        Ok(TransferId::new(self.conn.last_insert_rowid()))
+    }
+
+    pub fn transfers_between(
+        &self,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<Transfer>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, from_account_id, to_account_id, amount_cents, currency, occurred_at, note
+             FROM transfers WHERE date(occurred_at) BETWEEN ?1 AND ?2
+             ORDER BY occurred_at DESC, id DESC",
+        )?;
+        let rows = stmt.query_map(
+            params![from.to_string(), to.to_string()],
+            mapping::transfer_from_row,
+        )?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(StoreError::from)
+    }
+
+    /* ── Recargas a tarjetas ── */
+
+    pub fn insert_card_topup(&self, new: &NewCardTopUp) -> Result<CardTopUpId, StoreError> {
+        new.validate()?;
+        let now = Utc::now().to_rfc3339();
+        self.conn.execute(
+            "INSERT INTO card_top_ups (from_account_id, to_card_id, amount_cents, currency, occurred_at, note)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![
+                new.from_account_id.get(),
+                new.to_card_id.get(),
+                new.amount_cents,
+                new.currency.as_str(),
+                now,
+                new.note
+            ],
+        )?;
+        Ok(CardTopUpId::new(self.conn.last_insert_rowid()))
+    }
+
+    pub fn card_topups_between(
+        &self,
+        from: NaiveDate,
+        to: NaiveDate,
+    ) -> Result<Vec<CardTopUp>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, from_account_id, to_card_id, amount_cents, currency, occurred_at, note
+             FROM card_top_ups WHERE date(occurred_at) BETWEEN ?1 AND ?2
+             ORDER BY occurred_at DESC, id DESC",
+        )?;
+        let rows = stmt.query_map(
+            params![from.to_string(), to.to_string()],
+            mapping::card_topup_from_row,
+        )?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(StoreError::from)
     }
 
     pub fn update_expense(&self, expense: &Expense) -> Result<bool, StoreError> {
@@ -521,6 +704,74 @@ impl SqliteRepository {
         })?;
         backup.activities = rows.collect::<Result<Vec<_>, _>>()?;
 
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, bank, currency, balance_cents, is_active, created_at
+             FROM accounts ORDER BY id",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok(BackupAccount {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                bank: row.get(2)?,
+                currency: row.get(3)?,
+                balance_cents: row.get(4)?,
+                is_active: row.get::<_, i64>(5)? == 1,
+                created_at: row.get(6)?,
+            })
+        })?;
+        backup.accounts = rows.collect::<Result<Vec<_>, _>>()?;
+
+        let mut stmt = self.conn.prepare(
+            "SELECT id, name, provider, currency, balance_cents, is_active, created_at
+             FROM cards ORDER BY id",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok(BackupCard {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                provider: row.get(2)?,
+                currency: row.get(3)?,
+                balance_cents: row.get(4)?,
+                is_active: row.get::<_, i64>(5)? == 1,
+                created_at: row.get(6)?,
+            })
+        })?;
+        backup.cards = rows.collect::<Result<Vec<_>, _>>()?;
+
+        let mut stmt = self.conn.prepare(
+            "SELECT id, from_account_id, to_account_id, amount_cents, currency, occurred_at, note
+             FROM transfers ORDER BY id",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok(BackupTransfer {
+                id: row.get(0)?,
+                from_account_id: row.get(1)?,
+                to_account_id: row.get(2)?,
+                amount_cents: row.get(3)?,
+                currency: row.get(4)?,
+                occurred_at: row.get(5)?,
+                note: row.get(6)?,
+            })
+        })?;
+        backup.transfers = rows.collect::<Result<Vec<_>, _>>()?;
+
+        let mut stmt = self.conn.prepare(
+            "SELECT id, from_account_id, to_card_id, amount_cents, currency, occurred_at, note
+             FROM card_top_ups ORDER BY id",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok(BackupCardTopUp {
+                id: row.get(0)?,
+                from_account_id: row.get(1)?,
+                to_card_id: row.get(2)?,
+                amount_cents: row.get(3)?,
+                currency: row.get(4)?,
+                occurred_at: row.get(5)?,
+                note: row.get(6)?,
+            })
+        })?;
+        backup.card_top_ups = rows.collect::<Result<Vec<_>, _>>()?;
+
         Ok(backup)
     }
 
@@ -539,6 +790,10 @@ impl SqliteRepository {
             "categories",
             "income_categories",
             "activity_log",
+            "card_top_ups",
+            "transfers",
+            "cards",
+            "accounts",
         ] {
             tx.execute(&format!("DELETE FROM {table}"), [])?;
         }
@@ -684,6 +939,66 @@ impl SqliteRepository {
                     activity.summary,
                     activity.amount_cents,
                     activity.occurred_at,
+                ],
+            )?;
+        }
+        for account in &backup.accounts {
+            tx.execute(
+                "INSERT INTO accounts (id, name, bank, currency, balance_cents, is_active, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    account.id,
+                    account.name,
+                    account.bank,
+                    account.currency,
+                    account.balance_cents,
+                    i64::from(account.is_active),
+                    account.created_at,
+                ],
+            )?;
+        }
+        for card in &backup.cards {
+            tx.execute(
+                "INSERT INTO cards (id, name, provider, currency, balance_cents, is_active, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    card.id,
+                    card.name,
+                    card.provider,
+                    card.currency,
+                    card.balance_cents,
+                    i64::from(card.is_active),
+                    card.created_at,
+                ],
+            )?;
+        }
+        for transfer in &backup.transfers {
+            tx.execute(
+                "INSERT INTO transfers (id, from_account_id, to_account_id, amount_cents, currency, occurred_at, note)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    transfer.id,
+                    transfer.from_account_id,
+                    transfer.to_account_id,
+                    transfer.amount_cents,
+                    transfer.currency,
+                    transfer.occurred_at,
+                    transfer.note,
+                ],
+            )?;
+        }
+        for topup in &backup.card_top_ups {
+            tx.execute(
+                "INSERT INTO card_top_ups (id, from_account_id, to_card_id, amount_cents, currency, occurred_at, note)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    topup.id,
+                    topup.from_account_id,
+                    topup.to_card_id,
+                    topup.amount_cents,
+                    topup.currency,
+                    topup.occurred_at,
+                    topup.note,
                 ],
             )?;
         }

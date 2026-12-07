@@ -19,3 +19,7 @@ id_newtype!(ExpenseId);
 id_newtype!(IncomeId);
 id_newtype!(CategoryId);
 id_newtype!(RecurringPaymentId);
+id_newtype!(AccountId);
+id_newtype!(CardId);
+id_newtype!(TransferId);
+id_newtype!(CardTopUpId);

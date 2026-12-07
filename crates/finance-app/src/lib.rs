@@ -14,7 +14,8 @@ use finance_store::SqliteRepository;
 use components::icon::Icon;
 use state::{AppState, EntryCurrency, View};
 use views::{
-    activity::Activity, add::Add, add_income::AddIncome, categories::Categories, home::Home,
+    account_transfer::Transfer, accounts::Accounts, activity::Activity, add::Add,
+    add_income::AddIncome, card_topup::CardTopUp, cards::Cards, categories::Categories, home::Home,
     income::Incomes, payments::Payments, reports::Reports, search::Search, settings::Settings,
 };
 
@@ -136,6 +137,10 @@ fn App() -> Element {
         View::Search => rsx! { Search { state: app_state } },
         View::Activity => rsx! { Activity { state: app_state } },
         View::Settings => rsx! { Settings { state: app_state } },
+        View::Accounts => rsx! { Accounts { state: app_state } },
+        View::Cards => rsx! { Cards { state: app_state } },
+        View::Transfer => rsx! { Transfer { state: app_state } },
+        View::CardTopUp => rsx! { CardTopUp { state: app_state } },
     };
 
     rsx! {
@@ -287,6 +292,10 @@ fn App() -> Element {
                 Tab { target: View::Reports, label: "Reportes", icon: "reports", active: view == View::Reports, app_state }
                 Tab { target: View::Categories, label: "Categorías", icon: "categories", active: view == View::Categories, app_state }
                 Tab { target: View::Payments, label: "Pagos", icon: "payments", active: view == View::Payments, app_state }
+                Tab { target: View::Accounts, label: "Cuentas", icon: "transfer", active: view == View::Accounts, app_state }
+                Tab { target: View::Cards, label: "Tarjetas", icon: "card", active: view == View::Cards, app_state }
+                Tab { target: View::Transfer, label: "Transferir", icon: "transfer", active: view == View::Transfer, app_state }
+                Tab { target: View::CardTopUp, label: "Recargar", icon: "card", active: view == View::CardTopUp, app_state }
             }
         }
     }

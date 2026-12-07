@@ -4,6 +4,20 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.64] - 2026-12-05
+
+### Añadido
+
+- Cuentas bancarias: entidades con saldo propio para mover dinero sin registrarlo como gasto.
+- Tarjetas / billeteras: saldo recargable (p. ej. Metro de Caracas SuVe).
+- Transferencia entre cuentas propias: descuenta de una y suma a la otra; no es un gasto.
+- Recarga a tarjeta: carga saldo desde una cuenta; no es un gasto.
+- Menú inferior: Cuentas, Tarjetas, Transferir y Recargar.
+
+### Corregido
+
+- Edición de gastos e ingresos: el importe y la tasa se muestran con su valor real al abrir el formulario, sin reformatear dos veces.
+
 ## [0.1.63] - 2026-12-04
 
 ### Añadido

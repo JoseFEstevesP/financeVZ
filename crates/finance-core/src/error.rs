@@ -22,4 +22,12 @@ pub enum DomainError {
     Overflow,
     #[error("categoría desconocida: {0}")]
     UnknownCategory(i64),
+    #[error("saldo insuficiente en la cuenta origen")]
+    InsufficientFunds,
+    #[error("la cuenta origen y destino deben ser distintas")]
+    SameAccount,
+    #[error("cuenta desconocida: {0}")]
+    UnknownAccount(i64),
+    #[error("tarjeta desconocida: {0}")]
+    UnknownCard(i64),
 }

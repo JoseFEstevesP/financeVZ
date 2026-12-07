@@ -1,0 +1,5 @@
+• Bank accounts: own balance to move money without recording it as an expense.
+• Cards / wallets: rechargeable balance (Caracas Metro SuVe).
+• Transfer between own accounts: not an expense.
+• Top-up to card: not an expense.
+• Bottom menu: Accounts, Cards, Transfer and Reload.

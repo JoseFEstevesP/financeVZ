@@ -1,11 +1,12 @@
 use chrono::{DateTime, NaiveDate};
 use finance_core::{
-    Category, CategoryId, Currency, Expense, ExpenseId, Income, IncomeId, Money, MovementMethod,
-    PaymentMethod, RecurringKind, RecurringPayment, RecurringPaymentId,
+    Account, AccountId, Card, CardId, CardTopUp, CardTopUpId, Category, CategoryId, Currency,
+    Expense, ExpenseId, Income, IncomeId, Money, MovementMethod, PaymentMethod, RecurringKind,
+    RecurringPayment, RecurringPaymentId, Transfer, TransferId,
 };
 use rusqlite::{Error, Row, types::Type};
 
-fn conversion(error: impl std::error::Error + Send + Sync + 'static) -> Error {
+pub(crate) fn conversion(error: impl std::error::Error + Send + Sync + 'static) -> Error {
     Error::FromSqlConversionFailure(0, Type::Text, Box::new(error))
 }
 
@@ -114,5 +115,61 @@ pub fn recurring_from_row(row: &Row<'_>) -> Result<RecurringPayment, Error> {
         payment_due_day: payment_due.filter(|d| *d > 0).map(|d| d as u8),
         due_day_last: due_day_last != 0,
         first_active_period,
+    })
+}
+
+pub fn account_from_row(row: &Row<'_>) -> Result<Account, Error> {
+    let currency: String = row.get("currency")?;
+    let currency = Currency::new(&currency).map_err(conversion)?;
+    Ok(Account {
+        id: AccountId::new(row.get("id")?),
+        name: row.get("name")?,
+        bank: row.get("bank")?,
+        currency,
+        balance_cents: row.get("balance_cents")?,
+        is_active: row.get::<_, i64>("is_active")? == 1,
+        created_at: row.get("created_at")?,
+    })
+}
+
+pub fn card_from_row(row: &Row<'_>) -> Result<Card, Error> {
+    let currency: String = row.get("currency")?;
+    let currency = Currency::new(&currency).map_err(conversion)?;
+    Ok(Card {
+        id: CardId::new(row.get("id")?),
+        name: row.get("name")?,
+        provider: row.get("provider")?,
+        currency,
+        balance_cents: row.get("balance_cents")?,
+        is_active: row.get::<_, i64>("is_active")? == 1,
+        created_at: row.get("created_at")?,
+    })
+}
+
+pub fn transfer_from_row(row: &Row<'_>) -> Result<Transfer, Error> {
+    let currency: String = row.get("currency")?;
+    let currency = Currency::new(&currency).map_err(conversion)?;
+    Ok(Transfer {
+        id: TransferId::new(row.get("id")?),
+        from_account_id: AccountId::new(row.get("from_account_id")?),
+        to_account_id: AccountId::new(row.get("to_account_id")?),
+        amount_cents: row.get("amount_cents")?,
+        currency,
+        occurred_at: row.get("occurred_at")?,
+        note: row.get("note")?,
+    })
+}
+
+pub fn card_topup_from_row(row: &Row<'_>) -> Result<CardTopUp, Error> {
+    let currency: String = row.get("currency")?;
+    let currency = Currency::new(&currency).map_err(conversion)?;
+    Ok(CardTopUp {
+        id: CardTopUpId::new(row.get("id")?),
+        from_account_id: AccountId::new(row.get("from_account_id")?),
+        to_card_id: CardId::new(row.get("to_card_id")?),
+        amount_cents: row.get("amount_cents")?,
+        currency,
+        occurred_at: row.get("occurred_at")?,
+        note: row.get("note")?,
     })
 }

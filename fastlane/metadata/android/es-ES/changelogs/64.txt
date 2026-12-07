@@ -1,0 +1,5 @@
+• Cuentas bancarias: saldo propio para mover dinero sin registrarlo como gasto.
+• Tarjetas / billeteras: saldo recargable (Metro de Caracas SuVe).
+• Transferencia entre cuentas propias: no es un gasto.
+• Recarga a tarjeta: no es un gasto.
+• Menú inferior: Cuentas, Tarjetas, Transferir y Recargar.

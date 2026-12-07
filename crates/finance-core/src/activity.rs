@@ -14,6 +14,8 @@ pub enum ActivityKind {
     PaymentPaid,
     PaymentAbono,
     PaymentDeleted,
+    Transfer,
+    CardTopUp,
 }
 
 impl ActivityKind {
@@ -30,6 +32,8 @@ impl ActivityKind {
             Self::PaymentPaid => "payment_paid",
             Self::PaymentAbono => "payment_abono",
             Self::PaymentDeleted => "payment_deleted",
+            Self::Transfer => "transfer",
+            Self::CardTopUp => "card_top_up",
         }
     }
 
@@ -45,6 +49,8 @@ impl ActivityKind {
             "payment_paid" => Self::PaymentPaid,
             "payment_abono" => Self::PaymentAbono,
             "payment_deleted" => Self::PaymentDeleted,
+            "transfer" => Self::Transfer,
+            "card_top_up" => Self::CardTopUp,
             _ => Self::ExpenseCreated,
         }
     }
@@ -62,6 +68,8 @@ impl ActivityKind {
             Self::PaymentPaid => "Pago realizado",
             Self::PaymentAbono => "Abono a pago",
             Self::PaymentDeleted => "Pago eliminado",
+            Self::Transfer => "Transferencia",
+            Self::CardTopUp => "Recarga a tarjeta",
         }
     }
 
@@ -87,6 +95,14 @@ impl ActivityKind {
             self,
             Self::PaymentCreated | Self::PaymentPaid | Self::PaymentAbono | Self::PaymentDeleted
         )
+    }
+
+    pub fn is_transfer(self) -> bool {
+        matches!(self, Self::Transfer)
+    }
+
+    pub fn is_card_top_up(self) -> bool {
+        matches!(self, Self::CardTopUp)
     }
 }
 

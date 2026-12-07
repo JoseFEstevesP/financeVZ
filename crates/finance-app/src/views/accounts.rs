@@ -1,0 +1,136 @@
+use dioxus::prelude::*;
+use finance_core::format_cents_input;
+
+use crate::{
+    components::icon::Icon,
+    state::{AppState, EntryCurrency, money_usd},
+};
+
+#[derive(Props, Clone, PartialEq)]
+pub struct AccountsProps {
+    pub state: Signal<AppState>,
+}
+
+#[component]
+pub fn Accounts(props: AccountsProps) -> Element {
+    let mut state = props.state;
+    let snapshot = state.read();
+    let feedback = snapshot.feedback.clone();
+    let accounts_rows: Vec<(i64, String, String, i64, &'static str)> = snapshot
+        .accounts
+        .iter()
+        .map(|account| {
+            let label = if account.currency.as_str() == "USD" {
+                "USD"
+            } else {
+                "Bs"
+            };
+            (
+                account.id.get(),
+                account.name.clone(),
+                account.bank.clone(),
+                account.balance_cents,
+                label,
+            )
+        })
+        .collect();
+    drop(snapshot);
+
+    rsx! {
+        div { class: "page",
+            div { class: "card",
+                h3 { "Cuentas bancarias" }
+                p { class: "muted",
+                    "Moví dinero entre tus propias cuentas sin registrarlo como gasto."
+                }
+                if accounts_rows.is_empty() {
+                    p { class: "muted", "Aún no hay cuentas creadas." }
+                } else {
+                    for (id, name, bank, balance, label) in accounts_rows {
+                        div { class: "category-row",
+                            Icon { name: "transfer", class: "icon" }
+                            span { class: "grow",
+                                strong { "{name}" }
+                                small { class: "muted", "{bank} · {label}" }
+                            }
+                            span { class: "mono",
+                                "{money_usd(balance)}"
+                            }
+                            button {
+                                class: "icon-button",
+                                aria_label: "Eliminar cuenta",
+                                onclick: move |_| state.write().delete_account(
+                                    finance_core::AccountId::new(id)
+                                ),
+                                Icon { name: "delete", class: "icon" }
+                            }
+                        }
+                    }
+                }
+            }
+
+            div { class: "card",
+                h3 { "Nueva cuenta" }
+                label { class: "field-label", "Nombre de la cuenta" }
+                input {
+                    class: "text-input",
+                    value: snapshot_account_name(&state),
+                    placeholder: "Ej. Cuenta sueldo",
+                    maxlength: "80",
+                    oninput: move |event| { state.write().account_name = event.value(); },
+                }
+                label { class: "field-label", "Banco" }
+                input {
+                    class: "text-input",
+                    value: snapshot_account_bank(&state),
+                    placeholder: "Ej. Banco Venezuela",
+                    maxlength: "80",
+                    oninput: move |event| { state.write().account_bank = event.value(); },
+                }
+                label { class: "field-label", "Moneda" }
+                select {
+                    class: "text-input",
+                    value: if snapshot_account_currency(&state) == EntryCurrency::Ves { "VES" } else { "USD" },
+                    onchange: move |event| {
+                        state.write().account_currency = match event.value().as_str() {
+                            "VES" => EntryCurrency::Ves,
+                            _ => EntryCurrency::Usd,
+                        };
+                    },
+                    option { value: "USD", "USD" }
+                    option { value: "VES", "Bs" }
+                }
+                label { class: "field-label", "Saldo inicial (ej. 100.00)" }
+                input {
+                    class: "text-input",
+                    value: format_cents_input(&snapshot_account_balance(&state), snapshot_account_currency_code(&state)),
+                    inputmode: "decimal",
+                    placeholder: "100.00",
+                    oninput: move |event| { state.write().account_balance = event.value(); },
+                }
+                if let Some(message) = feedback.clone() {
+                    p { class: "feedback", "{message}" }
+                }
+                button { class: "primary wide", onclick: move |_| state.write().add_account(),
+                    "Crear cuenta"
+                }
+            }
+        }
+    }
+}
+
+fn snapshot_account_name(state: &Signal<AppState>) -> String {
+    state.read().account_name.clone()
+}
+fn snapshot_account_bank(state: &Signal<AppState>) -> String {
+    state.read().account_bank.clone()
+}
+fn snapshot_account_currency(state: &Signal<AppState>) -> EntryCurrency {
+    state.read().account_currency
+}
+fn snapshot_account_balance(state: &Signal<AppState>) -> String {
+    state.read().account_balance.clone()
+}
+fn snapshot_account_currency_code(state: &Signal<AppState>) -> &'static str {
+    state.read().account_currency.code()
+}
