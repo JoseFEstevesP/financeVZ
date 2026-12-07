@@ -1,0 +1,1 @@
+• Saldo inicial de cuenta y tarjeta: se formatea como moneda al mostrar y guarda dígitos crudos al escribir, igual que gastos e ingresos.

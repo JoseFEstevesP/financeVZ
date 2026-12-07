@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use finance_core::format_cents_input;
 
 use crate::{
     components::icon::Icon,
@@ -136,7 +137,7 @@ pub fn Accounts(props: AccountsProps) -> Element {
                 label { class: "field-label", "Saldo inicial (ej. 100.00)" }
                 input {
                     class: "text-input",
-                    value: snapshot_account_balance(&state),
+                    value: format_cents_input(&snapshot_account_balance(&state), snapshot_account_currency_code(&state)),
                     inputmode: "decimal",
                     placeholder: "100.00",
                     oninput: move |event| { state.write().account_balance = event.value(); },
@@ -163,4 +164,7 @@ fn snapshot_account_currency(state: &Signal<AppState>) -> EntryCurrency {
 }
 fn snapshot_account_balance(state: &Signal<AppState>) -> String {
     state.read().account_balance.clone()
+}
+fn snapshot_account_currency_code(state: &Signal<AppState>) -> &'static str {
+    state.read().account_currency.code()
 }
