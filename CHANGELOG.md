@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.68] - 2026-12-07
+
+### Corregido
+
+- Saldo inicial de cuenta y tarjeta: se formatea como moneda al mostrar y guarda dígitos crudos al escribir, igual que gastos e ingresos.
+
 ## [0.1.67] - 2026-12-07
 
 ### Corregido

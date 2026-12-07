@@ -1,0 +1,1 @@
+• Initial balance of account and card: formatted as currency when shown and saves raw digits when typing, same as expenses and incomes.
