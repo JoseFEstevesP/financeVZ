@@ -3,7 +3,7 @@ use finance_core::format_cents_input;
 
 use crate::{
     components::icon::Icon,
-    state::{AppState, EntryCurrency, money_usd},
+    state::{AppState, EntryCurrency, money_usd, raw_digits_from_input},
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -106,7 +106,7 @@ pub fn Cards(props: CardsProps) -> Element {
                     value: format_cents_input(&snapshot_card_balance(&state), snapshot_card_currency_code(&state)),
                     inputmode: "decimal",
                     placeholder: "50.00",
-                    oninput: move |event| { state.write().card_balance = event.value(); },
+                    oninput: move |event| { state.write().card_balance = raw_digits_from_input(&event.value()); },
                 }
                 if let Some(message) = feedback.clone() {
                     p { class: "feedback", "{message}" }

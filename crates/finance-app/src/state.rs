@@ -2920,6 +2920,13 @@ pub fn parse_cents(input: &str) -> Option<i64> {
     (cents > 0).then_some(cents)
 }
 
+/// Extrae solo los dígitos de un texto de input, ignorando puntos, comas y otros
+/// separadores de formato. Mantiene el estado con dígitos crudos mientras el
+/// input muestra el monto formateado como moneda.
+pub fn raw_digits_from_input(input: &str) -> String {
+    input.chars().filter(|c| c.is_ascii_digit()).collect()
+}
+
 pub fn input_from_cents(cents: i64) -> String {
     format_cents_input(&cents.to_string(), "VES")
 }
