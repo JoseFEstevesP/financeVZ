@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.72] - 2026-12-08
+
+### Corregido
+
+- Saldo de cuentas y tarjetas: se muestra en la moneda de cada una (Bs cuando corresponde) en lugar de mostrarse siempre como USD.
+
 ## [0.1.71] - 2026-12-08
 
 ### Añadido

@@ -3,7 +3,7 @@ use finance_core::format_cents_input;
 
 use crate::{
     components::icon::Icon,
-    state::{AppState, EntryCurrency, money_usd, raw_digits_from_input},
+    state::{AppState, EntryCurrency, money_in, raw_digits_from_input},
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -16,7 +16,7 @@ pub fn Cards(props: CardsProps) -> Element {
     let mut state = props.state;
     let snapshot = state.read();
     let feedback = snapshot.feedback.clone();
-    let cards_rows: Vec<(i64, String, String, i64, &'static str)> = snapshot
+    let cards_rows: Vec<(i64, String, String, String, &'static str)> = snapshot
         .cards
         .iter()
         .map(|card| {
@@ -29,7 +29,7 @@ pub fn Cards(props: CardsProps) -> Element {
                 card.id.get(),
                 card.name.clone(),
                 card.provider.clone(),
-                card.balance_cents,
+                money_in(card.balance_cents, card.currency.as_str()),
                 label,
             )
         })
@@ -54,7 +54,7 @@ pub fn Cards(props: CardsProps) -> Element {
                                 small { class: "muted", "{provider} · {label}" }
                             }
                             span { class: "mono",
-                                "{money_usd(balance)}"
+                                "{balance}"
                             }
                             button {
                                 class: "icon-button",

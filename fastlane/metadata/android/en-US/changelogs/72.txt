@@ -1,0 +1,1 @@
+• Account and card balance is now shown in each one's own currency (Bs when applicable) instead of always as USD.

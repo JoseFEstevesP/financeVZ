@@ -3,7 +3,7 @@ use finance_core::format_cents_input;
 
 use crate::{
     components::icon::Icon,
-    state::{AppState, EntryCurrency, money_usd, raw_digits_from_input},
+    state::{AppState, EntryCurrency, money_in, raw_digits_from_input},
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -25,7 +25,7 @@ pub fn Accounts(props: AccountsProps) -> Element {
         .collect::<std::collections::HashSet<_>>()
         .into_iter()
         .collect();
-    let accounts_rows: Vec<(i64, String, String, i64, &'static str)> = snapshot
+    let accounts_rows: Vec<(i64, String, String, String, &'static str)> = snapshot
         .accounts
         .iter()
         .map(|account| {
@@ -38,7 +38,7 @@ pub fn Accounts(props: AccountsProps) -> Element {
                 account.id.get(),
                 account.name.clone(),
                 account.bank.clone(),
-                account.balance_cents,
+                money_in(account.balance_cents, account.currency.as_str()),
                 label,
             )
         })
@@ -63,7 +63,7 @@ pub fn Accounts(props: AccountsProps) -> Element {
                                 small { class: "muted", "{bank} · {label}" }
                             }
                             span { class: "mono",
-                                "{money_usd(balance)}"
+                                "{balance}"
                             }
                             button {
                                 class: "icon-button",

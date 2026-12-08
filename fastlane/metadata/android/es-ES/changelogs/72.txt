@@ -1,0 +1,1 @@
+• Saldo de cuentas y tarjetas: se muestra en la moneda de cada una (Bs cuando corresponde) en lugar de mostrarse siempre como USD.

@@ -2953,6 +2953,13 @@ pub fn money_usd(cents: i64) -> String {
     format_money(cents, &Currency::new("USD").expect("USD válida"))
 }
 
+/// Formatea centavos en la moneda indicada; cae a USD si el código no es válido.
+pub fn money_in(cents: i64, currency_code: &str) -> String {
+    Currency::new(currency_code)
+        .map(|currency| format_money(cents, &currency))
+        .unwrap_or_else(|_| money_usd(cents))
+}
+
 pub fn money_ves(usd_cents: i64, rate_cents: i64) -> Option<String> {
     usd_to_ves(usd_cents, rate_cents)
         .map(|cents| format_money(cents, &Currency::new("VES").expect("VES válida")))
@@ -3150,6 +3157,9 @@ mod tests {
         assert_eq!(money_usd(123456), "USD 1,234.56");
         assert_eq!(money_ves(100, 85789).as_deref(), Some("Bs.S 857,89"));
         assert_eq!(money_ves(1000, 0), None);
+        assert_eq!(money_in(123456, "USD"), "USD 1,234.56");
+        assert_eq!(money_in(123456, "VES"), "Bs.S 1.234,56");
+        assert_eq!(money_in(123456, "BTC"), "BTC 1,234.56");
     }
 
     #[test]
