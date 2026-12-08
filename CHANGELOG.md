@@ -4,7 +4,7 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
-## [0.1.79] - 2026-12-08
+## [0.1.80] - 2026-12-08
 
 ### Corregido
 
@@ -13,7 +13,7 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ### Cambiado
 
-- Inicio: se muestra el **total en cuentas** (suma de saldos de cuentas) en lugar de “Saldo total” en el resumen.
+- Inicio: se muestran **las cuentas por separado** con su saldo en el resumen (en lugar de un total único).
 
 ## [0.1.75] - 2026-12-08
 

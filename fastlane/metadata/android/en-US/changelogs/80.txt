@@ -1,0 +1,1 @@
+• Home summary now shows each account separately with its balance.

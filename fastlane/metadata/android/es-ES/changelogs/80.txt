@@ -1,0 +1,1 @@
+• En Inicio, el resumen muestra cada cuenta por separado con su saldo.

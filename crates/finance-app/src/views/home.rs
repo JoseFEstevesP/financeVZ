@@ -38,29 +38,7 @@ pub fn Home(props: HomeProps) -> Element {
     let balance = state.month_balance();
     let total_balance = state.all_time_balance();
     let rate = state.exchange_rate_cents;
-    let accounts_total_ves: i64 = state
-        .accounts
-        .iter()
-        .filter(|a| a.currency.as_str() == "VES")
-        .map(|a| a.balance_cents)
-        .sum();
-    let accounts_total_usd: i64 = state
-        .accounts
-        .iter()
-        .filter(|a| a.currency.as_str() == "USD")
-        .map(|a| a.balance_cents)
-        .sum();
-    let accounts_display = if accounts_total_usd > 0 && accounts_total_ves > 0 {
-        format!(
-            "{} / {}",
-            money_usd(accounts_total_usd),
-            money_in(accounts_total_ves, "VES")
-        )
-    } else if accounts_total_ves > 0 {
-        money_in(accounts_total_ves, "VES")
-    } else {
-        money_usd(accounts_total_usd)
-    };
+    let accounts = state.accounts.clone();
     let due = state.due_payments();
     let report = state.report();
     // Balance after each recent expense: total actual menos movimientos más nuevos.
@@ -209,9 +187,11 @@ pub fn Home(props: HomeProps) -> Element {
                         span { class: "muted", "Balance (mes)" }
                         strong { class: balance_class, "{money_usd(balance)}" }
                     }
-                    div {
-                        span { class: "muted", "Total en cuentas" }
-                        strong { "{accounts_display}" }
+                    for account in accounts.iter() {
+                        div {
+                            span { class: "muted", "{account.name}" }
+                            strong { "{money_in(account.balance_cents, account.currency.as_str())}" }
+                        }
                     }
                 }
                 button {
