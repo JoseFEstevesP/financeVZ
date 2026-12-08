@@ -1,0 +1,1 @@
+• Importe de transferencia y recarga: se formatea como moneda al mostrar y guarda dígitos crudos al escribir, igual que gastos e ingresos.

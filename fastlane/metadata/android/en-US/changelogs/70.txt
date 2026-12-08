@@ -1,0 +1,1 @@
+• Transfer and top-up amount: formatted as currency when shown and saves raw digits when typing, same as expenses and incomes.

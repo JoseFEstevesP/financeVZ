@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.70] - 2026-12-07
+
+### Corregido
+
+- Importe de transferencia y recarga: se formatea como moneda al mostrar y guarda dígitos crudos al escribir, igual que gastos e ingresos.
+
 ## [0.1.69] - 2026-12-07
 
 ### Corregido
