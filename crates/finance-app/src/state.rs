@@ -1252,14 +1252,10 @@ impl AppState {
             self.feedback = Some("Escribe el banco, por ejemplo Banco Venezuela".into());
             return;
         }
-        let Some(balance) = parse_cents(&self.account_balance) else {
+        let Some(balance) = parse_cents_non_negative(&self.account_balance) else {
             self.feedback = Some("Escribe un saldo válido, por ejemplo 100.00".into());
             return;
         };
-        if balance < 0 {
-            self.feedback = Some("El saldo no puede ser negativo".into());
-            return;
-        }
         let currency = match self.account_currency {
             EntryCurrency::Usd => Currency::new("USD").unwrap(),
             EntryCurrency::Ves => Currency::new("VES").unwrap(),
@@ -1319,14 +1315,10 @@ impl AppState {
             self.feedback = Some("Escribe el proveedor, por ejemplo Metro de Caracas".into());
             return;
         }
-        let Some(balance) = parse_cents(&self.card_balance) else {
+        let Some(balance) = parse_cents_non_negative(&self.card_balance) else {
             self.feedback = Some("Escribe un saldo válido, por ejemplo 50.00".into());
             return;
         };
-        if balance < 0 {
-            self.feedback = Some("El saldo no puede ser negativo".into());
-            return;
-        }
         let currency = match self.card_currency {
             EntryCurrency::Usd => Currency::new("USD").unwrap(),
             EntryCurrency::Ves => Currency::new("VES").unwrap(),
@@ -2918,6 +2910,15 @@ pub fn parse_cents(input: &str) -> Option<i64> {
     }
     let cents: i64 = digits.parse().ok()?;
     (cents > 0).then_some(cents)
+}
+
+/// Como `parse_cents` pero permite saldo cero (útil para cuentas y tarjetas nuevas).
+pub fn parse_cents_non_negative(input: &str) -> Option<i64> {
+    let digits: String = input.chars().filter(|c| c.is_ascii_digit()).collect();
+    if digits.is_empty() {
+        return Some(0);
+    }
+    digits.parse::<i64>().ok()
 }
 
 /// Extrae solo los dígitos de un texto de input, ignorando puntos, comas y otros

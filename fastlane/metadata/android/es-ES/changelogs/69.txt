@@ -1,0 +1,1 @@
+• Saldo inicial de cuenta y tarjeta: permite escribir saldo 0.

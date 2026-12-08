@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.69] - 2026-12-07
+
+### Corregido
+
+- Saldo inicial de cuenta y tarjeta: permite escribir saldo 0 (por ejemplo para una cuenta nueva o una tarjeta sin saldo).
+
 ## [0.1.68] - 2026-12-07
 
 ### Corregido

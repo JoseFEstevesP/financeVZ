@@ -1,0 +1,1 @@
+• Initial balance of account and card: allows writing zero balance.
