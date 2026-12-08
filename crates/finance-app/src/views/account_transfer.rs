@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use finance_core::{AccountId, format_cents_input};
 
-use crate::state::{AppState, EntryCurrency};
+use crate::state::{AppState, EntryCurrency, raw_digits_from_input};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct TransferProps {
@@ -74,7 +74,7 @@ pub fn Transfer(props: TransferProps) -> Element {
                         value: format_cents_input(&amount, currency.code()),
                         inputmode: "decimal",
                         placeholder: "2400.00",
-                        oninput: move |event| { state.write().transfer_amount = event.value(); },
+                        oninput: move |event| { state.write().transfer_amount = raw_digits_from_input(&event.value()); },
                     }
                     label { class: "field-label", "Moneda" }
                     select {

@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use finance_core::{AccountId, CardId, format_cents_input};
 
-use crate::state::{AppState, EntryCurrency};
+use crate::state::{AppState, EntryCurrency, raw_digits_from_input};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct CardTopUpProps {
@@ -81,7 +81,7 @@ pub fn CardTopUp(props: CardTopUpProps) -> Element {
                         value: format_cents_input(&amount, currency.code()),
                         inputmode: "decimal",
                         placeholder: "2000.00",
-                        oninput: move |event| { state.write().topup_amount = event.value(); },
+                        oninput: move |event| { state.write().topup_amount = raw_digits_from_input(&event.value()); },
                     }
                     label { class: "field-label", "Moneda" }
                     select {
