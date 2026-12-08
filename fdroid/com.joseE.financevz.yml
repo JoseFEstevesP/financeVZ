@@ -13,9 +13,9 @@ RepoType: git
 Repo: https://github.com/JoseFEstevesP/financeVZ.git
 
 Builds:
-  - versionName: 0.1.70
-    versionCode: 70
-    commit: v0.1.70
+  - versionName: 0.1.71
+    versionCode: 71
+    commit: v0.1.71
     sudo:
       - apt-get update
       - apt-get install -y openjdk-21-jdk-headless build-essential pkg-config libssl-dev
@@ -54,5 +54,5 @@ AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
 UpdateCheckData: crates/finance-app/android/version-code.txt|(\d+)|CHANGELOG.md|##
   \[([\d.]+)\]
-CurrentVersion: 0.1.70
-CurrentVersionCode: 70
+CurrentVersion: 0.1.71
+CurrentVersionCode: 71

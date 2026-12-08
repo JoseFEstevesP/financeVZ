@@ -1,0 +1,1 @@
+• Nuevo menú tipo abanico radial: la barra inferior pasa de 8 pestañas a 4 principales (Inicio, Reportes, Pagos, Cuentas) más un botón "Más" que despliega un abanico animado con Categorías, Tarjetas, Transferir, Recargar, Buscar e Historial.

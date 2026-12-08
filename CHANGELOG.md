@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.71] - 2026-12-08
+
+### Añadido
+
+- Menú tipo abanico radial: la barra inferior pasa de 8 pestañas a 4 principales (Inicio, Reportes, Pagos, Cuentas) más un botón "Más" que despliega un abanico animado con Categorías, Tarjetas, Transferir, Recargar, Buscar e Historial.
+
 ## [0.1.70] - 2026-12-07
 
 ### Corregido

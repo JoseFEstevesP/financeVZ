@@ -251,6 +251,7 @@ pub struct AppState {
     pub theme_catalog: Vec<crate::theme::ThemeCatalogEntry>,
     pub theme_catalog_status: Option<String>,
     pub biometric_enabled: bool,
+    pub show_fan_menu: bool,
     pub auto_backup_hours: i64,
     pub evidence_viewer: Option<String>,
     pub rate_history: Vec<(NaiveDate, i64, String, String)>,
@@ -367,6 +368,7 @@ impl AppState {
             theme_catalog: Vec::new(),
             theme_catalog_status: None,
             biometric_enabled: false,
+            show_fan_menu: false,
             auto_backup_hours: 12,
             evidence_viewer: None,
             rate_history: Vec::new(),
@@ -528,6 +530,7 @@ impl AppState {
 
     pub fn set_view(&mut self, view: View) {
         self.view = view;
+        self.show_fan_menu = false;
         self.feedback = None;
         self.toast = None;
         self.expense_rate_input.clear();
@@ -545,6 +548,10 @@ impl AppState {
         self.topup_from_account = None;
         self.topup_to_card = None;
         self.topup_amount.clear();
+    }
+
+    pub fn set_show_fan_menu(&mut self, open: bool) {
+        self.show_fan_menu = open;
     }
 
     /// Texto del aviso de confirmación; `None` cuando no hay borrado pendiente.

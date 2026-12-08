@@ -1,0 +1,1 @@
+• New radial fan menu: the bottom bar goes from 8 tabs to 4 main ones (Home, Reports, Payments, Accounts) plus a "More" button that opens an animated fan with Categories, Cards, Transfer, Top-up, Search and History.

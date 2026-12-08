@@ -11,6 +11,7 @@ use dioxus::prelude::*;
 use finance_core::format_cents_input;
 use finance_store::SqliteRepository;
 
+use components::fan_menu::FanMenu;
 use components::icon::Icon;
 use state::{AppState, EntryCurrency, View};
 use views::{
@@ -74,6 +75,7 @@ fn App() -> Element {
     bridge::use_bridge(app_state);
     let snapshot = app_state.read();
     let view = snapshot.view;
+    let fan_open = snapshot.show_fan_menu;
     let toast = snapshot.toast.clone();
     let locked = snapshot.locked;
     let pin_input = snapshot.pin_input.clone();
@@ -287,15 +289,33 @@ fn App() -> Element {
                     }
                 }
             }
+            FanMenu {
+                is_open: fan_open,
+                on_toggle: move |open| app_state.write().set_show_fan_menu(open),
+                navigate: move |target| app_state.write().set_view(target),
+                items: vec![
+                    ("Categorías", "categories", View::Categories),
+                    ("Tarjetas", "card", View::Cards),
+                    ("Transferir", "transfer", View::Transfer),
+                    ("Recargar", "card", View::CardTopUp),
+                    ("Buscar", "search", View::Search),
+                    ("Historial", "note", View::Activity),
+                ],
+            }
             nav { class: "bottom-nav",
                 Tab { target: View::Home, label: "Inicio", icon: "home", active: view == View::Home, app_state }
                 Tab { target: View::Reports, label: "Reportes", icon: "reports", active: view == View::Reports, app_state }
-                Tab { target: View::Categories, label: "Categorías", icon: "categories", active: view == View::Categories, app_state }
                 Tab { target: View::Payments, label: "Pagos", icon: "payments", active: view == View::Payments, app_state }
                 Tab { target: View::Accounts, label: "Cuentas", icon: "transfer", active: view == View::Accounts, app_state }
-                Tab { target: View::Cards, label: "Tarjetas", icon: "card", active: view == View::Cards, app_state }
-                Tab { target: View::Transfer, label: "Transferir", icon: "transfer", active: view == View::Transfer, app_state }
-                Tab { target: View::CardTopUp, label: "Recargar", icon: "card", active: view == View::CardTopUp, app_state }
+                button {
+                    class: if fan_open { "tab more is-open" } else { "tab more" },
+                    onclick: move |_| {
+                        let new_val = !fan_open;
+                        app_state.write().set_show_fan_menu(new_val);
+                    },
+                    Icon { name: "add", class: "tab-icon" }
+                    span { "Más" }
+                }
             }
         }
     }
@@ -510,6 +530,46 @@ a.secondary { text-decoration: none; display: inline-flex; align-items: center; 
 .backup-json { resize: vertical; font-family: ui-monospace, monospace; font-size: .75rem; }
 .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
   background: var(--overlay); padding: 1.25rem; }
+
+/* ========== FAN MENU (MENÚ TIPO ABANICO RADIAL) ========== */
+.fan-overlay {
+  position: fixed; inset: 0; z-index: 60; background: var(--overlay);
+  opacity: 0; pointer-events: none; transition: opacity .25s ease;
+}
+.fan-overlay.open { opacity: 1; pointer-events: auto; }
+.fan-container {
+  position: fixed;
+  left: 50%;
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  width: 0; height: 0; z-index: 61;
+}
+.fan-item {
+  position: absolute; left: 0; bottom: 0;
+  min-width: 3.75rem; min-height: 3.75rem;
+  padding: .4rem .5rem;
+  border: 1px solid var(--input-border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--chip-text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .1875rem;
+  cursor: pointer;
+  transform: translate(-50%, 0) scale(.2);
+  opacity: 0;
+  transition: transform .32s cubic-bezier(.22, 1.2, .4, 1), opacity .24s ease;
+  box-shadow: 0 .5rem 1.5rem var(--shadow);
+}
+.fan-item:active { background: var(--chip-active-bg); border-color: var(--primary); }
+.fan-item-icon { width: 1.375rem; height: 1.375rem; color: var(--link); }
+.fan-item-label {
+  font-size: .625rem; font-weight: 600; color: var(--text);
+  white-space: nowrap; line-height: 1;
+}
+.tab.more .tab-icon { opacity: .55; }
+.tab.more.active .tab-icon { opacity: 1; }
+.tab.more.is-open .tab-icon { transform: rotate(45deg); color: var(--primary); opacity: 1; }
+.tab.more.is-open { color: var(--primary); }
+.tab.more .tab-icon { transition: transform .25s ease; }
 .modal { width: min(26.25rem, 100%); background: var(--modal-bg); border: 1px solid var(--input-border);
   border-radius: 1.125rem; padding: 1.375rem; box-shadow: 0 1.5rem 3.75rem var(--shadow); }
 .modal h3 { margin: .5rem 0; font-size: 1.125rem; }
