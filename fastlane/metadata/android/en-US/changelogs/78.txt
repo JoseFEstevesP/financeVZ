@@ -1,0 +1,1 @@
+• Home summary now shows the card balance instead of “Total balance”.

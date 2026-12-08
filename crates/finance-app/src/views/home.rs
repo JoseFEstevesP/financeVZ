@@ -5,7 +5,10 @@ use crate::{
         charts::Donut,
         icon::{Icon, icon_for_category},
     },
-    state::{AppState, View, display_ves, format_date, money_usd, money_ves, payment_status_text},
+    state::{
+        AppState, View, display_ves, format_date, money_in, money_usd, money_ves,
+        payment_status_text,
+    },
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -35,6 +38,34 @@ pub fn Home(props: HomeProps) -> Element {
     let balance = state.month_balance();
     let total_balance = state.all_time_balance();
     let rate = state.exchange_rate_cents;
+    let card_total_ves: i64 = state
+        .cards
+        .iter()
+        .filter(|c| c.currency.as_str() == "VES")
+        .map(|c| c.balance_cents)
+        .sum();
+    let card_total_usd: i64 = state
+        .cards
+        .iter()
+        .filter(|c| c.currency.as_str() == "USD")
+        .map(|c| c.balance_cents)
+        .sum();
+    let card_label = if state.cards.len() == 1 {
+        state.cards[0].name.clone()
+    } else {
+        "Tarjetas".to_owned()
+    };
+    let card_display = if card_total_usd > 0 && card_total_ves > 0 {
+        format!(
+            "{} / {}",
+            money_usd(card_total_usd),
+            money_in(card_total_ves, "VES")
+        )
+    } else if card_total_ves > 0 {
+        money_in(card_total_ves, "VES")
+    } else {
+        money_usd(card_total_usd)
+    };
     let due = state.due_payments();
     let report = state.report();
     // Balance after each recent expense: total actual menos movimientos más nuevos.
@@ -113,11 +144,6 @@ pub fn Home(props: HomeProps) -> Element {
     } else {
         "balance-negative"
     };
-    let total_balance_class = if total_balance >= 0 {
-        "balance-positive"
-    } else {
-        "balance-negative"
-    };
     let month_total_ves = state
         .month_total_ves(rate)
         .or_else(|| money_ves(month_total, rate));
@@ -189,8 +215,8 @@ pub fn Home(props: HomeProps) -> Element {
                         strong { class: balance_class, "{money_usd(balance)}" }
                     }
                     div {
-                        span { class: "muted", "Saldo total" }
-                        strong { class: total_balance_class, "{money_usd(total_balance)}" }
+                        span { class: "muted", "{card_label}" }
+                        strong { "{card_display}" }
                     }
                 }
                 button {

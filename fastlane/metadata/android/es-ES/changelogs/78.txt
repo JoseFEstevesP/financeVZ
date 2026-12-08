@@ -1,0 +1,1 @@
+• En Inicio, el resumen muestra el saldo de la tarjeta en lugar de “Saldo total”.
