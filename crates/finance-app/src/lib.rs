@@ -425,6 +425,7 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 .data-table .table-note { color: var(--muted); font-size: .75rem; }
 .category-row { display: flex; align-items: center; gap: .625rem; padding: .5625rem 0;
   border-bottom: 1px solid var(--row-border); }
+.account-meta { display: flex; flex-direction: column; gap: .125rem; min-width: 0; }
 .grow { flex: 1; }
 .bars { display: flex; align-items: flex-end; gap: .5rem; height: 10rem; }
 .bar-column { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .375rem; }

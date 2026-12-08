@@ -5,7 +5,7 @@ use finance_core::{CategoryId, format_cents_input, format_rate};
 use crate::{
     components::{
         icon::{Icon, icon_for_category},
-        method::{MethodChips, MethodTarget},
+        method::{AccountPicker, MethodChips, MethodTarget},
     },
     state::{AppState, EntryCurrency, money_usd, money_ves, parse_cents},
 };
@@ -51,6 +51,7 @@ pub fn AddIncome(props: AddIncomeProps) -> Element {
     let income_rate_display = format_cents_input(&income_rate_input, "VES");
     let selected = snapshot.income_category_id;
     let entry_currency = snapshot.income_entry_currency;
+    let income_uses_account = snapshot.income_method.uses_account();
     let day = NaiveDate::parse_from_str(&income_date, "%Y-%m-%d")
         .unwrap_or_else(|_| Local::now().date_naive());
     let history_rate = snapshot.rate_value_for(day).unwrap_or(0);
@@ -143,6 +144,9 @@ pub fn AddIncome(props: AddIncomeProps) -> Element {
                 }
 
                 MethodChips { state, target: MethodTarget::Income }
+                if income_uses_account {
+                    AccountPicker { state, target: MethodTarget::Income }
+                }
 
                 label { class: "field-label", "Categoría de ingreso" }
                 div { class: "category-grid",

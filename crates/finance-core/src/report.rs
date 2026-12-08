@@ -150,6 +150,7 @@ mod tests {
             id: ExpenseId::new(id),
             amount: Money::new(cents, Currency::new("USD").unwrap()).unwrap(),
             category_id: CategoryId::new(category_id),
+            account_id: None,
             note: None,
             spent_at,
             local_date: NaiveDate::from_ymd_opt(2026, 11, day).unwrap(),
@@ -191,6 +192,7 @@ mod tests {
             id: IncomeId::new(id),
             amount: Money::new(cents, Currency::new("USD").unwrap()).unwrap(),
             category_id: CategoryId::new(category_id),
+            account_id: None,
             note: None,
             received_at: DateTime::parse_from_rfc3339(&format!("2026-11-{day:02}T12:00:00-04:00"))
                 .unwrap(),

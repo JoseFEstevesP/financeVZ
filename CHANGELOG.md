@@ -4,11 +4,16 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
-## [0.1.72] - 2026-12-08
+## [0.1.73] - 2026-12-08
+
+### Añadido
+
+- Selector de cuenta al registrar gasto o ingreso con tipo de movimiento bancario (Banco · Transferencia / Banco · Pago móvil / Mixto); se guarda la cuenta asociada.
 
 ### Corregido
 
 - Saldo de cuentas y tarjetas: se muestra en la moneda de cada una (Bs cuando corresponde) en lugar de mostrarse siempre como USD.
+- Cuentas y tarjetas: el banco / proveedor ahora va en la línea de abajo del nombre.
 
 ## [0.1.71] - 2026-12-08
 

@@ -2,7 +2,7 @@ use chrono::{DateTime, FixedOffset, NaiveDate};
 
 use crate::{
     error::DomainError,
-    ids::{CategoryId, ExpenseId},
+    ids::{AccountId, CategoryId, ExpenseId},
     method::MovementMethod,
     money::Money,
 };
@@ -11,6 +11,8 @@ use crate::{
 pub struct NewExpense {
     pub amount: Money,
     pub category_id: CategoryId,
+    /// Cuenta bancaria asociada cuando el método es bancario.
+    pub account_id: Option<AccountId>,
     pub note: Option<String>,
     pub spent_at: DateTime<FixedOffset>,
     pub local_date: NaiveDate,
@@ -72,6 +74,8 @@ pub struct Expense {
     pub id: ExpenseId,
     pub amount: Money,
     pub category_id: CategoryId,
+    /// Cuenta bancaria asociada cuando el método es bancario.
+    pub account_id: Option<AccountId>,
     pub note: Option<String>,
     pub spent_at: DateTime<FixedOffset>,
     pub local_date: NaiveDate,
@@ -93,6 +97,7 @@ impl Expense {
             id,
             amount: new.amount,
             category_id: new.category_id,
+            account_id: new.account_id,
             note: new.note,
             spent_at: new.spent_at,
             local_date: new.local_date,
@@ -118,6 +123,7 @@ mod tests {
         NewExpense {
             amount: Money::new(1250, Currency::new("USD").unwrap()).unwrap(),
             category_id: CategoryId::new(1),
+            account_id: None,
             note,
             spent_at,
             local_date,

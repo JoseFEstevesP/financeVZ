@@ -161,6 +161,8 @@ pub struct AppState {
     pub evidence_name: Option<String>,
     pub expense_method: MovementMethod,
     pub income_method: MovementMethod,
+    pub expense_account: Option<AccountId>,
+    pub income_account: Option<AccountId>,
     pub split_cash: String,
     pub split_transfer: String,
     pub accounts: Vec<Account>,
@@ -278,6 +280,8 @@ impl AppState {
             evidence_name: None,
             expense_method: MovementMethod::Other,
             income_method: MovementMethod::Other,
+            expense_account: None,
+            income_account: None,
             split_cash: String::new(),
             split_transfer: String::new(),
             accounts: Vec::new(),
@@ -531,6 +535,8 @@ impl AppState {
     pub fn set_view(&mut self, view: View) {
         self.view = view;
         self.show_fan_menu = false;
+        self.expense_account = None;
+        self.income_account = None;
         self.feedback = None;
         self.toast = None;
         self.expense_rate_input.clear();
@@ -869,9 +875,15 @@ impl AppState {
             } else {
                 (None, None)
             };
+        let account_id = if self.expense_method.uses_account() {
+            self.expense_account
+        } else {
+            None
+        };
         let new = NewExpense {
             amount: amount.clone(),
             category_id,
+            account_id,
             note: (!self.note.trim().is_empty()).then(|| self.note.trim().to_owned()),
             spent_at: local_moment_at(day),
             local_date: day,
@@ -891,6 +903,7 @@ impl AppState {
                 Some(mut expense) => {
                     expense.amount = amount.clone();
                     expense.category_id = category_id;
+                    expense.account_id = account_id;
                     expense.note = new.note.clone();
                     expense.spent_at = new.spent_at;
                     expense.local_date = new.local_date;
@@ -1015,6 +1028,7 @@ impl AppState {
         let new = NewIncome {
             amount: expense.amount,
             category_id,
+            account_id: expense.account_id,
             note: Some(format!("Devolución de {detail}")),
             received_at: expense.spent_at,
             local_date: expense.local_date,
@@ -1090,9 +1104,15 @@ impl AppState {
             } else {
                 (None, None)
             };
+        let account_id = if self.income_method.uses_account() {
+            self.income_account
+        } else {
+            None
+        };
         let new = NewIncome {
             amount: amount.clone(),
             category_id,
+            account_id,
             note: (!self.income_note.trim().is_empty()).then(|| self.income_note.trim().to_owned()),
             received_at: local_moment_at(day),
             local_date: day,
@@ -1109,6 +1129,7 @@ impl AppState {
                 Some(mut income) => {
                     income.amount = amount.clone();
                     income.category_id = category_id;
+                    income.account_id = account_id;
                     income.note = new.note.clone();
                     income.received_at = new.received_at;
                     income.local_date = new.local_date;
@@ -1758,6 +1779,7 @@ impl AppState {
             let new = NewExpense {
                 amount,
                 category_id,
+                account_id: None,
                 note: Some(format!("{name} · inicial Cashea")),
                 spent_at: local_moment_at(purchase_date),
                 local_date: purchase_date,
@@ -1902,6 +1924,7 @@ impl AppState {
         let new = NewExpense {
             amount: Money::from_cents(paid_amount, payment.amount.currency().clone()),
             category_id: payment.category_id,
+            account_id: None,
             note: Some(note),
             spent_at: now.fixed_offset(),
             local_date: now.date_naive(),
@@ -2042,6 +2065,7 @@ impl AppState {
         let new = NewExpense {
             amount,
             category_id: payment.category_id,
+            account_id: None,
             note: Some(note),
             spent_at: Local::now().fixed_offset(),
             local_date: day,
@@ -2158,6 +2182,7 @@ impl AppState {
         self.expense_date = expense.local_date.to_string();
         self.category_id = Some(expense.category_id);
         self.expense_method = expense.method;
+        self.expense_account = expense.account_id;
         self.expense_rate_input = expense
             .rate_cents
             .map(|cents| cents.to_string())
@@ -2191,6 +2216,7 @@ impl AppState {
         self.income_date = income.local_date.to_string();
         self.income_category_id = Some(income.category_id);
         self.income_method = income.method;
+        self.income_account = income.account_id;
         self.income_rate_input = income
             .rate_cents
             .map(|cents| cents.to_string())
@@ -2888,6 +2914,14 @@ impl AppState {
         self.income_categories
             .iter()
             .find(|category| category.id == id)
+    }
+
+    pub fn account_display_name(&self, account_id: Option<AccountId>) -> Option<String> {
+        let id = account_id?;
+        self.accounts
+            .iter()
+            .find(|account| account.id == id)
+            .map(|account| account.name.clone())
     }
 
     pub fn due_payments(&self) -> Vec<(RecurringPayment, PaymentStatus)> {

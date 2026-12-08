@@ -41,6 +41,7 @@ const MIGRATIONS: &[M<'_>] = &[
     M::up(include_str!("../migrations/0016_cards.sql")),
     M::up(include_str!("../migrations/0017_transfers.sql")),
     M::up(include_str!("../migrations/0018_card_topups.sql")),
+    M::up(include_str!("../migrations/0019_movement_accounts.sql")),
 ];
 
 pub struct SqliteRepository {
@@ -119,7 +120,7 @@ impl SqliteRepository {
         let mut stmt = self.conn.prepare(
             "SELECT id, amount_cents, currency, category_id, note, spent_at, local_date,
                     evidence_path, rate_cents, rate_day, method, original_amount_cents, original_currency,
-                    split_cash_cents, split_transfer_cents
+                    split_cash_cents, split_transfer_cents, account_id
              FROM expenses WHERE local_date BETWEEN ?1 AND ?2
              ORDER BY local_date DESC, id DESC",
         )?;
@@ -170,8 +171,8 @@ impl SqliteRepository {
             "INSERT INTO incomes
              (amount_cents, currency, category_id, note, received_at, local_date,
               rate_cents, rate_day, method, created_at, updated_at,
-              original_amount_cents, original_currency)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+              original_amount_cents, original_currency, account_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
             params![
                 new.amount.cents(),
                 new.amount.currency().as_str(),
@@ -186,6 +187,7 @@ impl SqliteRepository {
                 now,
                 new.original_amount_cents,
                 new.original_currency,
+                new.account_id.map(|id| id.get()),
             ],
         )?;
         Ok(IncomeId::new(self.conn.last_insert_rowid()))
@@ -198,7 +200,7 @@ impl SqliteRepository {
     ) -> Result<Vec<Income>, StoreError> {
         let mut stmt = self.conn.prepare(
             "SELECT id, amount_cents, currency, category_id, note, received_at, local_date,
-                    rate_cents, rate_day, method, original_amount_cents, original_currency
+                    rate_cents, rate_day, method, original_amount_cents, original_currency, account_id
              FROM incomes WHERE local_date BETWEEN ?1 AND ?2
              ORDER BY local_date DESC, id DESC",
         )?;
@@ -394,7 +396,7 @@ impl SqliteRepository {
                     note = ?5, spent_at = ?6, local_date = ?7, evidence_path = ?8,
                     rate_cents = ?9, rate_day = ?10, method = ?11, updated_at = ?12,
                     original_amount_cents = ?13, original_currency = ?14,
-                    split_cash_cents = ?15, split_transfer_cents = ?16
+                    split_cash_cents = ?15, split_transfer_cents = ?16, account_id = ?17
              WHERE id = ?1",
             params![
                 expense.id.get(),
@@ -413,6 +415,7 @@ impl SqliteRepository {
                 expense.original_currency,
                 expense.split_cash_cents,
                 expense.split_transfer_cents,
+                expense.account_id.map(|id| id.get()),
             ],
         )?;
         Ok(updated > 0)
@@ -424,7 +427,7 @@ impl SqliteRepository {
             "UPDATE incomes SET amount_cents = ?2, currency = ?3, category_id = ?4,
                     note = ?5, received_at = ?6, local_date = ?7,
                     rate_cents = ?8, rate_day = ?9, method = ?10, updated_at = ?11,
-                    original_amount_cents = ?12, original_currency = ?13
+                    original_amount_cents = ?12, original_currency = ?13, account_id = ?14
              WHERE id = ?1",
             params![
                 income.id.get(),
@@ -440,6 +443,7 @@ impl SqliteRepository {
                 now,
                 income.original_amount_cents,
                 income.original_currency,
+                income.account_id.map(|id| id.get()),
             ],
         )?;
         Ok(updated > 0)
@@ -578,7 +582,7 @@ impl SqliteRepository {
         let mut stmt = self.conn.prepare(
             "SELECT id, amount_cents, currency, category_id, note, spent_at, local_date,
                     evidence_path, rate_cents, rate_day, method, original_amount_cents, original_currency,
-                    split_cash_cents, split_transfer_cents
+                    split_cash_cents, split_transfer_cents, account_id
              FROM expenses ORDER BY id",
         )?;
         let rows = stmt.query_map([], |row| {
@@ -587,6 +591,7 @@ impl SqliteRepository {
                 amount_cents: row.get(1)?,
                 currency: row.get(2)?,
                 category_id: row.get(3)?,
+                account_id: row.get(15)?,
                 note: row.get(4)?,
                 spent_at: row.get(5)?,
                 local_date: row.get(6)?,
@@ -604,7 +609,7 @@ impl SqliteRepository {
 
         let mut stmt = self.conn.prepare(
             "SELECT id, amount_cents, currency, category_id, note, received_at, local_date,
-                    rate_cents, rate_day, method, original_amount_cents, original_currency
+                    rate_cents, rate_day, method, original_amount_cents, original_currency, account_id
              FROM incomes ORDER BY id",
         )?;
         let rows = stmt.query_map([], |row| {
@@ -613,6 +618,7 @@ impl SqliteRepository {
                 amount_cents: row.get(1)?,
                 currency: row.get(2)?,
                 category_id: row.get(3)?,
+                account_id: row.get(12)?,
                 note: row.get(4)?,
                 received_at: row.get(5)?,
                 local_date: row.get(6)?,
@@ -832,8 +838,9 @@ impl SqliteRepository {
             tx.execute(
                 "INSERT INTO expenses (id, amount_cents, currency, category_id, note, spent_at,
                         local_date, evidence_path, rate_cents, rate_day, method, created_at, updated_at,
-                        original_amount_cents, original_currency, split_cash_cents, split_transfer_cents)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+                        original_amount_cents, original_currency, split_cash_cents, split_transfer_cents,
+                        account_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
                 params![
                     expense.id,
                     expense.amount_cents,
@@ -852,6 +859,7 @@ impl SqliteRepository {
                     expense.original_currency,
                     expense.split_cash_cents,
                     expense.split_transfer_cents,
+                    expense.account_id,
                 ],
             )?;
         }
@@ -859,8 +867,8 @@ impl SqliteRepository {
             tx.execute(
                 "INSERT INTO incomes (id, amount_cents, currency, category_id, note, received_at,
                         local_date, rate_cents, rate_day, method, created_at, updated_at,
-                        original_amount_cents, original_currency)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                        original_amount_cents, original_currency, account_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
                 params![
                     income.id,
                     income.amount_cents,
@@ -876,6 +884,7 @@ impl SqliteRepository {
                     backup.exported_at,
                     income.original_amount_cents,
                     income.original_currency,
+                    income.account_id,
                 ],
             )?;
         }
@@ -1222,8 +1231,8 @@ fn insert_expense_on(conn: &Connection, new: &NewExpense) -> Result<ExpenseId, S
         "INSERT INTO expenses
          (amount_cents, currency, category_id, note, spent_at, local_date,
           evidence_path, rate_cents, rate_day, method, created_at, updated_at,
-          original_amount_cents, original_currency, split_cash_cents, split_transfer_cents)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+          original_amount_cents, original_currency, split_cash_cents, split_transfer_cents, account_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
         params![
             new.amount.cents(),
             new.amount.currency().as_str(),
@@ -1241,6 +1250,7 @@ fn insert_expense_on(conn: &Connection, new: &NewExpense) -> Result<ExpenseId, S
             new.original_currency,
             new.split_cash_cents,
             new.split_transfer_cents,
+            new.account_id.map(|id| id.get()),
         ],
     )?;
     Ok(ExpenseId::new(conn.last_insert_rowid()))

@@ -49,7 +49,7 @@ pub fn Cards(props: CardsProps) -> Element {
                     for (id, name, provider, balance, label) in cards_rows {
                         div { class: "category-row",
                             Icon { name: "card", class: "icon" }
-                            span { class: "grow",
+                            span { class: "grow account-meta",
                                 strong { "{name}" }
                                 small { class: "muted", "{provider} · {label}" }
                             }

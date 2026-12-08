@@ -64,6 +64,11 @@ impl MovementMethod {
         }
     }
 
+    /// Métodos que pueden venir de una cuenta bancaria concreta.
+    pub fn uses_account(self) -> bool {
+        matches!(self, Self::BankTransfer | Self::BankMobile | Self::Mixed)
+    }
+
     pub fn parse(value: &str) -> Self {
         match value.trim() {
             "cash" | "efectivo" => Self::Cash,
@@ -106,6 +111,9 @@ mod tests {
         assert!(MovementMethod::EXPENSE_ALL.contains(&MovementMethod::Mixed));
         assert!(!MovementMethod::ALL.contains(&MovementMethod::Mixed));
         assert_eq!(MovementMethod::parse(""), MovementMethod::Other);
+        assert!(MovementMethod::BankTransfer.uses_account());
+        assert!(MovementMethod::BankMobile.uses_account());
+        assert!(!MovementMethod::Cash.uses_account());
     }
 
     #[test]

@@ -83,7 +83,11 @@ pub fn Home(props: HomeProps) -> Element {
                     .map(|category| category.name.clone())
                     .unwrap_or_else(|| "Otros".into()),
                 date: format_date(expense.local_date),
-                method: expense.method.label().to_owned(),
+                method: app_state
+                    .read()
+                    .account_display_name(expense.account_id)
+                    .map(|name| format!("{} · {name}", expense.method.label()))
+                    .unwrap_or_else(|| expense.method.label().to_owned()),
                 amount: money_usd(cents),
                 secondary: display_ves(
                     cents,

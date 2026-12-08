@@ -73,7 +73,11 @@ pub fn Search(props: SearchProps) -> Element {
                 icon,
                 name,
                 note: expense.note.clone(),
-                method: expense.method.label().to_owned(),
+                method: app_state
+                    .read()
+                    .account_display_name(expense.account_id)
+                    .map(|name| format!("{} · {name}", expense.method.label()))
+                    .unwrap_or_else(|| expense.method.label().to_owned()),
                 bs: expense
                     .rate_cents
                     .and_then(|row_rate| {
@@ -116,7 +120,11 @@ pub fn Search(props: SearchProps) -> Element {
                 icon,
                 name,
                 note: income.note.clone(),
-                method: income.method.label().to_owned(),
+                method: app_state
+                    .read()
+                    .account_display_name(income.account_id)
+                    .map(|name| format!("{} · {name}", income.method.label()))
+                    .unwrap_or_else(|| income.method.label().to_owned()),
                 bs: income
                     .rate_cents
                     .and_then(|row_rate| {

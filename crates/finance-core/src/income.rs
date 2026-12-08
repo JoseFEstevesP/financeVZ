@@ -2,7 +2,7 @@ use chrono::{DateTime, FixedOffset, NaiveDate};
 
 use crate::{
     error::DomainError,
-    ids::{CategoryId, IncomeId},
+    ids::{AccountId, CategoryId, IncomeId},
     method::MovementMethod,
     money::Money,
 };
@@ -11,6 +11,8 @@ use crate::{
 pub struct NewIncome {
     pub amount: Money,
     pub category_id: CategoryId,
+    /// Cuenta bancaria asociada cuando el método es bancario.
+    pub account_id: Option<AccountId>,
     pub note: Option<String>,
     pub received_at: DateTime<FixedOffset>,
     pub local_date: NaiveDate,
@@ -45,6 +47,8 @@ pub struct Income {
     pub id: IncomeId,
     pub amount: Money,
     pub category_id: CategoryId,
+    /// Cuenta bancaria asociada cuando el método es bancario.
+    pub account_id: Option<AccountId>,
     pub note: Option<String>,
     pub received_at: DateTime<FixedOffset>,
     pub local_date: NaiveDate,
@@ -61,6 +65,7 @@ impl Income {
             id,
             amount: new.amount,
             category_id: new.category_id,
+            account_id: new.account_id,
             note: new.note,
             received_at: new.received_at,
             local_date: new.local_date,
@@ -82,6 +87,7 @@ mod tests {
         NewIncome {
             amount: Money::new(1250, Currency::new("USD").unwrap()).unwrap(),
             category_id: CategoryId::new(1),
+            account_id: None,
             note,
             received_at: DateTime::parse_from_rfc3339("2026-11-21T12:30:00-04:00").unwrap(),
             local_date,

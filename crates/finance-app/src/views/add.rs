@@ -5,7 +5,7 @@ use finance_core::{CategoryId, MovementMethod, format_cents_input, format_rate};
 use crate::{
     components::{
         icon::{Icon, icon_for_category},
-        method::{MethodChips, MethodTarget},
+        method::{AccountPicker, MethodChips, MethodTarget},
     },
     state::{AppState, EntryCurrency, money_usd, money_ves, parse_cents},
 };
@@ -53,6 +53,7 @@ pub fn Add(props: AddProps) -> Element {
     let selected = snapshot.category_id;
     let entry_currency = snapshot.entry_currency;
     let split_mode = snapshot.expense_method == MovementMethod::Mixed;
+    let expense_uses_account = snapshot.expense_method.uses_account();
     let split_cash = snapshot.split_cash.clone();
     let split_transfer = snapshot.split_transfer.clone();
     let split_cash_display = format_cents_input(&split_cash, entry_currency.code());
@@ -112,6 +113,9 @@ pub fn Add(props: AddProps) -> Element {
                 }
 
                 MethodChips { state, target: MethodTarget::Expense }
+                if expense_uses_account {
+                    AccountPicker { state, target: MethodTarget::Expense }
+                }
 
                 if split_mode {
                     label { class: "field-label", "Parte en efectivo ({entry_currency.label()})" }

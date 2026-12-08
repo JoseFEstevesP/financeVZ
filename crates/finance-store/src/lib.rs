@@ -30,6 +30,7 @@ mod tests {
         let new = NewExpense {
             amount: Money::new(1250, Currency::new("USD").unwrap()).unwrap(),
             category_id,
+            account_id: None,
             note: Some("almuerzo".into()),
             spent_at,
             local_date: NaiveDate::from_ymd_opt(2026, 11, 21).unwrap(),
@@ -77,6 +78,7 @@ mod tests {
         let new = NewIncome {
             amount: Money::new(250000, Currency::new("USD").unwrap()).unwrap(),
             category_id,
+            account_id: None,
             note: Some("quincena".into()),
             received_at: DateTime::parse_from_rfc3339("2026-11-20T09:00:00-04:00").unwrap(),
             local_date: day,
@@ -141,6 +143,7 @@ mod tests {
         let expense = NewExpense {
             amount: Money::new(1500, Currency::new("USD").unwrap()).unwrap(),
             category_id,
+            account_id: None,
             note: Some("Luz".into()),
             spent_at: DateTime::parse_from_rfc3339("2026-11-20T09:00:00-04:00").unwrap(),
             local_date,
@@ -195,6 +198,7 @@ mod tests {
         let expense = NewExpense {
             amount: Money::new(8000, Currency::new("USD").unwrap()).unwrap(),
             category_id,
+            account_id: None,
             note: None,
             spent_at: DateTime::parse_from_rfc3339("2026-11-20T09:00:00-04:00").unwrap(),
             local_date: paid_on,
@@ -232,6 +236,7 @@ mod tests {
         let new = NewExpense {
             amount: Money::new(1250, Currency::new("USD").unwrap()).unwrap(),
             category_id,
+            account_id: None,
             note: None,
             spent_at: DateTime::parse_from_rfc3339("2026-11-22T12:00:00-04:00").unwrap(),
             local_date: day22,
@@ -264,6 +269,7 @@ mod tests {
         repo.insert_income(&NewIncome {
             amount: Money::new(100000, Currency::new("USD").unwrap()).unwrap(),
             category_id,
+            account_id: None,
             note: Some("Quincena".into()),
             received_at: DateTime::parse_from_rfc3339("2026-11-23T09:00:00-04:00").unwrap(),
             local_date: day,
@@ -296,6 +302,7 @@ mod tests {
         repo.insert_expense(&NewExpense {
             amount: Money::new(1250, Currency::new("USD").unwrap()).unwrap(),
             category_id,
+            account_id: None,
             note: None,
             spent_at: DateTime::parse_from_rfc3339("2026-11-22T12:00:00-04:00").unwrap(),
             local_date: day,
@@ -396,6 +403,7 @@ mod tests {
         let abono = |cents: i64| NewExpense {
             amount: Money::new(cents, Currency::new("USD").unwrap()).unwrap(),
             category_id,
+            account_id: None,
             note: Some("abono".into()),
             spent_at: DateTime::parse_from_rfc3339("2026-11-20T09:00:00-04:00").unwrap(),
             local_date: day,
@@ -442,6 +450,7 @@ mod tests {
         repo.insert_expense(&NewExpense {
             amount: Money::new(1250, Currency::new("USD").unwrap()).unwrap(),
             category_id,
+            account_id: None,
             note: Some("dividido".into()),
             spent_at: DateTime::parse_from_rfc3339("2026-11-23T12:00:00-04:00").unwrap(),
             local_date: day,

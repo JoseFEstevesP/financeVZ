@@ -58,7 +58,7 @@ pub fn Accounts(props: AccountsProps) -> Element {
                     for (id, name, bank, balance, label) in accounts_rows {
                         div { class: "category-row",
                             Icon { name: "transfer", class: "icon" }
-                            span { class: "grow",
+                            span { class: "grow account-meta",
                                 strong { "{name}" }
                                 small { class: "muted", "{bank} · {label}" }
                             }

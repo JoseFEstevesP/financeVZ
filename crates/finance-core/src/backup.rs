@@ -125,6 +125,8 @@ pub struct BackupExpense {
     pub amount_cents: i64,
     pub currency: String,
     pub category_id: i64,
+    #[serde(default)]
+    pub account_id: Option<i64>,
     pub note: Option<String>,
     pub spent_at: String,
     pub local_date: String,
@@ -149,6 +151,8 @@ pub struct BackupIncome {
     pub amount_cents: i64,
     pub currency: String,
     pub category_id: i64,
+    #[serde(default)]
+    pub account_id: Option<i64>,
     pub note: Option<String>,
     pub received_at: String,
     pub local_date: String,

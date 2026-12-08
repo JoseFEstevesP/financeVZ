@@ -1,0 +1,3 @@
+• Nuevo selector de cuenta al registrar gastos o ingresos por banco o pago móvil; se guarda la cuenta asociada.
+• Saldo de cuentas y tarjetas: se muestra en la moneda de cada una (Bs cuando corresponde) en lugar de mostrarse siempre como USD.
+• Cuentas y tarjetas: el banco / proveedor ahora va en la línea de abajo del nombre.

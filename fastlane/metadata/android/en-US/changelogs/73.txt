@@ -1,0 +1,3 @@
+• New account selector when registering expenses or incomes via bank or mobile payment; the associated account is saved.
+• Account and card balance now shows in each one's own currency (Bs when applicable) instead of always as USD.
+• Accounts and cards: the bank / provider now shows on the line below the name.

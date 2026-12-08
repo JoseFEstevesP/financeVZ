@@ -44,7 +44,11 @@ pub fn Incomes(props: IncomeProps) -> Element {
                     .unwrap_or_else(|| "Otros".into()),
                 income.note.clone(),
                 format_date(income.local_date),
-                income.method.label().to_owned(),
+                app_state
+                    .read()
+                    .account_display_name(income.account_id)
+                    .map(|name| format!("{} · {name}", income.method.label()))
+                    .unwrap_or_else(|| income.method.label().to_owned()),
                 money_usd(cents),
                 display_ves(
                     cents,
