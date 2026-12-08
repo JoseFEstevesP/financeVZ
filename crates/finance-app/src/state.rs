@@ -560,6 +560,14 @@ impl AppState {
         self.show_fan_menu = open;
     }
 
+    pub fn apply_account_balance(&mut self, account_id: AccountId, balance_cents: i64) -> bool {
+        let result = self.repo.lock().map_err(|_| ()).and_then(|repo| {
+            repo.update_account_balance(account_id, balance_cents)
+                .map_err(|_| ())
+        });
+        result.is_ok()
+    }
+
     /// Texto del aviso de confirmación; `None` cuando no hay borrado pendiente.
     pub fn pending_delete_message(&self) -> Option<String> {
         let target = self.pending_delete?;
@@ -946,6 +954,33 @@ impl AppState {
                 {
                     let _ = repo.set_rate_for_day(day, rate, "manual_gasto");
                 }
+                if let Some(account_id) = new.account_id
+                    && let Some(account) =
+                        self.accounts.iter().find(|a| a.id == account_id).cloned()
+                {
+                    let mag = if split {
+                        let transfer_cents = split_transfer_input.unwrap_or(0);
+                        let transfer_usd = convert(transfer_cents).unwrap_or(usd_cents);
+                        movement_account_magnitude(
+                            transfer_cents,
+                            Some(transfer_cents),
+                            new.original_currency.as_deref(),
+                            transfer_usd,
+                            rate_cents,
+                            &account,
+                        )
+                    } else {
+                        movement_account_magnitude(
+                            cents,
+                            original_amount_cents,
+                            new.original_currency.as_deref(),
+                            usd_cents,
+                            rate_cents,
+                            &account,
+                        )
+                    };
+                    let _ = self.apply_account_balance(account_id, account.balance_cents - mag);
+                }
                 self.amount.clear();
                 self.note.clear();
                 self.expense_rate_input.clear();
@@ -1138,10 +1173,38 @@ impl AppState {
                     income.method = new.method;
                     income.original_amount_cents = new.original_amount_cents;
                     income.original_currency = new.original_currency.clone();
-                    self.repo
-                        .lock()
-                        .map_err(|_| ())
-                        .and_then(|repo| repo.update_income(&income).map(|_| id).map_err(|_| ()))
+                    let update_result =
+                        self.repo.lock().map_err(|_| ()).and_then(|repo| {
+                            repo.update_income(&income).map(|_| id).map_err(|_| ())
+                        });
+                    if let Some(account_id) = account_id
+                        && let Some(account) =
+                            self.accounts.iter().find(|a| a.id == account_id).cloned()
+                    {
+                        let old_mag = movement_account_magnitude(
+                            income
+                                .original_amount_cents
+                                .unwrap_or(income.amount.cents()),
+                            income.original_amount_cents,
+                            income.original_currency.as_deref(),
+                            income.amount.cents(),
+                            income.rate_cents,
+                            &account,
+                        );
+                        let mag = movement_account_magnitude(
+                            cents,
+                            original_amount_cents,
+                            new.original_currency.as_deref(),
+                            usd_cents,
+                            rate_cents,
+                            &account,
+                        );
+                        let _ = self.apply_account_balance(
+                            account_id,
+                            account.balance_cents - old_mag + mag,
+                        );
+                    }
+                    update_result
                 }
                 None => Err(()),
             }
@@ -1168,6 +1231,21 @@ impl AppState {
                     && let Ok(repo) = self.repo.lock()
                 {
                     let _ = repo.set_rate_for_day(day, rate, "manual_ingreso");
+                }
+                if editing.is_none()
+                    && let Some(account_id) = new.account_id
+                    && let Some(account) =
+                        self.accounts.iter().find(|a| a.id == account_id).cloned()
+                {
+                    let mag = movement_account_magnitude(
+                        cents,
+                        original_amount_cents,
+                        new.original_currency.as_deref(),
+                        usd_cents,
+                        rate_cents,
+                        &account,
+                    );
+                    let _ = self.apply_account_balance(account_id, account.balance_cents + mag);
                 }
                 self.income_amount.clear();
                 self.income_note.clear();
@@ -2992,6 +3070,26 @@ pub fn money_in(cents: i64, currency_code: &str) -> String {
     Currency::new(currency_code)
         .map(|currency| format_money(cents, &currency))
         .unwrap_or_else(|_| money_usd(cents))
+}
+
+/// Magnitud de un movimiento expresada en la moneda de la cuenta que lo recibe.
+pub fn movement_account_magnitude(
+    entry_cents: i64,
+    original_amount_cents: Option<i64>,
+    original_currency: Option<&str>,
+    usd_cents: i64,
+    rate_cents: Option<i64>,
+    account: &Account,
+) -> i64 {
+    if account.currency.as_str() == "VES" {
+        if original_currency == Some("VES") {
+            original_amount_cents.unwrap_or(entry_cents)
+        } else {
+            usd_to_ves(usd_cents, rate_cents.unwrap_or(0)).unwrap_or(usd_cents)
+        }
+    } else {
+        usd_cents
+    }
 }
 
 pub fn money_ves(usd_cents: i64, rate_cents: i64) -> Option<String> {

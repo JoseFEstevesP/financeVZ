@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.74] - 2026-12-08
+
+### Añadido
+
+- El saldo de la cuenta vinculada se actualiza al guardar un gasto (resta) o un ingreso (suma); el monto se usa convertido a la moneda de la cuenta.
+
 ## [0.1.73] - 2026-12-08
 
 ### Añadido

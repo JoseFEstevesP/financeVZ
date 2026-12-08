@@ -1,0 +1,1 @@
+• El saldo de la cuenta vinculada se actualiza al guardar un gasto (resta) o un ingreso (suma); el monto se usa convertido a la moneda de la cuenta.
