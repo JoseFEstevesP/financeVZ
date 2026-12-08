@@ -1,0 +1,1 @@
+• En Inicio, el resumen muestra el total en cuentas (suma de saldos) en lugar de “Saldo total”.
