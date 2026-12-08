@@ -1,0 +1,1 @@
+• Restaurar copia de seguridad desde archivo ya funciona (el selector devolvía el archivo pero la app no lo recibía).

@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.75] - 2026-12-08
+
+### Corregido
+
+- Restaurar copia de seguridad desde archivo: el selector de archivo ya entrega el JSON a la app (faltaba `onShowFileChooser` en el WebView).
+
 ## [0.1.74] - 2026-12-08
 
 ### Añadido

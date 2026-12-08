@@ -1,0 +1,1 @@
+• Restoring a backup from a file now works (the file picker returned the file but the app never received it).

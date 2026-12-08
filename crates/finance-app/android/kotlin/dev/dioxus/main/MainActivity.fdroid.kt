@@ -5,7 +5,10 @@ import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -21,6 +24,15 @@ class MainActivity : WryActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyTheme(prefs.getString("theme_id", if (prefs.getBoolean("light_theme", false)) "light" else "dark") ?: "dark")
+    }
+
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+
+    private val openFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val cb = filePathCallback
+        filePathCallback = null
+        if (cb == null) return@registerForActivityResult
+        cb.onReceiveValue(if (uri != null) arrayOf(uri) else null)
     }
 
     private var pendingBackupJson: String? = null
@@ -44,6 +56,27 @@ class MainActivity : WryActivity() {
     override fun onWebViewCreate(view: WebView) {
         webView = view
         view.settings.textZoom = 100
+        view.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: WebChromeClient.FileChooserParams?
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+                return try {
+                    val types = fileChooserParams?.acceptTypes
+                        ?.filter { it.isNotBlank() }
+                        ?.toTypedArray()
+                        ?: arrayOf("*/*")
+                    openFileLauncher.launch(types)
+                    true
+                } catch (e: Exception) {
+                    this@MainActivity.filePathCallback = null
+                    false
+                }
+            }
+        }
         view.addJavascriptInterface(FinanzasVZBridge(), "FinanzasVZBiometric")
     }
 
