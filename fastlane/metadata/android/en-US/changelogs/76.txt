@@ -1,0 +1,1 @@
+• Real fix for restoring a backup from file: the file picker now actually delivers the backup to the app.

@@ -834,6 +834,36 @@ impl SqliteRepository {
                 ],
             )?;
         }
+        for account in &backup.accounts {
+            tx.execute(
+                "INSERT INTO accounts (id, name, bank, currency, balance_cents, is_active, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    account.id,
+                    account.name,
+                    account.bank,
+                    account.currency,
+                    account.balance_cents,
+                    i64::from(account.is_active),
+                    account.created_at,
+                ],
+            )?;
+        }
+        for card in &backup.cards {
+            tx.execute(
+                "INSERT INTO cards (id, name, provider, currency, balance_cents, is_active, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    card.id,
+                    card.name,
+                    card.provider,
+                    card.currency,
+                    card.balance_cents,
+                    i64::from(card.is_active),
+                    card.created_at,
+                ],
+            )?;
+        }
         for expense in &backup.expenses {
             tx.execute(
                 "INSERT INTO expenses (id, amount_cents, currency, category_id, note, spent_at,
@@ -948,36 +978,6 @@ impl SqliteRepository {
                     activity.summary,
                     activity.amount_cents,
                     activity.occurred_at,
-                ],
-            )?;
-        }
-        for account in &backup.accounts {
-            tx.execute(
-                "INSERT INTO accounts (id, name, bank, currency, balance_cents, is_active, created_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![
-                    account.id,
-                    account.name,
-                    account.bank,
-                    account.currency,
-                    account.balance_cents,
-                    i64::from(account.is_active),
-                    account.created_at,
-                ],
-            )?;
-        }
-        for card in &backup.cards {
-            tx.execute(
-                "INSERT INTO cards (id, name, provider, currency, balance_cents, is_active, created_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![
-                    card.id,
-                    card.name,
-                    card.provider,
-                    card.currency,
-                    card.balance_cents,
-                    i64::from(card.is_active),
-                    card.created_at,
                 ],
             )?;
         }

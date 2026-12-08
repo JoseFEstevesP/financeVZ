@@ -4,6 +4,13 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.77] - 2026-12-08
+
+### Corregido
+
+- Importar/restaurar copia por archivo: se asegura el `WebChromeClient` del selector también después de la inicialización de Wry (el fix de 0.1.75 no llegaba a aplicarse).
+- Importación de backup: se insertan cuentas y tarjetas antes de movimientos para evitar error de clave foránea al restaurar copias con `account_id`.
+
 ## [0.1.75] - 2026-12-08
 
 ### Corregido

@@ -56,7 +56,7 @@ class MainActivity : WryActivity() {
     override fun onWebViewCreate(view: WebView) {
         webView = view
         view.settings.textZoom = 100
-        view.webChromeClient = object : WebChromeClient() {
+        val chooserClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView?,
                 filePathCallback: ValueCallback<Array<Uri>>?,
@@ -77,6 +77,8 @@ class MainActivity : WryActivity() {
                 }
             }
         }
+        view.webChromeClient = chooserClient
+        view.post { view.webChromeClient = chooserClient }
         view.addJavascriptInterface(FinanzasVZBridge(), "FinanzasVZBiometric")
     }
 
