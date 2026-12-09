@@ -42,6 +42,7 @@ fn IncomeChip(props: IncomeChipProps) -> Element {
 #[component]
 pub fn AddIncome(props: AddIncomeProps) -> Element {
     let mut state = props.state;
+    let mut show_more = use_signal(|| false);
     let snapshot = state.read();
     let amount = snapshot.income_amount.clone();
     let amount_display = format_cents_input(&amount, snapshot.income_entry_currency.code());
@@ -111,44 +112,12 @@ pub fn AddIncome(props: AddIncomeProps) -> Element {
                     p { class: "muted", "{preview}" }
                 }
 
-                label { class: "field-label", "Fecha del ingreso" }
-                input {
-                    class: "text-input",
-                    r#type: "date",
-                    value: income_date,
-                    oninput: move |event| { state.write().income_date = event.value(); },
-                }
-                p { class: "date-hint", "Formato venezolano: dd/mm/aaaa. Se usa la tasa de esa fecha o la última conocida anterior." }
-
-                label { class: "field-label", "Tasa del dólar para este ingreso" }
-                input {
-                    class: "text-input",
-                    value: income_rate_display,
-                    inputmode: "numeric",
-                    placeholder: if history_rate > 0 {
-                        format!("Automática: {}", format_rate(history_rate))
-                    } else {
-                        "Ej. 857,89".to_owned()
-                    },
-                    oninput: move |event| {
-                        let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                        state.write().income_rate_input = digits;
-                    },
-                }
-                if income_rate_input.is_empty() {
-                    p { class: "muted", "Déjala vacía para usar la tasa automática de la fecha." }
-                } else {
-                    button { class: "link small-link", onclick: move |_| state.write().income_rate_input.clear(),
-                        "Usar tasa automática"
-                    }
-                }
-
                 MethodChips { state, target: MethodTarget::Income }
                 if income_uses_account {
                     AccountPicker { state, target: MethodTarget::Income }
                 }
 
-                label { class: "field-label", "Categoría de ingreso" }
+                label { class: "field-label", "Categoría" }
                 div { class: "category-grid",
                     for chip in chips {
                         IncomeChip { ..chip }
@@ -159,9 +128,49 @@ pub fn AddIncome(props: AddIncomeProps) -> Element {
                 input {
                     class: "text-input",
                     value: note,
-                    placeholder: "Ej. sueldo de noviembre",
+                    placeholder: "Ej. sueldo",
                     maxlength: "200",
                     oninput: move |event| { state.write().income_note = event.value(); },
+                }
+
+                button {
+                    class: "secondary wide spaced",
+                    onclick: move |_| {
+                        let current = *show_more.read();
+                        show_more.set(!current);
+                    },
+                    if *show_more.read() { "Ocultar opciones" } else { "Más opciones (fecha, tasa)" }
+                }
+
+                if *show_more.read() {
+                    label { class: "field-label", "Fecha del ingreso" }
+                    input {
+                        class: "text-input",
+                        r#type: "date",
+                        value: income_date,
+                        oninput: move |event| { state.write().income_date = event.value(); },
+                    }
+
+                    label { class: "field-label", "Tasa del dólar (opcional)" }
+                    input {
+                        class: "text-input",
+                        value: income_rate_display,
+                        inputmode: "numeric",
+                        placeholder: if history_rate > 0 {
+                            format!("Automática: {}", format_rate(history_rate))
+                        } else {
+                            "Ej. 857,89".to_owned()
+                        },
+                        oninput: move |event| {
+                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                            state.write().income_rate_input = digits;
+                        },
+                    }
+                    if !income_rate_input.is_empty() {
+                        button { class: "link small-link", onclick: move |_| state.write().income_rate_input.clear(),
+                            "Usar tasa automática"
+                        }
+                    }
                 }
 
                 if let Some(message) = feedback {

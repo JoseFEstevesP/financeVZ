@@ -126,10 +126,10 @@ pub enum RestorePhase {
 
 pub fn whats_new_items() -> &'static [&'static str] {
     &[
-        "Pagos: ahora puedes crear deudas sin fecha de vencimiento (ej. fiado) y el formulario es más simple.",
-        "Restaurar copia: confirmación con resumen y barra de progreso antes de reemplazar datos.",
-        "Cuentas bancarias con saldo real y resumen por cuenta en Inicio.",
-        "Tarjetas, transferencias y recargas entre cuentas (sin contarlas como gasto).",
+        "Formularios de gasto e ingreso más simples (fecha/tasa/evidencia en “Más opciones”).",
+        "Pagos: deudas sin fecha de vencimiento (ej. fiado) y formulario simplificado.",
+        "Restaurar copia con confirmación y progreso antes de reemplazar datos.",
+        "Cuentas, tarjetas, transferencias y recargas con saldo real.",
     ]
 }
 

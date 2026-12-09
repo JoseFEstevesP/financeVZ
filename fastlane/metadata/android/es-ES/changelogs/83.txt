@@ -1,0 +1,1 @@
+• Formularios de gasto e ingreso más simples: fecha, tasa y evidencia quedan en “Más opciones”.

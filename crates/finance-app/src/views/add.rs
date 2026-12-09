@@ -42,6 +42,7 @@ fn Chip(props: ChipProps) -> Element {
 #[component]
 pub fn Add(props: AddProps) -> Element {
     let mut state = props.state;
+    let mut show_more = use_signal(|| false);
     let snapshot = state.read();
     let amount = snapshot.amount.clone();
     let amount_display = format_cents_input(&amount, snapshot.entry_currency.code());
@@ -141,7 +142,7 @@ pub fn Add(props: AddProps) -> Element {
                         },
                     }
                     if split_total > 0 {
-                        p { class: "muted", "Total del gasto: {split_total_display}" }
+                        p { class: "muted", "Total: {split_total_display}" }
                     }
                 } else {
                     label { class: "field-label", "Importe ({entry_currency.label()})" }
@@ -160,38 +161,6 @@ pub fn Add(props: AddProps) -> Element {
                     p { class: "muted", "{preview}" }
                 }
 
-                label { class: "field-label", "Fecha del gasto" }
-                input {
-                    class: "text-input",
-                    r#type: "date",
-                    value: expense_date,
-                    oninput: move |event| { state.write().expense_date = event.value(); },
-                }
-                p { class: "date-hint", "Formato venezolano: dd/mm/aaaa. Se usa la tasa de esa fecha o la última conocida anterior." }
-
-                label { class: "field-label", "Tasa del dólar para este gasto" }
-                input {
-                    class: "text-input",
-                    value: expense_rate_display,
-                    inputmode: "numeric",
-                    placeholder: if history_rate > 0 {
-                        format!("Automática: {}", format_rate(history_rate))
-                    } else {
-                        "Ej. 857,89".to_owned()
-                    },
-                    oninput: move |event| {
-                        let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                        state.write().expense_rate_input = digits;
-                    },
-                }
-                if expense_rate_input.is_empty() {
-                    p { class: "muted", "Déjala vacía para usar la tasa automática de la fecha." }
-                } else {
-                    button { class: "link small-link", onclick: move |_| state.write().expense_rate_input.clear(),
-                        "Usar tasa automática"
-                    }
-                }
-
                 label { class: "field-label", "Categoría" }
                 div { class: "category-grid",
                     for chip in chips {
@@ -208,28 +177,68 @@ pub fn Add(props: AddProps) -> Element {
                     oninput: move |event| { state.write().note = event.value(); },
                 }
 
-                label { class: "field-label", "Evidencia (opcional)" }
-                label { class: "file-drop",
-                    span { class: "file-drop-icon", Icon { name: "camera", class: "icon" } }
-                    span { class: "file-drop-copy",
-                        strong { "Adjuntar imagen" }
-                        small { class: "muted", "Toca para elegir una foto" }
-                    }
-                    input {
-                        id: "evidence-file",
-                        class: "file-input-native",
-                        r#type: "file",
-                        accept: "image/*",
-                    }
+                button {
+                    class: "secondary wide spaced",
+                    onclick: move |_| {
+                        let current = *show_more.read();
+                        show_more.set(!current);
+                    },
+                    if *show_more.read() { "Ocultar opciones" } else { "Más opciones (fecha, tasa, evidencia)" }
                 }
-                if let Some(name) = evidence_name {
-                    div { class: "evidence-row",
-                        span { class: "grow muted",
-                            Icon { name: "paperclip", class: "inline-icon" }
-                            "{name}"
+
+                if *show_more.read() {
+                    label { class: "field-label", "Fecha del gasto" }
+                    input {
+                        class: "text-input",
+                        r#type: "date",
+                        value: expense_date,
+                        oninput: move |event| { state.write().expense_date = event.value(); },
+                    }
+
+                    label { class: "field-label", "Tasa del dólar (opcional)" }
+                    input {
+                        class: "text-input",
+                        value: expense_rate_display,
+                        inputmode: "numeric",
+                        placeholder: if history_rate > 0 {
+                            format!("Automática: {}", format_rate(history_rate))
+                        } else {
+                            "Ej. 857,89".to_owned()
+                        },
+                        oninput: move |event| {
+                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                            state.write().expense_rate_input = digits;
+                        },
+                    }
+                    if !expense_rate_input.is_empty() {
+                        button { class: "link small-link", onclick: move |_| state.write().expense_rate_input.clear(),
+                            "Usar tasa automática"
                         }
-                        button { class: "link small-link", onclick: move |_| state.write().clear_evidence(),
-                            "Quitar"
+                    }
+
+                    label { class: "field-label", "Evidencia (opcional)" }
+                    label { class: "file-drop",
+                        span { class: "file-drop-icon", Icon { name: "camera", class: "icon" } }
+                        span { class: "file-drop-copy",
+                            strong { "Adjuntar imagen" }
+                            small { class: "muted", "Toca para elegir una foto" }
+                        }
+                        input {
+                            id: "evidence-file",
+                            class: "file-input-native",
+                            r#type: "file",
+                            accept: "image/*",
+                        }
+                    }
+                    if let Some(name) = evidence_name {
+                        div { class: "evidence-row",
+                            span { class: "grow muted",
+                                Icon { name: "paperclip", class: "inline-icon" }
+                                "{name}"
+                            }
+                            button { class: "link small-link", onclick: move |_| state.write().clear_evidence(),
+                                "Quitar"
+                            }
                         }
                     }
                 }

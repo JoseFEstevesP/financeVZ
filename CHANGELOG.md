@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.83] - 2026-12-08
+
+### Cambiado
+
+- Formularios de **gasto** e **ingreso** simplificados: lo principal queda visible (monto, método/cuenta, categoría, nota) y fecha/tasa/evidencia pasan a “Más opciones”.
+
 ## [0.1.82] - 2026-12-08
 
 ### Añadido
