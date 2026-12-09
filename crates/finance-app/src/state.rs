@@ -126,11 +126,10 @@ pub enum RestorePhase {
 
 pub fn whats_new_items() -> &'static [&'static str] {
     &[
-        "Cuentas bancarias con saldo real (y resumen por cuenta en Inicio).",
-        "Tarjetas con saldo y recarga desde una cuenta.",
-        "Transferencias entre cuentas y recargas cuenta→tarjeta (no cuentan como gasto).",
-        "Vinculá gastos/ingresos a una cuenta y el saldo se ajusta automáticamente.",
-        "Restaurar copia de seguridad: ahora muestra confirmación y progreso antes de reemplazar datos.",
+        "Pagos: ahora puedes crear deudas sin fecha de vencimiento (ej. fiado) y el formulario es más simple.",
+        "Restaurar copia: confirmación con resumen y barra de progreso antes de reemplazar datos.",
+        "Cuentas bancarias con saldo real y resumen por cuenta en Inicio.",
+        "Tarjetas, transferencias y recargas entre cuentas (sin contarlas como gasto).",
     ]
 }
 
@@ -236,6 +235,7 @@ pub struct AppState {
     pub payment_amount: String,
     pub payment_day: String,
     pub payment_kind: PaymentKind,
+    pub payment_no_due: bool,
     pub payment_date: String,
     pub payment_method: PaymentMethod,
     pub payment_note: String,
@@ -247,6 +247,7 @@ pub struct AppState {
     pub credit_due_day: String,
     pub payment_due_day_last: bool,
     pub payment_start_next_month: bool,
+    pub show_payment_options: bool,
     pub payment_category_id: Option<CategoryId>,
     pub feedback: Option<String>,
     pub toast: Option<String>,
@@ -358,6 +359,7 @@ impl AppState {
             payment_amount: String::new(),
             payment_day: String::new(),
             payment_kind: PaymentKind::Monthly,
+            payment_no_due: false,
             payment_date: Local::now().date_naive().to_string(),
             payment_method: PaymentMethod::Other,
             payment_note: String::new(),
@@ -369,6 +371,7 @@ impl AppState {
             credit_due_day: String::new(),
             payment_due_day_last: false,
             payment_start_next_month: false,
+            show_payment_options: false,
             payment_category_id: None,
             feedback: None,
             toast: None,
@@ -1742,48 +1745,52 @@ impl AppState {
             self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
             return;
         };
-        let (due_day, due_date, statement_closing_day, payment_due_day, due_day_last) = if is_credit
-        {
-            let Ok(closing) = self.credit_closing_day.trim().parse::<u8>() else {
-                self.feedback = Some("Escribe el día de corte (1-31)".into());
-                return;
-            };
-            let Ok(due) = self.credit_due_day.trim().parse::<u8>() else {
-                self.feedback = Some("Escribe el día límite de pago (1-31)".into());
-                return;
-            };
-            if !(1..=31).contains(&closing) || !(1..=31).contains(&due) {
-                self.feedback = Some("Los días de corte y límite deben estar entre 1 y 31".into());
-                return;
-            }
-            (due, None, Some(closing), Some(due), false)
-        } else {
-            match self.payment_kind {
-                PaymentKind::Monthly => {
-                    let day = if self.payment_due_day_last {
-                        31
-                    } else {
-                        let Ok(day) = self.payment_day.trim().parse::<u8>() else {
-                            self.feedback = Some("Escribe el día de vencimiento (1-31)".into());
+        let (due_day, due_date, statement_closing_day, payment_due_day, due_day_last, no_due_date) =
+            if is_credit {
+                let Ok(closing) = self.credit_closing_day.trim().parse::<u8>() else {
+                    self.feedback = Some("Escribe el día de corte (1-31)".into());
+                    return;
+                };
+                let Ok(due) = self.credit_due_day.trim().parse::<u8>() else {
+                    self.feedback = Some("Escribe el día límite de pago (1-31)".into());
+                    return;
+                };
+                if !(1..=31).contains(&closing) || !(1..=31).contains(&due) {
+                    self.feedback =
+                        Some("Los días de corte y límite deben estar entre 1 y 31".into());
+                    return;
+                }
+                (due, None, Some(closing), Some(due), false, false)
+            } else if self.payment_no_due {
+                (1, None, None, None, false, true)
+            } else {
+                match self.payment_kind {
+                    PaymentKind::Monthly => {
+                        let day = if self.payment_due_day_last {
+                            31
+                        } else {
+                            let Ok(day) = self.payment_day.trim().parse::<u8>() else {
+                                self.feedback = Some("Escribe el día de vencimiento (1-31)".into());
+                                return;
+                            };
+                            if !(1..=31).contains(&day) {
+                                self.feedback = Some("El día debe estar entre 1 y 31".into());
+                                return;
+                            }
+                            day
+                        };
+                        (day, None, None, None, self.payment_due_day_last, false)
+                    }
+                    PaymentKind::OneTime => {
+                        let Ok(date) = NaiveDate::parse_from_str(&self.payment_date, "%Y-%m-%d")
+                        else {
+                            self.feedback = Some("Elige la fecha del pago".into());
                             return;
                         };
-                        if !(1..=31).contains(&day) {
-                            self.feedback = Some("El día debe estar entre 1 y 31".into());
-                            return;
-                        }
-                        day
-                    };
-                    (day, None, None, None, self.payment_due_day_last)
+                        (date.day() as u8, Some(date), None, None, false, false)
+                    }
                 }
-                PaymentKind::OneTime => {
-                    let Ok(date) = NaiveDate::parse_from_str(&self.payment_date, "%Y-%m-%d") else {
-                        self.feedback = Some("Elige la fecha del pago".into());
-                        return;
-                    };
-                    (date.day() as u8, Some(date), None, None, false)
-                }
-            }
-        };
+            };
         let Ok(currency) = Currency::new(DEFAULT_CURRENCY) else {
             return;
         };
@@ -1797,6 +1804,7 @@ impl AppState {
             None => name.clone(),
         };
         let first_active_period = if !is_credit
+            && !no_due_date
             && self.payment_kind == PaymentKind::Monthly
             && self.payment_start_next_month
         {
@@ -1822,6 +1830,7 @@ impl AppState {
             payment_due_day,
             due_day_last,
             first_active_period,
+            no_due_date,
         };
         let result = self
             .repo
@@ -1842,8 +1851,12 @@ impl AppState {
                 self.credit_due_day.clear();
                 self.payment_due_day_last = false;
                 self.payment_start_next_month = false;
+                let was_no_due = self.payment_no_due;
+                self.payment_no_due = false;
                 self.feedback = Some(if is_credit {
                     "Tarjeta de crédito creada".into()
+                } else if was_no_due {
+                    "Deuda sin fecha creada".into()
                 } else {
                     match self.payment_kind {
                         PaymentKind::Monthly => "Pago mensual creado".into(),
@@ -1982,6 +1995,7 @@ impl AppState {
                 payment_due_day: None,
                 due_day_last: false,
                 first_active_period: None,
+                no_due_date: false,
             };
             match self
                 .repo
@@ -2093,10 +2107,7 @@ impl AppState {
         let Some(payment) = self.payments.iter().find(|payment| payment.id == id) else {
             return;
         };
-        if payment.method != PaymentMethod::Cashea
-            || !payment.is_one_time()
-            || payment.remaining_cents() <= 0
-        {
+        if (!payment.is_one_time() && !payment.no_due_date) || payment.remaining_cents() <= 0 {
             return;
         }
         self.pending_abono = Some(id);
@@ -2132,8 +2143,8 @@ impl AppState {
         else {
             return;
         };
-        if payment.method != PaymentMethod::Cashea || !payment.is_one_time() {
-            self.feedback = Some("Solo puedes abonar cuotas Cashea".into());
+        if !payment.is_one_time() && !payment.no_due_date {
+            self.feedback = Some("Solo puedes abonar deudas de fecha única o sin fecha".into());
             return;
         }
         let remaining = payment.remaining_cents();
@@ -3184,6 +3195,7 @@ pub fn payment_status_text(status: PaymentStatus) -> String {
         PaymentStatus::DueSoon(0) => "Vence hoy".into(),
         PaymentStatus::DueSoon(days) => format!("Vence en {days} días"),
         PaymentStatus::Overdue(days) => format!("Vencido hace {days} días"),
+        PaymentStatus::NoDue => "Sin fecha de vencimiento".into(),
     }
 }
 
@@ -3714,6 +3726,7 @@ mod tests {
                 payment_due_day: None,
                 due_day_last: false,
                 first_active_period: None,
+                no_due_date: false,
             })
             .unwrap();
 

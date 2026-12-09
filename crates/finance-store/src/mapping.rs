@@ -100,6 +100,7 @@ pub fn recurring_from_row(row: &Row<'_>) -> Result<RecurringPayment, Error> {
         let month = parts.next()?.parse().ok()?;
         Some((year, month))
     });
+    let no_due_date: i64 = row.get("no_due_date").unwrap_or(0);
     Ok(RecurringPayment {
         id: RecurringPaymentId::new(row.get("id")?),
         kind: RecurringKind::parse(&row.get::<_, String>("kind")?),
@@ -117,6 +118,7 @@ pub fn recurring_from_row(row: &Row<'_>) -> Result<RecurringPayment, Error> {
         payment_due_day: payment_due.filter(|d| *d > 0).map(|d| d as u8),
         due_day_last: due_day_last != 0,
         first_active_period,
+        no_due_date: no_due_date != 0,
     })
 }
 

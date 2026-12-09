@@ -4,6 +4,17 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.82] - 2026-12-08
+
+### Añadido
+
+- Pagos/deudas sin fecha de vencimiento (ej. fiado): quedan pendientes hasta pagarlas/abonarlas.
+- Abonar en deudas de fecha única o sin fecha (no solo Cashea).
+
+### Cambiado
+
+- Formulario de pagos simplificado: vencimiento claro (Mensual / Fecha única / Sin fecha) y opciones avanzadas (categoría, nota, tipo) ocultas por defecto.
+
 ## [0.1.81] - 2026-12-08
 
 ### Añadido

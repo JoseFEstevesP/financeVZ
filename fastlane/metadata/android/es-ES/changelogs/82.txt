@@ -1,0 +1,2 @@
+• Pagos/deudas sin fecha de vencimiento (ej. fiado).
+• Formulario de pagos simplificado y opción de abonar en deudas.

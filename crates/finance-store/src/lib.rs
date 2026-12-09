@@ -127,6 +127,7 @@ mod tests {
             payment_due_day: None,
             due_day_last: false,
             first_active_period: None,
+            no_due_date: false,
         };
         let id = repo.add_recurring_payment(&payment).unwrap();
         let payments = repo.recurring_payments().unwrap();
@@ -187,6 +188,7 @@ mod tests {
             payment_due_day: None,
             due_day_last: false,
             first_active_period: None,
+            no_due_date: false,
         };
         let id = repo.add_recurring_payment(&payment).unwrap();
         let payments = repo.recurring_payments().unwrap();
@@ -397,6 +399,7 @@ mod tests {
             payment_due_day: None,
             due_day_last: false,
             first_active_period: None,
+            no_due_date: false,
         };
         let id = repo.add_recurring_payment(&payment).unwrap();
         let day = NaiveDate::from_ymd_opt(2026, 11, 20).unwrap();

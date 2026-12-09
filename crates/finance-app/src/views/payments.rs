@@ -133,10 +133,14 @@ pub fn Payments(props: PaymentsProps) -> Element {
         .iter()
         .map(|payment| {
             let status = payment.status(today);
-            let schedule = match payment.due_date {
-                Some(date) => format!("fecha {}", format_date(date)),
-                None if payment.due_day_last => "último día del mes".to_owned(),
-                None => format!("día {}", payment.due_day),
+            let schedule = if payment.no_due_date {
+                "sin fecha de vencimiento".to_owned()
+            } else {
+                match payment.due_date {
+                    Some(date) => format!("fecha {}", format_date(date)),
+                    None if payment.due_day_last => "último día del mes".to_owned(),
+                    None => format!("día {}", payment.due_day),
+                }
             };
             let mut detail = vec![payment.method.label().to_owned(), schedule];
             if payment.method == PaymentMethod::CreditCard
@@ -153,9 +157,10 @@ pub fn Payments(props: PaymentsProps) -> Element {
             }
             let recommendation = credit_recommendation(payment, today);
             let paid_this_period = !payment.is_one_time()
+                && !payment.no_due_date
                 && payment.last_paid_period == Some((today.year(), today.month()));
             let done = status == PaymentStatus::Paid || paid_this_period;
-            if payment.is_one_time()
+            if (payment.is_one_time() || payment.no_due_date)
                 && payment.paid_cents > 0
                 && payment.paid_cents < payment.amount.cents()
             {
@@ -190,17 +195,18 @@ pub fn Payments(props: PaymentsProps) -> Element {
                         status,
                         PaymentStatus::Overdue(_) | PaymentStatus::DueSoon(_)
                     ),
-                partial: payment.is_one_time() && payment.paid_cents > 0 && !done,
-                can_abonar: payment.method == PaymentMethod::Cashea
-                    && payment.is_one_time()
+                partial: (payment.is_one_time() || payment.no_due_date)
+                    && payment.paid_cents > 0
+                    && !done,
+                can_abonar: (payment.is_one_time() || payment.no_due_date)
                     && !done
                     && remaining > 0,
             }
         })
         .collect();
     let name = snapshot.payment_name.clone();
-    let amount = snapshot.payment_amount.clone();
-    let amount_display = format_cents_input(&amount, snapshot.entry_currency.code());
+    let amount_display =
+        format_cents_input(&snapshot.payment_amount, snapshot.entry_currency.code());
     let day = snapshot.payment_day.clone();
     let payment_date = snapshot.payment_date.clone();
     let note = snapshot.payment_note.clone();
@@ -215,7 +221,11 @@ pub fn Payments(props: PaymentsProps) -> Element {
         .map(|cents| format_cents_input(&cents.to_string(), entry_currency.code()))
         .unwrap_or_else(|| "—".into());
     let payment_kind = snapshot.payment_kind;
+    let payment_no_due = snapshot.payment_no_due;
     let payment_method = snapshot.payment_method;
+    let payment_due_day_last = snapshot.payment_due_day_last;
+    let payment_start_next_month = snapshot.payment_start_next_month;
+    let show_payment_options = snapshot.show_payment_options;
     let selected = snapshot.payment_category_id;
     let chips: Vec<CategoryChipProps> = snapshot
         .categories
@@ -291,14 +301,31 @@ pub fn Payments(props: PaymentsProps) -> Element {
 
             div { class: "card",
                 h3 { "Nuevo pago" }
+                p { class: "muted", "Registra una deuda o pago. Solo completa lo necesario." }
+
                 label { class: "field-label", "Nombre" }
                 input {
                     class: "text-input",
                     value: name,
-                    placeholder: "Ej. Luz",
+                    placeholder: "Ej. Luz / Fiado tienda",
                     maxlength: "40",
                     oninput: move |event| { state.write().payment_name = event.value(); },
                 }
+
+                if payment_method != PaymentMethod::Cashea {
+                    label { class: "field-label", if payment_method == PaymentMethod::CreditCard { "Monto a pagar (opcional)" } else { "Importe" } }
+                    input {
+                        class: "amount-input",
+                        value: amount_display,
+                        inputmode: "numeric",
+                        placeholder: "0.00",
+                        oninput: move |event| {
+                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                            state.write().payment_amount = digits;
+                        },
+                    }
+                }
+
                 label { class: "field-label", "Moneda" }
                 div { class: "category-grid two",
                     button {
@@ -312,24 +339,8 @@ pub fn Payments(props: PaymentsProps) -> Element {
                         "Bs"
                     }
                 }
-                if payment_method != PaymentMethod::Cashea && payment_method != PaymentMethod::CreditCard {
-                    label { class: "field-label", "Tipo de registro" }
-                    div { class: "category-grid two",
-                        button {
-                            class: if recurring_kind == RecurringKind::Payment { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().recurring_kind = RecurringKind::Payment,
-                            Icon { name: "payments", class: "chip-icon" }
-                            span { "Pago" }
-                        }
-                        button {
-                            class: if recurring_kind == RecurringKind::Expense { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().recurring_kind = RecurringKind::Expense,
-                            Icon { name: "expense", class: "chip-icon" }
-                            span { "Gasto recurrente" }
-                        }
-                    }
-                }
-                label { class: "field-label", "Método de pago" }
+
+                label { class: "field-label", "Método" }
                 div { class: "category-grid two",
                     for method in methods {
                         MethodChip {
@@ -346,41 +357,9 @@ pub fn Payments(props: PaymentsProps) -> Element {
                         }
                     }
                 }
-                if payment_method != PaymentMethod::Cashea {
-                    label { class: "field-label", if payment_method == PaymentMethod::CreditCard { "Monto a pagar (variable, puede ser 0)" } else { "Importe" } }
-                    input {
-                        class: "amount-input",
-                        value: amount_display,
-                        inputmode: "numeric",
-                        placeholder: "0.00",
-                        oninput: move |event| {
-                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                            state.write().payment_amount = digits;
-                        },
-                    }
-                }
 
-                if payment_method != PaymentMethod::Cashea && payment_method != PaymentMethod::CreditCard {
-                    label { class: "field-label", "Tipo de pago" }
-                    div { class: "category-grid two",
-                        button {
-                            class: if payment_kind == PaymentKind::Monthly { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().payment_kind = PaymentKind::Monthly,
-                            Icon { name: "repeat", class: "chip-icon" }
-                            span { "Mensual" }
-                        }
-                        button {
-                            class: if payment_kind == PaymentKind::OneTime { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().payment_kind = PaymentKind::OneTime,
-                            Icon { name: "calendar", class: "chip-icon" }
-                            span { "Fecha única" }
-                        }
-                    }
-                }
                 if payment_method == PaymentMethod::Cashea {
-                    p { class: "muted",
-                        "Cashea sin interés: pagas una inicial en la fecha de compra y el resto en cuotas cada 14 días. La app calcula cada cuota con la tasa BCV vigente en su fecha."
-                    }
+                    p { class: "muted", "Cashea: inicial + cuotas cada 14 días (sin interés)." }
                     label { class: "field-label", "Fecha de compra" }
                     input {
                         class: "text-input",
@@ -388,7 +367,6 @@ pub fn Payments(props: PaymentsProps) -> Element {
                         value: cashea_purchase_date,
                         oninput: move |event| { state.write().cashea_purchase_date = event.value(); },
                     }
-                    p { class: "date-hint", "Las cuotas se calculan cada 14 días desde esta fecha." }
                     label { class: "field-label", "Pago inicial" }
                     input {
                         class: "amount-input",
@@ -397,12 +375,12 @@ pub fn Payments(props: PaymentsProps) -> Element {
                         placeholder: "0.00 (puede ser 0)",
                         oninput: move |event| {
                             let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                            let mut state = state.write();
-                            state.cashea_initial = digits;
-                            state.sync_cashea_total();
+                            let mut s = state.write();
+                            s.cashea_initial = digits;
+                            s.sync_cashea_total();
                         },
                     }
-                    label { class: "field-label", "¿Cuántas cuotas?" }
+                    label { class: "field-label", "Cantidad de cuotas" }
                     input {
                         class: "text-input",
                         value: cashea_installments,
@@ -411,9 +389,9 @@ pub fn Payments(props: PaymentsProps) -> Element {
                         maxlength: "2",
                         oninput: move |event| {
                             let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                            let mut state = state.write();
-                            state.cashea_installments = digits;
-                            state.sync_cashea_total();
+                            let mut s = state.write();
+                            s.cashea_installments = digits;
+                            s.sync_cashea_total();
                         },
                     }
                     label { class: "field-label", "Monto de cada cuota" }
@@ -424,16 +402,14 @@ pub fn Payments(props: PaymentsProps) -> Element {
                         placeholder: "0.00",
                         oninput: move |event| {
                             let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                            let mut state = state.write();
-                            state.cashea_installment = digits;
-                            state.sync_cashea_total();
+                            let mut s = state.write();
+                            s.cashea_installment = digits;
+                            s.sync_cashea_total();
                         },
                     }
-                    p { class: "muted", "Total de la compra: {cashea_total}" }
+                    p { class: "muted", "Total: {cashea_total}" }
                 } else if payment_method == PaymentMethod::CreditCard {
-                    p { class: "muted",
-                        "Tarjeta de crédito: registra día de corte y día límite. El monto es variable; actualízalo cuando llegue el estado de cuenta."
-                    }
+                    p { class: "muted", "Tarjeta de crédito: registra corte y día límite. El monto puede quedar en 0 y actualizarse después." }
                     label { class: "field-label", "Día de corte" }
                     input {
                         class: "text-input",
@@ -458,74 +434,120 @@ pub fn Payments(props: PaymentsProps) -> Element {
                             state.write().credit_due_day = digits;
                         },
                     }
-                } else if payment_kind == PaymentKind::Monthly {
-                    div { class: "category-grid two",
+                } else {
+                    label { class: "field-label", "Vencimiento" }
+                    div { class: "category-grid three",
                         button {
-                            class: if !state.read().payment_due_day_last { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().payment_due_day_last = false,
-                            Icon { name: "calendar", class: "chip-icon" }
-                            span { "Día fijo" }
+                            class: if !payment_no_due && payment_kind == PaymentKind::Monthly { "chip active" } else { "chip" },
+                            onclick: move |_| {
+                                let mut s = state.write();
+                                s.payment_no_due = false;
+                                s.payment_kind = PaymentKind::Monthly;
+                            },
+                            "Mensual"
                         }
                         button {
-                            class: if state.read().payment_due_day_last { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().payment_due_day_last = true,
-                            Icon { name: "repeat", class: "chip-icon" }
-                            span { "Último día" }
+                            class: if !payment_no_due && payment_kind == PaymentKind::OneTime { "chip active" } else { "chip" },
+                            onclick: move |_| {
+                                let mut s = state.write();
+                                s.payment_no_due = false;
+                                s.payment_kind = PaymentKind::OneTime;
+                            },
+                            "Fecha única"
+                        }
+                        button {
+                            class: if payment_no_due { "chip active" } else { "chip" },
+                            onclick: move |_| {
+                                let mut s = state.write();
+                                s.payment_no_due = true;
+                            },
+                            "Sin fecha"
                         }
                     }
-                    if !state.read().payment_due_day_last {
-                        label { class: "field-label", "Día de vencimiento" }
-                        input {
-                            class: "text-input",
-                            value: day,
-                            inputmode: "numeric",
-                            placeholder: "25",
-                            maxlength: "2",
-                            oninput: move |event| { state.write().payment_day = event.value(); },
+
+                    if payment_no_due {
+                        p { class: "muted", "Sin fecha de vencimiento. Queda pendiente hasta que la marques como pagada (ej. fiado/deuda)." }
+                    } else if payment_kind == PaymentKind::Monthly {
+                        if !payment_due_day_last {
+                            label { class: "field-label", "Día del mes" }
+                            input {
+                                class: "text-input",
+                                value: day,
+                                inputmode: "numeric",
+                                placeholder: "25",
+                                maxlength: "2",
+                                oninput: move |event| { state.write().payment_day = event.value(); },
+                            }
+                        }
+                        div { class: "row-buttons",
+                            button {
+                                class: if payment_due_day_last { "chip active" } else { "chip" },
+                                onclick: move |_| {
+                                    let mut s = state.write();
+                                    s.payment_due_day_last = !s.payment_due_day_last;
+                                },
+                                "Último día del mes"
+                            }
+                            button {
+                                class: if payment_start_next_month { "chip active" } else { "chip" },
+                                onclick: move |_| {
+                                    let mut s = state.write();
+                                    s.payment_start_next_month = !s.payment_start_next_month;
+                                },
+                                "Empieza el mes que viene"
+                            }
                         }
                     } else {
-                        p { class: "muted", "Se vence el último día de cada mes (28/29/30/31 según corresponda)." }
+                        label { class: "field-label", "Fecha" }
+                        input {
+                            class: "text-input",
+                            r#type: "date",
+                            value: payment_date,
+                            oninput: move |event| { state.write().payment_date = event.value(); },
+                        }
+                        p { class: "date-hint", "Formato: dd/mm/aaaa." }
                     }
-                    label { class: "field-label", "Primer vencimiento" }
+                }
+
+                button {
+                    class: "secondary wide spaced",
+                    onclick: move |_| {
+                        let mut s = state.write();
+                        s.show_payment_options = !s.show_payment_options;
+                    },
+                    if show_payment_options { "Ocultar opciones" } else { "Más opciones (categoría, nota, tipo)" }
+                }
+
+                if show_payment_options {
+                    label { class: "field-label", "Tipo de registro" }
                     div { class: "category-grid two",
                         button {
-                            class: if !state.read().payment_start_next_month { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().payment_start_next_month = false,
-                            Icon { name: "calendar", class: "chip-icon" }
-                            span { "Este mes" }
+                            class: if recurring_kind == RecurringKind::Payment { "chip active" } else { "chip" },
+                            onclick: move |_| state.write().recurring_kind = RecurringKind::Payment,
+                            "Pago"
                         }
                         button {
-                            class: if state.read().payment_start_next_month { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().payment_start_next_month = true,
-                            Icon { name: "repeat", class: "chip-icon" }
-                            span { "Siguiente mes" }
+                            class: if recurring_kind == RecurringKind::Expense { "chip active" } else { "chip" },
+                            onclick: move |_| state.write().recurring_kind = RecurringKind::Expense,
+                            "Gasto recurrente"
                         }
                     }
-                } else {
-                    label { class: "field-label", "Fecha del pago" }
+
+                    label { class: "field-label", "Categoría" }
+                    div { class: "category-grid",
+                        for chip in chips {
+                            CategoryChip { ..chip }
+                        }
+                    }
+
+                    label { class: "field-label", "Nota (opcional)" }
                     input {
                         class: "text-input",
-                        r#type: "date",
-                        value: payment_date,
-                        oninput: move |event| { state.write().payment_date = event.value(); },
+                        value: note,
+                        placeholder: "Ej. fiado tienda / cuota 3/6",
+                        maxlength: "200",
+                        oninput: move |event| { state.write().payment_note = event.value(); },
                     }
-                    p { class: "date-hint", "Formato venezolano: dd/mm/aaaa." }
-                }
-
-                label { class: "field-label", "Categoría" }
-                div { class: "category-grid",
-                    for chip in chips {
-                        CategoryChip { ..chip }
-                    }
-                }
-
-                label { class: "field-label", "Nota (opcional)" }
-                input {
-                    class: "text-input",
-                    value: note,
-                    placeholder: "Ej. Cuota 3/6",
-                    maxlength: "200",
-                    oninput: move |event| { state.write().payment_note = event.value(); },
                 }
 
                 if let Some(message) = feedback {

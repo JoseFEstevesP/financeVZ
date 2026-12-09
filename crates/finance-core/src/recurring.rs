@@ -97,6 +97,8 @@ pub struct NewRecurringPayment {
     pub due_day_last: bool,
     /// Primer periodo mensual activo (YYYY-MM). Permite iniciar en el mes siguiente.
     pub first_active_period: Option<(i32, u32)>,
+    /// Deuda única sin fecha de vencimiento (ej. fiado).
+    pub no_due_date: bool,
 }
 
 impl NewRecurringPayment {
@@ -105,11 +107,17 @@ impl NewRecurringPayment {
         if length == 0 || length > 40 {
             return Err(DomainError::InvalidPaymentName);
         }
-        if self.due_date.is_none() && !(1..=31).contains(&self.due_day) {
-            return Err(DomainError::InvalidDueDay);
-        }
-        if self.due_day_last && self.due_date.is_some() {
-            return Err(DomainError::InvalidDueDay);
+        if self.no_due_date {
+            if self.due_date.is_some() || self.due_day_last || self.first_active_period.is_some() {
+                return Err(DomainError::InvalidDueDay);
+            }
+        } else {
+            if self.due_date.is_none() && !(1..=31).contains(&self.due_day) {
+                return Err(DomainError::InvalidDueDay);
+            }
+            if self.due_day_last && self.due_date.is_some() {
+                return Err(DomainError::InvalidDueDay);
+            }
         }
         if self.amount.cents() < 0 {
             return Err(DomainError::InvalidAmount);
@@ -120,7 +128,7 @@ impl NewRecurringPayment {
             if !(1..=31).contains(&closing) || !(1..=31).contains(&due) {
                 return Err(DomainError::InvalidDueDay);
             }
-            if self.due_date.is_some() {
+            if self.due_date.is_some() || self.no_due_date {
                 return Err(DomainError::InvalidDueDay);
             }
         } else if self.amount.cents() <= 0 {
@@ -158,6 +166,8 @@ pub struct RecurringPayment {
     pub due_day_last: bool,
     /// Primer periodo mensual activo (YYYY-MM).
     pub first_active_period: Option<(i32, u32)>,
+    /// Deuda única sin fecha de vencimiento.
+    pub no_due_date: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -166,6 +176,7 @@ pub enum PaymentStatus {
     Pending(i32),
     DueSoon(i32),
     Overdue(i32),
+    NoDue,
 }
 
 impl RecurringPayment {
@@ -173,10 +184,14 @@ impl RecurringPayment {
         self.due_date.is_some()
     }
 
-    /// Saldo pendiente de un pago de fecha única. Los mensuales siempre muestran
-    /// su monto completo porque se reprograman al pagarse.
+    pub fn is_unscheduled(&self) -> bool {
+        self.no_due_date
+    }
+
+    /// Saldo pendiente de un pago de fecha única (con o sin fecha). Los mensuales
+    /// siempre muestran su monto completo porque se reprograman al pagarse.
     pub fn remaining_cents(&self) -> i64 {
-        if self.is_one_time() {
+        if self.is_one_time() || self.no_due_date {
             (self.amount.cents() - self.paid_cents).max(0)
         } else {
             self.amount.cents()
@@ -225,6 +240,13 @@ impl RecurringPayment {
     }
 
     pub fn status(&self, today: NaiveDate) -> PaymentStatus {
+        if self.no_due_date {
+            return if self.last_paid_period.is_some() {
+                PaymentStatus::Paid
+            } else {
+                PaymentStatus::NoDue
+            };
+        }
         if self.is_one_time() && self.last_paid_period.is_some() {
             return PaymentStatus::Paid;
         }
@@ -282,6 +304,7 @@ mod tests {
             payment_due_day: None,
             due_day_last: false,
             first_active_period: None,
+            no_due_date: false,
         }
     }
 
@@ -300,6 +323,7 @@ mod tests {
             payment_due_day: None,
             due_day_last: false,
             first_active_period: None,
+            no_due_date: false,
         };
         assert_eq!(new.validate(), Ok(()));
         new.due_day = 32;
@@ -324,10 +348,22 @@ mod tests {
             payment_due_day: Some(15),
             due_day_last: false,
             first_active_period: None,
+            no_due_date: false,
         };
         assert_eq!(new.validate(), Ok(()));
         new.statement_closing_day = Some(0);
         assert_eq!(new.validate(), Err(DomainError::InvalidDueDay));
+    }
+
+    #[test]
+    fn no_due_date_payment_is_pending_without_date() {
+        let mut p = payment(1);
+        p.no_due_date = true;
+        let today = NaiveDate::from_ymd_opt(2026, 3, 5).unwrap();
+        assert_eq!(p.status(today), PaymentStatus::NoDue);
+        assert!(p.is_unscheduled());
+        p.last_paid_period = Some((2026, 3));
+        assert_eq!(p.status(today), PaymentStatus::Paid);
     }
 
     #[test]
