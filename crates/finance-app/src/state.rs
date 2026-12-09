@@ -126,9 +126,9 @@ pub enum RestorePhase {
 
 pub fn whats_new_items() -> &'static [&'static str] {
     &[
-        "Formularios de gasto e ingreso más simples (fecha/tasa/evidencia en “Más opciones”).",
+        "Ajustes: nueva opción para reportar errores o enviar sugerencias por correo.",
+        "Formularios de gasto e ingreso más simples (opciones avanzadas ocultas).",
         "Pagos: deudas sin fecha de vencimiento (ej. fiado) y formulario simplificado.",
-        "Restaurar copia con confirmación y progreso antes de reemplazar datos.",
         "Cuentas, tarjetas, transferencias y recargas con saldo real.",
     ]
 }

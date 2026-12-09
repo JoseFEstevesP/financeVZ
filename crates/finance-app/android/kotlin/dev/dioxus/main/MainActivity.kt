@@ -568,6 +568,19 @@ class MainActivity : WryActivity() {
         }
 
         @JavascriptInterface
+        fun openUrl(url: String) {
+            runOnUiThread {
+                try {
+                    val uri = Uri.parse(url)
+                    val scheme = uri.scheme?.lowercase()
+                    if (scheme != "https" && scheme != "http" && scheme != "mailto") return@runOnUiThread
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun saveBackup(json: String) {
             runOnUiThread {
                 pendingBackupJson = json

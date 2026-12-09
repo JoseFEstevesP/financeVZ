@@ -104,6 +104,14 @@ pub fn request_theme(theme_id: &str) {
     dioxus::document::eval(&script);
 }
 
+pub fn request_open_url(url: &str) {
+    let payload = serde_json::to_string(url).unwrap_or_else(|_| "\"\"".to_owned());
+    let script = format!(
+        "if (window.FinanzasVZBiometric && window.FinanzasVZBiometric.openUrl) {{ window.FinanzasVZBiometric.openUrl({payload}); }} else {{ window.open({payload}, '_blank'); }}"
+    );
+    dioxus::document::eval(&script);
+}
+
 #[cfg(feature = "self-update")]
 pub fn request_background_download(url: &str, sha256: &str, version_code: i64, version_name: &str) {
     let url = serde_json::to_string(url).unwrap_or_else(|_| "\"\"".to_owned());

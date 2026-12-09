@@ -12,9 +12,27 @@ pub struct SettingsProps {
     pub state: Signal<AppState>,
 }
 
+fn url_encode_component(value: &str) -> String {
+    let mut out = String::new();
+    for b in value.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char)
+            }
+            b' ' => out.push_str("%20"),
+            _ => out.push_str(&format!("%{:02X}", b)),
+        }
+    }
+    out
+}
+
 #[component]
 pub fn Settings(props: SettingsProps) -> Element {
     let mut app_state = props.state;
+    let mut report_email = use_signal(String::new);
+    let mut report_kind = use_signal(|| "error".to_owned());
+    let mut report_desc = use_signal(String::new);
+    let mut report_feedback = use_signal(|| None::<String>);
     let snapshot = app_state.read();
     let feedback = snapshot.feedback.clone();
     let backup_json = snapshot.import_input.clone();
@@ -325,6 +343,84 @@ pub fn Settings(props: SettingsProps) -> Element {
                             "{label}"
                         }
                     }
+                }
+            }
+
+            div { class: "card",
+                h3 { "Sugerencias y errores" }
+                p { class: "muted", "Ayúdanos a mejorar finanzasVZ. Envía un reporte o una sugerencia." }
+
+                label { class: "field-label", "Tu correo" }
+                input {
+                    class: "text-input",
+                    r#type: "email",
+                    value: report_email.read().clone(),
+                    placeholder: "tucorreo@ejemplo.com",
+                    oninput: move |event| report_email.set(event.value()),
+                }
+
+                label { class: "field-label", "Tipo" }
+                div { class: "category-grid two",
+                    button {
+                        class: if report_kind.read().as_str() == "error" { "chip active" } else { "chip" },
+                        onclick: move |_| report_kind.set("error".to_owned()),
+                        "Error"
+                    }
+                    button {
+                        class: if report_kind.read().as_str() == "sugerencia" { "chip active" } else { "chip" },
+                        onclick: move |_| report_kind.set("sugerencia".to_owned()),
+                        "Sugerencia"
+                    }
+                }
+
+                label { class: "field-label", "Descripción" }
+                textarea {
+                    class: "text-input backup-json",
+                    rows: "4",
+                    value: report_desc.read().clone(),
+                    placeholder: "Describe el error o la sugerencia...",
+                    oninput: move |event| report_desc.set(event.value()),
+                }
+
+                if let Some(msg) = report_feedback.read().clone() {
+                    p { class: "feedback", "{msg}" }
+                }
+
+                button {
+                    class: "primary wide",
+                    onclick: move |_| {
+                        let email = report_email.read().trim().to_owned();
+                        let kind = report_kind.read().clone();
+                        let desc = report_desc.read().trim().to_owned();
+                        if desc.is_empty() {
+                            report_feedback.set(Some("Escribe una descripción.".into()));
+                            return;
+                        }
+                        if !email.is_empty() && (!email.contains('@') || !email.contains('.')) {
+                            report_feedback.set(Some("Escribe un correo válido o déjalo vacío.".into()));
+                            return;
+                        }
+                        let kind_label = if kind == "error" { "Error" } else { "Sugerencia" };
+                        let version = format!("v{}", crate::platform::local_version().1);
+                        let subject = format!("[finanzasVZ {version}] [{kind_label}]");
+                        let body = format!(
+                            "Tipo: {kind_label}\nCorreo del usuario: {}\nVersión: {version}\n\nDescripción:\n{desc}\n",
+                            if email.is_empty() { "(no indicado)" } else { &email }
+                        );
+                        let url = format!(
+                            "mailto:joseesteves199930@gmail.com?subject={}&body={}",
+                            url_encode_component(&subject),
+                            url_encode_component(&body)
+                        );
+                        crate::bridge::request_open_url(&url);
+                        report_feedback.set(Some(if kind == "error" {
+                            "Error reportado y enviado.".into()
+                        } else {
+                            "Sugerencia enviada.".into()
+                        }));
+                        report_desc.set(String::new());
+                    },
+                    "Enviar"
                 }
             }
 

@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.84] - 2026-12-08
+
+### Añadido
+
+- Ajustes: formulario para reportar errores o enviar sugerencias por correo (con tipo, descripción y correo de contacto).
+
 ## [0.1.83] - 2026-12-08
 
 ### Cambiado
