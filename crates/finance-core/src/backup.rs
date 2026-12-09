@@ -88,13 +88,14 @@ impl Backup {
 
     pub fn summary(&self) -> String {
         format!(
-            "{} categorías, {} gastos, {} ingresos, {} pagos, {} tasas, {} acciones",
+            "{} categorías, {} gastos, {} ingresos, {} pagos, {} cuentas, {} tarjetas, {} tasas",
             self.categories.len(),
             self.expenses.len(),
             self.incomes.len(),
             self.payments.len(),
-            self.rates.len(),
-            self.activities.len()
+            self.accounts.len(),
+            self.cards.len(),
+            self.rates.len()
         )
     }
 }

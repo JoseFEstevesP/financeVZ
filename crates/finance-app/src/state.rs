@@ -25,6 +25,7 @@ const RATE_SETTING: &str = "exchange_rate_cents";
 #[cfg(feature = "self-update")]
 const UPDATE_URL_SETTING: &str = "update_url";
 const PIN_HASH_SETTING: &str = "app_pin_hash";
+const WHATS_NEW_SEEN_SETTING: &str = "whats_new_seen_version";
 const TEXT_SCALE_SETTING: &str = "text_scale";
 const THEME_SETTING: &str = "theme";
 const BIOMETRIC_SETTING: &str = "biometric_enabled";
@@ -104,7 +105,36 @@ pub enum PaymentKind {
     OneTime,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingRestore {
+    pub json: String,
+    pub summary: String,
+    pub exported_at: String,
+    pub expenses: usize,
+    pub incomes: usize,
+    pub accounts: usize,
+    pub cards: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RestorePhase {
+    Confirm,
+    Running,
+    Done,
+    Error,
+}
+
+pub fn whats_new_items() -> &'static [&'static str] {
+    &[
+        "Cuentas bancarias con saldo real (y resumen por cuenta en Inicio).",
+        "Tarjetas con saldo y recarga desde una cuenta.",
+        "Transferencias entre cuentas y recargas cuenta→tarjeta (no cuentan como gasto).",
+        "Vinculá gastos/ingresos a una cuenta y el saldo se ajusta automáticamente.",
+        "Restaurar copia de seguridad: ahora muestra confirmación y progreso antes de reemplazar datos.",
+    ]
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PendingDelete {
     Expense(ExpenseId),
     Income(IncomeId),
@@ -241,6 +271,9 @@ pub struct AppState {
     pub search_from: String,
     pub search_to: String,
     pub import_input: String,
+    pub pending_restore: Option<PendingRestore>,
+    pub restore_phase: RestorePhase,
+    pub show_whats_new: bool,
     pub pin_hash: Option<String>,
     pub pin_input: String,
     pub setup_pin: String,
@@ -360,6 +393,9 @@ impl AppState {
             search_from: String::new(),
             search_to: String::new(),
             import_input: String::new(),
+            pending_restore: None,
+            restore_phase: RestorePhase::Confirm,
+            show_whats_new: false,
             pin_hash: None,
             pin_input: String::new(),
             setup_pin: String::new(),
@@ -381,6 +417,12 @@ impl AppState {
         };
         if let Ok(repo) = state.repo.lock() {
             state.pin_hash = repo.get_setting(PIN_HASH_SETTING).ok().flatten();
+            let seen_whats_new = repo
+                .get_setting(WHATS_NEW_SEEN_SETTING)
+                .ok()
+                .flatten()
+                .unwrap_or_default();
+            state.show_whats_new = seen_whats_new != crate::platform::local_version().1;
             state.text_scale = repo
                 .get_setting(TEXT_SCALE_SETTING)
                 .ok()
@@ -570,7 +612,7 @@ impl AppState {
 
     /// Texto del aviso de confirmación; `None` cuando no hay borrado pendiente.
     pub fn pending_delete_message(&self) -> Option<String> {
-        let target = self.pending_delete?;
+        let target = self.pending_delete.clone()?;
         let (label, detail) = match target {
             PendingDelete::Expense(id) => (
                 "el gasto",
@@ -604,6 +646,18 @@ impl AppState {
 
     pub fn clear_toast(&mut self) {
         self.toast = None;
+    }
+
+    pub fn dismiss_whats_new(&mut self) {
+        let version = crate::platform::local_version().1.to_owned();
+        if let Ok(repo) = self.repo.lock() {
+            let _ = repo.set_setting(WHATS_NEW_SEEN_SETTING, &version);
+        }
+        self.show_whats_new = false;
+    }
+
+    pub fn open_whats_new(&mut self) {
+        self.show_whats_new = true;
     }
 
     fn log_activity(
@@ -2212,10 +2266,9 @@ impl AppState {
     }
 
     pub fn confirm_remove(&mut self) {
-        let Some(target) = self.pending_delete else {
+        let Some(target) = self.pending_delete.take() else {
             return;
         };
-        self.pending_delete = None;
         let deleted = match target {
             PendingDelete::Expense(id) => self.remove_expense(id),
             PendingDelete::Income(id) => self.remove_income(id),
@@ -2524,7 +2577,80 @@ impl AppState {
         }
     }
 
+    pub fn preview_backup_import(&mut self, json: &str) {
+        let backup: Backup = match serde_json::from_str(json) {
+            Ok(backup) => backup,
+            Err(error) => {
+                self.feedback = Some(format!("Copia no válida: {error}"));
+                return;
+            }
+        };
+        if let Err(error) = backup.validate() {
+            self.feedback = Some(format!("Copia no válida: {error}"));
+            return;
+        }
+        self.pending_restore = Some(PendingRestore {
+            json: json.to_owned(),
+            summary: backup.summary(),
+            exported_at: backup.exported_at.clone(),
+            expenses: backup.expenses.len(),
+            incomes: backup.incomes.len(),
+            accounts: backup.accounts.len(),
+            cards: backup.cards.len(),
+        });
+        self.restore_phase = RestorePhase::Confirm;
+        self.feedback = None;
+    }
+
+    pub fn cancel_restore(&mut self) {
+        self.pending_restore = None;
+        self.restore_phase = RestorePhase::Confirm;
+    }
+
+    pub fn start_restore(&mut self) {
+        if self.pending_restore.is_some() {
+            self.restore_phase = RestorePhase::Running;
+        }
+    }
+
+    pub fn finish_restore(&mut self) {
+        let Some(pending) = self.pending_restore.clone() else {
+            self.restore_phase = RestorePhase::Confirm;
+            return;
+        };
+        let backup: Backup = match serde_json::from_str(&pending.json) {
+            Ok(backup) => backup,
+            Err(error) => {
+                self.restore_phase = RestorePhase::Error;
+                self.feedback = Some(format!("Copia no válida: {error}"));
+                return;
+            }
+        };
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo abrir la base de datos".to_owned())
+            .and_then(|repo| {
+                repo.import_backup(&backup)
+                    .map_err(|error| error.to_string())
+            });
+        match result {
+            Ok(()) => {
+                self.seed_categories();
+                self.refresh();
+                self.import_input.clear();
+                self.feedback = Some(format!("Copia restaurada: {}.", backup.summary()));
+                self.restore_phase = RestorePhase::Done;
+            }
+            Err(error) => {
+                self.restore_phase = RestorePhase::Error;
+                self.feedback = Some(format!("No se pudo restaurar: {error}"));
+            }
+        }
+    }
+
     pub fn import_backup_text(&mut self, json: &str) {
+        // Compat: importa directo (usado por código interno/antiguo). La UI usa preview.
         let backup: Backup = match serde_json::from_str(json) {
             Ok(backup) => backup,
             Err(error) => {

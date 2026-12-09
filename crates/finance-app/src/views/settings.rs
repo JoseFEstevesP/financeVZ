@@ -175,7 +175,7 @@ pub fn Settings(props: SettingsProps) -> Element {
                     span { class: "file-drop-icon", crate::components::icon::Icon { name: "note", class: "icon" } }
                     span { class: "file-drop-copy",
                         strong { "Elegir copia" }
-                        small { class: "muted", "Reemplaza TODOS los datos actuales" }
+                        small { class: "muted", "Te mostrará un resumen antes de reemplazar los datos" }
                     }
                     input {
                         id: "backup-file",
@@ -196,7 +196,7 @@ pub fn Settings(props: SettingsProps) -> Element {
                     class: "secondary spaced",
                     onclick: move |_| {
                         let json = app_state.read().import_input.clone();
-                        app_state.write().import_backup_text(&json);
+                        app_state.write().preview_backup_import(&json);
                     },
                     "Restaurar copia pegada"
                 }
@@ -325,6 +325,16 @@ pub fn Settings(props: SettingsProps) -> Element {
                             "{label}"
                         }
                     }
+                }
+            }
+
+            div { class: "card",
+                h3 { "Novedades" }
+                p { class: "muted", "Mira qué cambió en esta versión." }
+                button {
+                    class: "secondary",
+                    onclick: move |_| app_state.write().open_whats_new(),
+                    "Ver novedades de esta versión"
                 }
             }
 

@@ -1,0 +1,2 @@
+• Modal de “Novedades” que aparece una sola vez por actualización.
+• Restaurar copia ahora muestra resumen, confirmación y barra de progreso antes de reemplazar datos.

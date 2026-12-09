@@ -4,6 +4,18 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.81] - 2026-12-08
+
+### Añadido
+
+- Modal de “Novedades” al actualizar: se muestra una sola vez por versión y se puede volver a abrir desde Ajustes.
+- Restaurar copia: vista previa con resumen (fecha, cuentas, tarjetas, gastos, ingresos) y confirmación antes de reemplazar datos.
+- Barra de progreso/estado al restaurar para entender el proceso.
+
+### Corregido
+
+- Restauración de copia más clara y segura (ya no se aplica directo sin confirmar; el archivo seleccionado también pide confirmación).
+
 ## [0.1.80] - 2026-12-08
 
 ### Corregido

@@ -38,7 +38,9 @@ pub fn use_bridge(mut state: Signal<AppState>) {
             while let Ok(message) = channel.recv::<BridgeMessage>().await {
                 match message {
                     BridgeMessage::ToastClear => state.write().clear_toast(),
-                    BridgeMessage::BackupImport { data } => state.write().import_backup_text(&data),
+                    BridgeMessage::BackupImport { data } => {
+                        state.write().preview_backup_import(&data)
+                    }
                     BridgeMessage::BiometricResult {
                         action,
                         ok,

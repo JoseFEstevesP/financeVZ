@@ -87,6 +87,9 @@ fn App() -> Element {
     let abono_amount = snapshot.abono_amount.clone();
     let abono_currency = snapshot.abono_currency;
     let abono_feedback = snapshot.feedback.clone();
+    let pending_restore = snapshot.pending_restore.clone();
+    let restore_phase = snapshot.restore_phase;
+    let show_whats_new = snapshot.show_whats_new;
     #[cfg(feature = "self-update")]
     let update_available = snapshot.update_available.clone();
     let theme = snapshot.current_theme().clone();
@@ -108,6 +111,19 @@ fn App() -> Element {
     use_effect(move || {
         if app_state.read().toast.is_some() {
             bridge::request_toast_clear();
+        }
+    });
+
+    use_effect(move || {
+        if app_state.read().restore_phase == crate::state::RestorePhase::Running {
+            spawn(async move {
+                let mut eval =
+                    dioxus::document::eval("new Promise(r => setTimeout(r, 80)).then(() => true)");
+                let _ = eval.recv::<bool>().await;
+                if app_state.read().restore_phase == crate::state::RestorePhase::Running {
+                    app_state.write().finish_restore();
+                }
+            });
         }
     });
 
@@ -248,6 +264,83 @@ fn App() -> Element {
                             class: "secondary wide",
                             onclick: move |_| app_state.write().close_evidence(),
                             "Cerrar"
+                        }
+                    }
+                }
+            }
+            if show_whats_new && !locked {
+                div { class: "overlay", role: "dialog", aria_label: "Novedades de la versión",
+                    div { class: "modal",
+                        h3 { "Novedades en v{platform::local_version().1}" }
+                        p { class: "muted", "Esto es lo nuevo en esta actualización:" }
+                        ul { class: "whats-new-list",
+                            for item in crate::state::whats_new_items().iter() {
+                                li { "{item}" }
+                            }
+                        }
+                        button {
+                            class: "primary wide",
+                            onclick: move |_| app_state.write().dismiss_whats_new(),
+                            "Entendido"
+                        }
+                    }
+                }
+            }
+            if let Some(restore) = pending_restore.clone() {
+                div { class: "overlay", role: "dialog", aria_label: "Restaurar copia de seguridad",
+                    div { class: "modal",
+                        h3 { "Restaurar copia de seguridad" }
+                        if restore_phase == crate::state::RestorePhase::Confirm {
+                            p { class: "muted", "Se encontró una copia válida. Revisá el contenido antes de continuar." }
+                            div { class: "restore-summary",
+                                p { strong { "Fecha: " } "{restore.exported_at}" }
+                                p { strong { "Contenido: " } "{restore.summary}" }
+                                p { class: "muted", "Cuentas: {restore.accounts} · Tarjetas: {restore.cards} · Gastos: {restore.expenses} · Ingresos: {restore.incomes}" }
+                            }
+                            p { class: "feedback", "Esto reemplazará TODOS los datos actuales. Si querés, exportá una copia antes." }
+                            div { class: "row-buttons",
+                                button {
+                                    class: "chip grow",
+                                    onclick: move |_| app_state.write().cancel_restore(),
+                                    "Cancelar"
+                                }
+                                button {
+                                    class: "primary grow",
+                                    onclick: move |_| app_state.write().start_restore(),
+                                    "Restaurar ahora"
+                                }
+                            }
+                        } else if restore_phase == crate::state::RestorePhase::Running {
+                            p { class: "muted", "Restaurando datos. No cierres la app." }
+                            div { class: "progress",
+                                div { class: "progress-bar indeterminate" }
+                            }
+                            ul { class: "restore-steps",
+                                li { class: "done", "Copia validada" }
+                                li { class: "active", "Reemplazando datos..." }
+                                li { "Finalizando" }
+                            }
+                        } else if restore_phase == crate::state::RestorePhase::Done {
+                            p { "Copia restaurada correctamente." }
+                            button {
+                                class: "primary wide",
+                                onclick: move |_| app_state.write().cancel_restore(),
+                                "Cerrar"
+                            }
+                        } else {
+                            p { class: "feedback", "No se pudo restaurar la copia." }
+                            div { class: "row-buttons",
+                                button {
+                                    class: "chip grow",
+                                    onclick: move |_| app_state.write().cancel_restore(),
+                                    "Cerrar"
+                                }
+                                button {
+                                    class: "primary grow",
+                                    onclick: move |_| app_state.write().start_restore(),
+                                    "Reintentar"
+                                }
+                            }
                         }
                     }
                 }
@@ -579,4 +672,17 @@ a.secondary { text-decoration: none; display: inline-flex; align-items: center; 
 .pin-input { text-align: center; letter-spacing: .5rem; font-size: 1.375rem; }
 .evidence-modal .evidence-image { width: 100%; max-height: 65dvh; object-fit: contain;
   border-radius: .75rem; background: var(--evidence-bg); margin: .375rem 0 .25rem; }
+
+.whats-new-list { margin: .5rem 0 1rem; padding-left: 1.1rem; color: var(--text); }
+.whats-new-list li { margin: .45rem 0; line-height: 1.35; }
+.restore-summary { background: var(--bg); border: 1px solid var(--line); border-radius: .75rem; padding: .75rem .9rem; margin: .75rem 0; }
+.restore-summary p { margin: .25rem 0; }
+.progress { width: 100%; height: .7rem; background: var(--bar-bg); border-radius: 999px; overflow: hidden; margin: .9rem 0; border: 1px solid var(--line); }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--bar-start), var(--bar-end)); border-radius: 999px; }
+.progress-bar.indeterminate { width: 45%; animation: fvz-progress 1.1s ease-in-out infinite; }
+@keyframes fvz-progress { 0% { transform: translateX(-120%); } 100% { transform: translateX(260%); } }
+.restore-steps { margin: .5rem 0 0; padding-left: 1.1rem; color: var(--muted); }
+.restore-steps li { margin: .35rem 0; }
+.restore-steps li.done { color: #68d391; }
+.restore-steps li.active { color: var(--text); font-weight: 700; }
 "#;

@@ -1,0 +1,2 @@
+• “What’s new” modal shown once per update.
+• Restore backup now shows a summary, confirmation, and progress before replacing data.
