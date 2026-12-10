@@ -126,9 +126,9 @@ pub enum RestorePhase {
 
 pub fn whats_new_items() -> &'static [&'static str] {
     &[
+        "Pagos en bolívares: el monto ahora se muestra exacto (sin redondeo al cambiar de tasa).",
         "Ajustes: nueva opción para reportar errores o enviar sugerencias por correo.",
         "Formularios de gasto e ingreso más simples (opciones avanzadas ocultas).",
-        "Pagos: deudas sin fecha de vencimiento (ej. fiado) y formulario simplificado.",
         "Cuentas, tarjetas, transferencias y recargas con saldo real.",
     ]
 }
@@ -1797,6 +1797,12 @@ impl AppState {
         let Ok(amount) = Money::new(usd_cents, currency) else {
             return;
         };
+        let (original_amount_cents, original_currency) =
+            if self.entry_currency == EntryCurrency::Ves {
+                (Some(cents), Some("VES".to_owned()))
+            } else {
+                (None, None)
+            };
         let note = self.payment_note.trim();
         let note = (!note.is_empty()).then(|| note.to_owned());
         let summary = match &note {
@@ -1831,6 +1837,8 @@ impl AppState {
             due_day_last,
             first_active_period,
             no_due_date,
+            original_amount_cents,
+            original_currency,
         };
         let result = self
             .repo
@@ -1982,6 +1990,12 @@ impl AppState {
             } else {
                 format!("Cuota {index}/{count} · {detail} (tasa {rate_day})")
             };
+            let (original_amount_cents, original_currency) =
+                if self.entry_currency == EntryCurrency::Ves {
+                    (Some(installment), Some("VES".to_owned()))
+                } else {
+                    (None, None)
+                };
             let payment = NewRecurringPayment {
                 kind: RecurringKind::Payment,
                 name: format!("{name} · cuota {index}/{count}"),
@@ -1996,6 +2010,8 @@ impl AppState {
                 due_day_last: false,
                 first_active_period: None,
                 no_due_date: false,
+                original_amount_cents,
+                original_currency,
             };
             match self
                 .repo
@@ -2067,6 +2083,14 @@ impl AppState {
             self.feedback = Some("Ese pago ya no tiene saldo pendiente".into());
             return;
         }
+        let (original_amount_cents, original_currency) = if payment.paid_cents == 0 {
+            (
+                payment.original_amount_cents,
+                payment.original_currency.clone(),
+            )
+        } else {
+            (None, None)
+        };
         let new = NewExpense {
             amount: Money::from_cents(paid_amount, payment.amount.currency().clone()),
             category_id: payment.category_id,
@@ -2078,8 +2102,8 @@ impl AppState {
             rate_cents,
             rate_day: rate_day.map(|value| value.to_string()),
             method: MovementMethod::from_payment_method(payment.method),
-            original_amount_cents: None,
-            original_currency: None,
+            original_amount_cents,
+            original_currency,
             split_cash_cents: None,
             split_transfer_cents: None,
         };
@@ -3654,6 +3678,35 @@ mod tests {
     }
 
     #[test]
+    fn payment_in_bolivars_keeps_original_amount_for_display() {
+        let repo = finance_store::SqliteRepository::open_in_memory().expect("repo en memoria");
+        let today = Local::now().date_naive();
+        repo.set_rate_for_day(today, 93696, "test").unwrap();
+        let mut state = AppState::new(repo);
+        state.refresh();
+        state.payment_category_id = Some(state.categories[0].id);
+        state.entry_currency = EntryCurrency::Ves;
+        state.payment_name = "Servicio".into();
+        state.payment_amount = "260000".into(); // Bs 2.600,00
+        state.payment_day = "5".into();
+        state.add_payment();
+
+        assert_eq!(state.payments.len(), 1, "feedback: {:?}", state.feedback);
+        let payment = &state.payments[0];
+        assert_eq!(payment.original_amount_cents, Some(260000));
+        assert_eq!(payment.original_currency.as_deref(), Some("VES"));
+        assert_eq!(
+            display_ves(
+                payment.amount.cents(),
+                93696,
+                payment.original_amount_cents,
+                payment.original_currency.as_deref(),
+            ),
+            Some("Bs.S 2.600,00".into())
+        );
+    }
+
+    #[test]
     fn edit_prefills_raw_digits_for_amounts_and_rates() {
         let repo = finance_store::SqliteRepository::open_in_memory().expect("repo en memoria");
         let mut state = AppState::new(repo);
@@ -3727,6 +3780,8 @@ mod tests {
                 due_day_last: false,
                 first_active_period: None,
                 no_due_date: false,
+                original_amount_cents: None,
+                original_currency: None,
             })
             .unwrap();
 

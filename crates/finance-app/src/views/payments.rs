@@ -8,7 +8,7 @@ use finance_core::{
 use crate::{
     components::icon::{Icon, icon_for_category},
     state::{
-        AppState, EntryCurrency, PaymentKind, format_date, money_usd, money_ves,
+        AppState, EntryCurrency, PaymentKind, display_ves, format_date, money_usd, money_ves,
         payment_status_text,
     },
 };
@@ -176,11 +176,27 @@ pub fn Payments(props: PaymentsProps) -> Element {
             } else {
                 remaining
             };
+            let show_original = display_cents == payment.amount.cents();
+            let secondary = display_ves(
+                display_cents,
+                rate,
+                if show_original {
+                    payment.original_amount_cents
+                } else {
+                    None
+                },
+                if show_original {
+                    payment.original_currency.as_deref()
+                } else {
+                    None
+                },
+            )
+            .or_else(|| money_ves(display_cents, rate));
             PaymentRow {
                 id: payment.id,
                 name: payment.name.clone(),
                 amount: money_usd(display_cents),
-                secondary: money_ves(display_cents, rate),
+                secondary,
                 status: if paid_this_period {
                     format!("Pagado este mes · {}", payment_status_text(status))
                 } else {

@@ -167,7 +167,12 @@ pub fn Search(props: SearchProps) -> Element {
                 name: format!("{category} · {}", payment.name),
                 note: payment.note.clone(),
                 method: payment.method.label().to_owned(),
-                bs: display_ves(amount_cents, rate, None, None),
+                bs: display_ves(
+                    amount_cents,
+                    rate,
+                    payment.original_amount_cents,
+                    payment.original_currency.as_deref(),
+                ),
                 amount_cents,
                 status: Some(payment_status_text(payment.status(today))),
                 entity: DetailKind::Payment(payment.id),

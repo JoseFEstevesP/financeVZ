@@ -193,6 +193,10 @@ pub struct BackupPayment {
     pub first_active_period: Option<String>,
     #[serde(default)]
     pub no_due_date: bool,
+    #[serde(default)]
+    pub original_amount_cents: Option<i64>,
+    #[serde(default)]
+    pub original_currency: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -4,6 +4,13 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.85] - 2026-12-10
+
+### Corregido
+
+- Pagos en bolívares: se conserva el monto original en Bs al crear el pago y se muestra exacto en la lista y la búsqueda (sin redondeo por conversión USD↔Bs ni por cambio de tasa).
+- Al pagar o abonar un pago en bolívares, el gasto generado conserva el monto original en Bs cuando corresponde.
+
 ## [0.1.84] - 2026-12-08
 
 ### Añadido

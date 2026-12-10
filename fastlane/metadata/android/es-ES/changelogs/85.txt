@@ -1,0 +1,1 @@
+• Pagos en bolívares: el monto ahora se muestra exacto (sin redondeo por conversión o cambio de tasa).

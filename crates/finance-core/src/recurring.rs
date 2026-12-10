@@ -99,6 +99,10 @@ pub struct NewRecurringPayment {
     pub first_active_period: Option<(i32, u32)>,
     /// Deuda única sin fecha de vencimiento (ej. fiado).
     pub no_due_date: bool,
+    /// Importe original ingresado (centavos) cuando se capturó en otra moneda.
+    pub original_amount_cents: Option<i64>,
+    /// Moneda original ("VES", etc.) para mostrar el valor tal cual se ingresó.
+    pub original_currency: Option<String>,
 }
 
 impl NewRecurringPayment {
@@ -168,6 +172,10 @@ pub struct RecurringPayment {
     pub first_active_period: Option<(i32, u32)>,
     /// Deuda única sin fecha de vencimiento.
     pub no_due_date: bool,
+    /// Importe original ingresado (centavos) cuando se capturó en otra moneda.
+    pub original_amount_cents: Option<i64>,
+    /// Moneda original ("VES", etc.) para mostrar el valor tal cual se ingresó.
+    pub original_currency: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -305,6 +313,8 @@ mod tests {
             due_day_last: false,
             first_active_period: None,
             no_due_date: false,
+            original_amount_cents: None,
+            original_currency: None,
         }
     }
 
@@ -324,6 +334,8 @@ mod tests {
             due_day_last: false,
             first_active_period: None,
             no_due_date: false,
+            original_amount_cents: None,
+            original_currency: None,
         };
         assert_eq!(new.validate(), Ok(()));
         new.due_day = 32;
@@ -349,6 +361,8 @@ mod tests {
             due_day_last: false,
             first_active_period: None,
             no_due_date: false,
+            original_amount_cents: None,
+            original_currency: None,
         };
         assert_eq!(new.validate(), Ok(()));
         new.statement_closing_day = Some(0);

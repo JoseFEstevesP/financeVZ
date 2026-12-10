@@ -1,0 +1,1 @@
+• Payments in bolivars: the amount now displays exactly (no rounding from conversion or rate changes).

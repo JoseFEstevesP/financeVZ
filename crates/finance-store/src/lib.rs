@@ -128,6 +128,8 @@ mod tests {
             due_day_last: false,
             first_active_period: None,
             no_due_date: false,
+            original_amount_cents: None,
+            original_currency: None,
         };
         let id = repo.add_recurring_payment(&payment).unwrap();
         let payments = repo.recurring_payments().unwrap();
@@ -189,6 +191,8 @@ mod tests {
             due_day_last: false,
             first_active_period: None,
             no_due_date: false,
+            original_amount_cents: None,
+            original_currency: None,
         };
         let id = repo.add_recurring_payment(&payment).unwrap();
         let payments = repo.recurring_payments().unwrap();
@@ -219,6 +223,45 @@ mod tests {
                 .status(NaiveDate::from_ymd_opt(2026, 12, 20).unwrap()),
             PaymentStatus::Paid
         );
+    }
+
+    #[test]
+    fn persists_payment_original_amount_and_restores_backup() {
+        let repo = SqliteRepository::open_in_memory().unwrap();
+        let category_id = repo.add_category("Servicios", None, "#ffffff").unwrap();
+        let payment = NewRecurringPayment {
+            kind: finance_core::RecurringKind::Payment,
+            name: "Internet".into(),
+            amount: Money::new(277, Currency::new("USD").unwrap()).unwrap(),
+            category_id,
+            due_day: 10,
+            due_date: None,
+            method: PaymentMethod::Transfer,
+            note: None,
+            statement_closing_day: None,
+            payment_due_day: None,
+            due_day_last: false,
+            first_active_period: None,
+            no_due_date: false,
+            original_amount_cents: Some(260000),
+            original_currency: Some("VES".into()),
+        };
+        let id = repo.add_recurring_payment(&payment).unwrap();
+        let payments = repo.recurring_payments().unwrap();
+        assert_eq!(payments[0].id, id);
+        assert_eq!(payments[0].original_amount_cents, Some(260000));
+        assert_eq!(payments[0].original_currency.as_deref(), Some("VES"));
+
+        let backup = repo.export_backup().unwrap();
+        assert_eq!(backup.payments[0].original_amount_cents, Some(260000));
+        assert_eq!(backup.payments[0].original_currency.as_deref(), Some("VES"));
+
+        repo.import_backup(&Backup::new("2026-12-10T00:00:00Z".into()))
+            .unwrap();
+        repo.import_backup(&backup).unwrap();
+        let restored = repo.recurring_payments().unwrap();
+        assert_eq!(restored[0].original_amount_cents, Some(260000));
+        assert_eq!(restored[0].original_currency.as_deref(), Some("VES"));
     }
 
     #[test]
@@ -400,6 +443,8 @@ mod tests {
             due_day_last: false,
             first_active_period: None,
             no_due_date: false,
+            original_amount_cents: None,
+            original_currency: None,
         };
         let id = repo.add_recurring_payment(&payment).unwrap();
         let day = NaiveDate::from_ymd_opt(2026, 11, 20).unwrap();

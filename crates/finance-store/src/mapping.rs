@@ -119,6 +119,8 @@ pub fn recurring_from_row(row: &Row<'_>) -> Result<RecurringPayment, Error> {
         due_day_last: due_day_last != 0,
         first_active_period,
         no_due_date: no_due_date != 0,
+        original_amount_cents: row.get("original_amount_cents")?,
+        original_currency: row.get("original_currency")?,
     })
 }
 

@@ -43,6 +43,9 @@ const MIGRATIONS: &[M<'_>] = &[
     M::up(include_str!("../migrations/0018_card_topups.sql")),
     M::up(include_str!("../migrations/0019_movement_accounts.sql")),
     M::up(include_str!("../migrations/0020_payment_no_due.sql")),
+    M::up(include_str!(
+        "../migrations/0021_payment_original_amount.sql"
+    )),
 ];
 
 pub struct SqliteRepository {
@@ -635,7 +638,8 @@ impl SqliteRepository {
         let mut stmt = self.conn.prepare(
             "SELECT id, name, amount_cents, currency, category_id, due_day, due_date,
                     payment_method, kind, note, last_paid_period, paid_cents, is_active,
-                    statement_closing_day, payment_due_day, due_day_last, first_active_period, no_due_date
+                    statement_closing_day, payment_due_day, due_day_last, first_active_period, no_due_date,
+                    original_amount_cents, original_currency
              FROM recurring_payments ORDER BY id",
         )?;
         let rows = stmt.query_map([], |row| {
@@ -658,6 +662,8 @@ impl SqliteRepository {
                 due_day_last: row.get::<_, i64>(15).unwrap_or(0) != 0,
                 first_active_period: row.get(16)?,
                 no_due_date: row.get::<_, i64>(17).unwrap_or(0) != 0,
+                original_amount_cents: row.get(18)?,
+                original_currency: row.get(19)?,
             })
         })?;
         backup.payments = rows.collect::<Result<Vec<_>, _>>()?;
@@ -924,8 +930,9 @@ impl SqliteRepository {
             tx.execute(
                 "INSERT INTO recurring_payments (id, name, amount_cents, currency, category_id,
                         due_day, due_date, payment_method, kind, note, last_paid_period, paid_cents, is_active,
-                        statement_closing_day, payment_due_day, due_day_last, first_active_period, no_due_date, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
+                        statement_closing_day, payment_due_day, due_day_last, first_active_period, no_due_date,
+                        original_amount_cents, original_currency, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
                 params![
                     payment.id,
                     payment.name,
@@ -945,6 +952,8 @@ impl SqliteRepository {
                     i64::from(payment.due_day_last),
                     payment.first_active_period,
                     i64::from(payment.no_due_date),
+                    payment.original_amount_cents,
+                    payment.original_currency,
                     backup.exported_at,
                     backup.exported_at,
                 ],
@@ -1116,7 +1125,8 @@ impl SqliteRepository {
         let mut stmt = self.conn.prepare(
             "SELECT id, kind, name, amount_cents, currency, category_id, due_day,
                     due_date, payment_method, note, last_paid_period, paid_cents, is_active,
-                    statement_closing_day, payment_due_day, due_day_last, first_active_period, no_due_date
+                    statement_closing_day, payment_due_day, due_day_last, first_active_period, no_due_date,
+                    original_amount_cents, original_currency
              FROM recurring_payments WHERE is_active = 1 ORDER BY no_due_date, due_date, due_day, name",
         )?;
         let rows = stmt.query_map([], mapping::recurring_from_row)?;
@@ -1133,8 +1143,9 @@ impl SqliteRepository {
         self.conn.execute(
             "INSERT INTO recurring_payments
              (kind, name, amount_cents, currency, category_id, due_day, due_date,
-              payment_method, note, statement_closing_day, payment_due_day, due_day_last, first_active_period, no_due_date, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+              payment_method, note, statement_closing_day, payment_due_day, due_day_last, first_active_period, no_due_date,
+              original_amount_cents, original_currency, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
             params![
                 new.kind.as_str(),
                 new.name.trim(),
@@ -1151,6 +1162,8 @@ impl SqliteRepository {
                 new.first_active_period
                     .map(|(y, m)| format!("{y:04}-{m:02}")),
                 i64::from(new.no_due_date),
+                new.original_amount_cents,
+                new.original_currency,
                 now,
                 now,
             ],
