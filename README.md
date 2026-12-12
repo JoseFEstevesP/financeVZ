@@ -24,7 +24,7 @@ Manual de usuario: [HTML](manual/manual.html) · [PDF](manual/manual.pdf). Polí
 ## Descargar
 
 - Página web: https://josefestevesp.github.io/financeVZ/
-- APK firmado 0.1.87: https://github.com/JoseFEstevesP/financeVZ/releases/latest/download/financevz.apk
+- APK firmado 0.1.89: https://github.com/JoseFEstevesP/financeVZ/releases/latest/download/financevz.apk
 - Todas las versiones: https://github.com/JoseFEstevesP/financeVZ/releases
 
 Si vienes de un build debug, desinstálalo antes: la firma release es distinta y Android no permite actualizar entre firmas.
@@ -56,7 +56,7 @@ Pantallas reales de la app. Inicio y Reportes incluyen una vista desplazada porq
 | `crates/finance-core/` | Dominio: dinero, categorías, gastos, ingresos, pagos y reportes. |
 | `crates/finance-store/` | Repositorio SQLite y migraciones `0001` a `0007` en `crates/finance-store/migrations/`. |
 | `crates/finance-app/` | UI Dioxus, puente JNI/WebView, plataforma Android y actualizador. |
-| `brand/` | Kit de marca y símbolo usado en la cabecera y en el icono de launcher. |
+| `brand/android/res/` | Recursos del icono de launcher usados por `scripts/install-brand-icon.sh`. |
 | `scripts/` | Build Android, servidor de actualizaciones e instalación del icono de marca. |
 | `capturas/` | Capturas reales de la app usadas en este README y en el manual. |
 | `manual/` | Manual de usuario en HTML y PDF. Los scripts para generarlo se ignoran. |
