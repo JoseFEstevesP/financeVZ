@@ -126,9 +126,9 @@ pub enum RestorePhase {
 
 pub fn whats_new_items() -> &'static [&'static str] {
     &[
-        "Pagos en bolívares: el monto ahora se muestra exacto (sin redondeo al cambiar de tasa).",
-        "Ajustes: nueva opción para reportar errores o enviar sugerencias por correo.",
-        "Formularios de gasto e ingreso más simples (opciones avanzadas ocultas).",
+        "Inicio: ahora ves los pagos pendientes debajo del resumen (próximos por fecha y también los sin fecha).",
+        "Pagos en bolívares: el monto se muestra exacto (sin redondeo al cambiar de tasa).",
+        "Ajustes: opción para reportar errores o enviar sugerencias por correo.",
         "Cuentas, tarjetas, transferencias y recargas con saldo real.",
     ]
 }
@@ -3179,6 +3179,40 @@ impl AppState {
             .collect();
         items.sort_by_key(|(payment, _)| payment.due_date(today.year(), today.month()));
         items
+    }
+
+    /// Pagos pendientes para mostrar en Inicio: con fecha ordenados por la más próxima,
+    /// y los sin fecha al final.
+    pub fn home_pending_payments(&self) -> Vec<(RecurringPayment, PaymentStatus)> {
+        let today = Local::now().date_naive();
+        let mut dated: Vec<_> = self
+            .payments
+            .iter()
+            .filter_map(|payment| {
+                let status = payment.status(today);
+                matches!(
+                    status,
+                    PaymentStatus::Pending(_)
+                        | PaymentStatus::DueSoon(_)
+                        | PaymentStatus::Overdue(_)
+                )
+                .then(|| (payment.clone(), status))
+            })
+            .collect();
+        dated.sort_by_key(|(payment, _)| payment.due_date(today.year(), today.month()));
+
+        let mut no_due: Vec<_> = self
+            .payments
+            .iter()
+            .filter_map(|payment| {
+                let status = payment.status(today);
+                matches!(status, PaymentStatus::NoDue).then(|| (payment.clone(), status))
+            })
+            .collect();
+        no_due.sort_by_key(|(a, _)| a.name.to_lowercase());
+
+        dated.extend(no_due);
+        dated
     }
 }
 

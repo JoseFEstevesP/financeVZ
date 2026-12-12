@@ -1,3 +1,4 @@
+use chrono::Datelike;
 use dioxus::prelude::*;
 
 use crate::{
@@ -40,6 +41,7 @@ pub fn Home(props: HomeProps) -> Element {
     let rate = state.exchange_rate_cents;
     let accounts = state.accounts.clone();
     let due = state.due_payments();
+    let pending = state.home_pending_payments();
     let report = state.report();
     // Balance after each recent expense: total actual menos movimientos más nuevos.
     let recent_expenses = state.recent(6);
@@ -198,6 +200,45 @@ pub fn Home(props: HomeProps) -> Element {
                     class: "link",
                     onclick: move |_| app_state.write().set_view(View::Income),
                     "Ver ingresos →"
+                }
+            }
+
+            div { class: "card",
+                h3 { "Pagos pendientes" }
+                if pending.is_empty() {
+                    p { class: "muted", "No tienes pagos pendientes." }
+                } else {
+                    for (payment, status) in pending.iter() {
+                        {
+                            let detail = if payment.no_due_date {
+                                "Sin fecha de vencimiento".to_owned()
+                            } else {
+                                let today = chrono::Local::now().date_naive();
+                                let due = payment.due_date(today.year(), today.month());
+                                format!("{} · {}", format_date(due), payment_status_text(*status))
+                            };
+                            let amount = money_usd(payment.remaining_cents());
+                            rsx! {
+                                div { class: "expense-row",
+                                    div { class: "expense-icon",
+                                        Icon { name: "payments", class: "row-icon" }
+                                    }
+                                    div { class: "expense-info",
+                                        strong { "{payment.name}" }
+                                        small { class: "muted", "{detail}" }
+                                    }
+                                    div { class: "expense-amounts",
+                                        span { class: "expense-amount", "{amount}" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    button {
+                        class: "link",
+                        onclick: move |_| app_state.write().set_view(View::Payments),
+                        "Ver pagos →"
+                    }
                 }
             }
 

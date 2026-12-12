@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.86] - 2026-12-11
+
+### Añadido
+
+- Inicio: sección “Pagos pendientes” debajo del resumen, con los pagos por fecha más próxima y los que no tienen fecha.
+
 ## [0.1.85] - 2026-12-10
 
 ### Corregido

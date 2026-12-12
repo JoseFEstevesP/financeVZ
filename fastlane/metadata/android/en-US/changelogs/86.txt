@@ -1,0 +1,1 @@
+• Home: pending payments section below the summary (upcoming by date, including no-due payments).

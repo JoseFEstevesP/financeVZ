@@ -1,0 +1,1 @@
+• Inicio: sección de pagos pendientes debajo del resumen (próximos por fecha y también los sin fecha).
