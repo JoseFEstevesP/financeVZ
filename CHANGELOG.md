@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.92] - 2026-12-12
+
+### Cambiado
+
+- Icono de la app y lanzador: restaurado al diseño original anterior a los cambios recientes.
+
 ## [0.1.91] - 2026-12-12
 
 ### Cambiado
