@@ -217,7 +217,24 @@ pub fn Home(props: HomeProps) -> Element {
                                 let due = payment.due_date(today.year(), today.month());
                                 format!("{} · {}", format_date(due), payment_status_text(*status))
                             };
-                            let amount = money_usd(payment.remaining_cents());
+                            let amount_cents = payment.remaining_cents();
+                            let amount = money_usd(amount_cents);
+                            let show_original = amount_cents == payment.amount.cents();
+                            let secondary = display_ves(
+                                amount_cents,
+                                rate,
+                                if show_original {
+                                    payment.original_amount_cents
+                                } else {
+                                    None
+                                },
+                                if show_original {
+                                    payment.original_currency.as_deref()
+                                } else {
+                                    None
+                                },
+                            )
+                            .or_else(|| money_ves(amount_cents, rate));
                             rsx! {
                                 div { class: "expense-row",
                                     div { class: "expense-icon",
@@ -229,6 +246,9 @@ pub fn Home(props: HomeProps) -> Element {
                                     }
                                     div { class: "expense-amounts",
                                         span { class: "expense-amount", "{amount}" }
+                                        if let Some(secondary) = secondary {
+                                            small { class: "muted", "{secondary}" }
+                                        }
                                     }
                                 }
                             }

@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.87] - 2026-12-11
+
+### Corregido
+
+- Inicio: los pagos pendientes muestran también el monto en bolívares.
+
 ## [0.1.86] - 2026-12-11
 
 ### Añadido

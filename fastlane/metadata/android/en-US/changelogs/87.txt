@@ -1,0 +1,1 @@
+• Home: pending payments now also show the amount in bolivars.

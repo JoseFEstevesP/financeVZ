@@ -126,7 +126,7 @@ pub enum RestorePhase {
 
 pub fn whats_new_items() -> &'static [&'static str] {
     &[
-        "Inicio: ahora ves los pagos pendientes debajo del resumen (próximos por fecha y también los sin fecha).",
+        "Inicio: pagos pendientes debajo del resumen, con monto en USD y Bs (próximos por fecha y sin fecha).",
         "Pagos en bolívares: el monto se muestra exacto (sin redondeo al cambiar de tasa).",
         "Ajustes: opción para reportar errores o enviar sugerencias por correo.",
         "Cuentas, tarjetas, transferencias y recargas con saldo real.",
