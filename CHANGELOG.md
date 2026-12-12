@@ -4,11 +4,15 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
-## [0.1.89] - 2026-12-12
+## [0.1.90] - 2026-12-12
 
 ### Cambiado
 
 - Icono de la app: rediseño «El punto» — una V con un punto abajo («cada centavo cuenta»). Mantiene la paleta (menta #2DD4A7 sobre tinta #0F1420) y el kit de marca (símbolos, lockups, favicons, iconos web).
+- Lanzador: vector del icono re-escalado al viewport 108×108 para que no se recorte.
+- App: logo del header renderizado con el símbolo «El punto».
+
+## [0.1.89] - 2026-12-12
 
 ## [0.1.87] - 2026-12-11
 
