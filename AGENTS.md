@@ -10,7 +10,7 @@
 ## Comandos de verificación (host)
 
 - Siempre usa `--no-default-features`: `finance-app` define `default = ["desktop", "self-update"]`, que arrastra GTK/WebKit; CI no configura target Android.
-- CI (`.github/workflows/ci.yml`): `cargo fmt --all -- --check`, luego `cargo clippy --workspace --all-targets --no-default-features -- -D warnings`, luego `cargo test --workspace --no-default-features`. `cargo check` es un extra opcional.
+- CI (`.github/workflows/ci.yml`): jobs paralelos `fmt` (`cargo fmt --all -- --check`), `clippy` (`cargo check` + `cargo clippy --workspace --all-targets --no-default-features --locked -- -D warnings`), `test` (`cargo test --workspace --no-default-features --locked`) y `audit` (`rustsec/audit-check@v2`, RustSec).
 - Un crate/test: `cargo test -p finance-store --no-default-features <filtro>`. Los tests usan `open_in_memory()`, sin servicios externos. Suite actual: 43 pruebas.
 
 ## Build Android
