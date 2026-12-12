@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.91] - 2026-12-12
+
+### Cambiado
+
+- Icono de la app: «El punto» más pequeño y centrado en el lanzador (viewport 108×108) y en el logo del header.
+
 ## [0.1.90] - 2026-12-12
 
 ### Cambiado

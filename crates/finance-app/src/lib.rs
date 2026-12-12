@@ -414,7 +414,7 @@ fn App() -> Element {
     }
 }
 
-const BRAND_SYMBOL_PATH: &str = "M 60 40 L 128 220 L 196 40 Z M 128 232 A 8 8 0 1 1 136 232 A 8 8 0 1 1 128 232 Z";
+const BRAND_SYMBOL_PATH: &str = "M 90 90 L 128 160 L 166 90 Z M 128 196 A 12 12 0 1 1 140 196 A 12 12 0 1 1 128 196 Z";
 
 const STYLES: &str = r#"
 :root, .theme-dark {
