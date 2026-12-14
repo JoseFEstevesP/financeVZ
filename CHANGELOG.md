@@ -4,6 +4,13 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.94] - 2026-12-14
+
+### Añadido
+
+- Transferencias: editar origen, destino, importe, moneda y fecha.
+- Transferencias: eliminar una transferencia (revierte los saldos y lo registra en el historial).
+
 ## [0.1.93] - 2026-12-12
 
 ### Cambiado
