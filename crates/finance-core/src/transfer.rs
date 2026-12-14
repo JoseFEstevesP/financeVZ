@@ -42,6 +42,35 @@ impl NewTransfer {
     }
 }
 
+/// Datos para editar una transferencia existente. Incluye la fecha porque
+/// el usuario puede modificarla.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EditTransfer {
+    pub from_account_id: AccountId,
+    pub to_account_id: AccountId,
+    pub amount_cents: i64,
+    pub currency: Currency,
+    pub occurred_at: String,
+    pub note: Option<String>,
+}
+
+impl EditTransfer {
+    pub fn validate(&self) -> Result<(), DomainError> {
+        if self.from_account_id == self.to_account_id {
+            return Err(DomainError::SameAccount);
+        }
+        if self.amount_cents <= 0 {
+            return Err(DomainError::InvalidAmount);
+        }
+        if let Some(note) = &self.note
+            && note.chars().count() > 200
+        {
+            return Err(DomainError::NoteTooLong);
+        }
+        Ok(())
+    }
+}
+
 impl Transfer {
     pub fn from_new(id: TransferId, new: NewTransfer, occurred_at: String) -> Self {
         Self {

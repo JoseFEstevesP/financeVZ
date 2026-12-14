@@ -15,7 +15,7 @@ use rusqlite_migration::{M, Migrations};
 use crate::{error::StoreError, mapping};
 
 use finance_core::{
-    Account, AccountId, Card, CardId, CardTopUp, CardTopUpId, Transfer, TransferId,
+    Account, AccountId, Card, CardId, CardTopUp, CardTopUpId, EditTransfer, Transfer, TransferId,
 };
 
 const MIGRATIONS: &[M<'_>] = &[
@@ -353,6 +353,43 @@ impl SqliteRepository {
         )?;
         rows.collect::<Result<Vec<_>, _>>()
             .map_err(StoreError::from)
+    }
+
+    pub fn transfer_by_id(&self, id: TransferId) -> Result<Option<Transfer>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, from_account_id, to_account_id, amount_cents, currency, occurred_at, note
+             FROM transfers WHERE id = ?1",
+        )?;
+        let mut rows = stmt.query_map(params![id.get()], mapping::transfer_from_row)?;
+        let transfer = rows.next().transpose()?;
+        Ok(transfer)
+    }
+
+    pub fn update_transfer(&self, id: TransferId, edit: &EditTransfer) -> Result<bool, StoreError> {
+        edit.validate()?;
+        let updated = self.conn.execute(
+            "UPDATE transfers
+             SET from_account_id = ?2, to_account_id = ?3, amount_cents = ?4,
+                 currency = ?5, occurred_at = ?6, note = ?7
+             WHERE id = ?1",
+            params![
+                id.get(),
+                edit.from_account_id.get(),
+                edit.to_account_id.get(),
+                edit.amount_cents,
+                edit.currency.as_str(),
+                edit.occurred_at,
+                edit.note
+            ],
+        )?;
+        Ok(updated > 0)
+    }
+
+    pub fn delete_transfer(&self, id: TransferId) -> Result<bool, StoreError> {
+        let deleted = self
+            .conn
+            .execute("DELETE FROM transfers WHERE id = ?1", params![id.get()])?;
+        Ok(deleted > 0)
     }
 
     /* ── Recargas a tarjetas ── */

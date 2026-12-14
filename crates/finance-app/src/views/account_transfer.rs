@@ -13,6 +13,7 @@ pub fn Transfer(props: TransferProps) -> Element {
     let mut state = props.state;
     let snapshot = state.read();
     let feedback = snapshot.feedback.clone();
+    let editing = snapshot.editing_transfer.is_some();
     let accounts_list: Vec<(i64, String)> = snapshot
         .accounts
         .iter()
@@ -24,6 +25,8 @@ pub fn Transfer(props: TransferProps) -> Element {
     let to_selected = snapshot.transfer_to_account;
     let amount = snapshot.transfer_amount.clone();
     let currency = snapshot.transfer_currency;
+    let transfer_date = snapshot.transfer_date.clone();
+    let editing_id = snapshot.editing_transfer;
     drop(snapshot);
 
     let currency_label = if currency == EntryCurrency::Ves {
@@ -32,10 +35,21 @@ pub fn Transfer(props: TransferProps) -> Element {
         "USD"
     };
 
+    let title = if editing {
+        "Editar transferencia"
+    } else {
+        "Transferencia entre cuentas"
+    };
+    let action_label = if editing {
+        "Guardar cambios"
+    } else {
+        "Transferir"
+    };
+
     rsx! {
         div { class: "page",
             div { class: "card",
-                h3 { "Transferencia entre cuentas" }
+                h3 { "{title}" }
                 p { class: "muted",
                     "Mueve dinero de una cuenta propia a otra. No se registra como gasto."
                 }
@@ -89,6 +103,13 @@ pub fn Transfer(props: TransferProps) -> Element {
                         option { value: "USD", "USD" }
                         option { value: "VES", "Bs" }
                     }
+                    label { class: "field-label", "Fecha" }
+                    input {
+                        class: "text-input",
+                        value: "{transfer_date}",
+                        r#type: "date",
+                        oninput: move |event| { state.write().transfer_date = event.value(); },
+                    }
                     if let Some(message) = feedback.clone() {
                         p { class: "feedback", "{message}" }
                     }
@@ -96,11 +117,17 @@ pub fn Transfer(props: TransferProps) -> Element {
                         class: "primary wide",
                         disabled: from_selected.is_none() || to_selected.is_none(),
                         onclick: move |_| state.write().confirm_transfer(),
-                        "Transferir"
+                        "{action_label}"
                     }
                     button {
                         class: "secondary wide",
-                        onclick: move |_| state.write().cancel_transfer(),
+                        onclick: move |_| {
+                            state.write().cancel_transfer();
+                            if let Some(id) = editing_id {
+                                // Volver a la vista de actividad tras cancelar una edición.
+                                let _ = id;
+                            }
+                        },
                         "Cancelar"
                     }
                 }

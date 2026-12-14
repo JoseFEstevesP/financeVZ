@@ -1,10 +1,10 @@
 use chrono::Local;
 use dioxus::prelude::*;
-use finance_core::ActivityKind;
+use finance_core::{ActivityKind, TransferId};
 
 use crate::{
     components::icon::Icon,
-    state::{AppState, format_activity_moment, format_date, money_usd},
+    state::{AppState, View, format_activity_moment, format_date, money_usd},
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -35,7 +35,7 @@ fn icon_for_kind(kind: ActivityKind) -> &'static str {
 
 #[component]
 pub fn Activity(props: ActivityProps) -> Element {
-    let app_state = props.state;
+    let mut app_state = props.state;
     let mut filter = use_signal(|| ActivityFilter::All);
     let snapshot = app_state.read();
     let entries: Vec<_> = snapshot.activity.clone();
@@ -116,6 +116,27 @@ pub fn Activity(props: ActivityProps) -> Element {
                                         .split_once(' ')
                                         .map(|(_, time)| time.to_owned())
                                         .unwrap_or_default()}
+                                }
+                                if entry.kind == ActivityKind::Transfer {
+                                    div { class: "expense-actions",
+                                        button {
+                                            class: "icon-button",
+                                            aria_label: "Editar transferencia",
+                                            onclick: move |_| {
+                                                app_state.write().begin_edit_transfer(TransferId::new(entry.entity_id));
+                                                app_state.write().set_view(View::Transfer);
+                                            },
+                                            Icon { name: "edit", class: "icon" }
+                                        }
+                                        button {
+                                            class: "icon-button",
+                                            aria_label: "Eliminar transferencia",
+                                            onclick: move |_| {
+                                                app_state.write().remove_transfer(TransferId::new(entry.entity_id));
+                                            },
+                                            Icon { name: "close", class: "icon" }
+                                        }
+                                    }
                                 }
                             }
                         }

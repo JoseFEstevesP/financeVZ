@@ -15,6 +15,8 @@ pub enum ActivityKind {
     PaymentAbono,
     PaymentDeleted,
     Transfer,
+    TransferUpdated,
+    TransferDeleted,
     CardTopUp,
 }
 
@@ -33,6 +35,8 @@ impl ActivityKind {
             Self::PaymentAbono => "payment_abono",
             Self::PaymentDeleted => "payment_deleted",
             Self::Transfer => "transfer",
+            Self::TransferUpdated => "transfer_updated",
+            Self::TransferDeleted => "transfer_deleted",
             Self::CardTopUp => "card_top_up",
         }
     }
@@ -50,6 +54,8 @@ impl ActivityKind {
             "payment_abono" => Self::PaymentAbono,
             "payment_deleted" => Self::PaymentDeleted,
             "transfer" => Self::Transfer,
+            "transfer_updated" => Self::TransferUpdated,
+            "transfer_deleted" => Self::TransferDeleted,
             "card_top_up" => Self::CardTopUp,
             _ => Self::ExpenseCreated,
         }
@@ -69,6 +75,8 @@ impl ActivityKind {
             Self::PaymentAbono => "Abono a pago",
             Self::PaymentDeleted => "Pago eliminado",
             Self::Transfer => "Transferencia",
+            Self::TransferUpdated => "Transferencia editada",
+            Self::TransferDeleted => "Transferencia eliminada",
             Self::CardTopUp => "Recarga a tarjeta",
         }
     }

@@ -38,4 +38,4 @@ pub use recurring::{
     NewRecurringPayment, PaymentMethod, PaymentStatus, RecurringKind, RecurringPayment,
 };
 pub use report::{CategoryTotal, MonthlyTotal, Report, build_income_report, build_report};
-pub use transfer::{NewTransfer, Transfer};
+pub use transfer::{EditTransfer, NewTransfer, Transfer};

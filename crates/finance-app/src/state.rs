@@ -6,11 +6,11 @@ use std::{
 use chrono::{DateTime, Datelike, Duration, FixedOffset, Local, NaiveDate, Timelike, Utc};
 use finance_core::{
     Account, AccountId, ActivityEntry, ActivityKind, Backup, Card, CardId, Category, CategoryId,
-    Currency, Expense, ExpenseId, Income, IncomeId, Money, MovementMethod, NewAccount, NewCard,
-    NewCardTopUp, NewExpense, NewIncome, NewRecurringPayment, NewTransfer, PaymentMethod,
-    PaymentStatus, RecurringKind, RecurringPayment, RecurringPaymentId, Report,
-    build_income_report, build_report, format_cents_input, format_money, format_rate, usd_to_ves,
-    ves_to_usd,
+    Currency, EditTransfer, Expense, ExpenseId, Income, IncomeId, Money, MovementMethod,
+    NewAccount, NewCard, NewCardTopUp, NewExpense, NewIncome, NewRecurringPayment, NewTransfer,
+    PaymentMethod, PaymentStatus, RecurringKind, RecurringPayment, RecurringPaymentId, Report,
+    TransferId, build_income_report, build_report, format_cents_input, format_money, format_rate,
+    usd_to_ves, ves_to_usd,
 };
 use finance_store::SqliteRepository;
 use sha2::{Digest, Sha256};
@@ -138,6 +138,7 @@ pub enum PendingDelete {
     Expense(ExpenseId),
     Income(IncomeId),
     Payment(RecurringPaymentId),
+    Transfer(TransferId),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -210,6 +211,8 @@ pub struct AppState {
     pub transfer_to_account: Option<AccountId>,
     pub transfer_amount: String,
     pub transfer_currency: EntryCurrency,
+    pub transfer_date: String,
+    pub editing_transfer: Option<TransferId>,
     pub topup_from_account: Option<AccountId>,
     pub topup_to_card: Option<CardId>,
     pub topup_amount: String,
@@ -334,6 +337,8 @@ impl AppState {
             transfer_to_account: None,
             transfer_amount: String::new(),
             transfer_currency: EntryCurrency::Usd,
+            transfer_date: Local::now().date_naive().to_string(),
+            editing_transfer: None,
             topup_from_account: None,
             topup_to_card: None,
             topup_amount: String::new(),
@@ -594,6 +599,8 @@ impl AppState {
         self.transfer_from_account = None;
         self.transfer_to_account = None;
         self.transfer_amount.clear();
+        self.transfer_date = Local::now().date_naive().to_string();
+        self.editing_transfer = None;
         self.account_bank_custom.clear();
         self.show_bank_custom = false;
         self.topup_from_account = None;
@@ -641,6 +648,7 @@ impl AppState {
                     .map(|item| item.name.clone())
                     .unwrap_or_else(|| "seleccionado".into()),
             ),
+            PendingDelete::Transfer(_) => ("la transferencia", "seleccionada".into()),
         };
         Some(format!(
             "¿Eliminar {label} «{detail}»? Esta acción no se puede deshacer."
@@ -1540,6 +1548,33 @@ impl AppState {
         self.transfer_from_account = None;
         self.transfer_to_account = None;
         self.transfer_amount.clear();
+        self.transfer_date = Local::now().date_naive().to_string();
+        self.editing_transfer = None;
+        self.feedback = None;
+    }
+
+    pub fn begin_edit_transfer(&mut self, id: TransferId) {
+        let Some(repo) = self.repo.lock().ok() else {
+            return;
+        };
+        let Ok(Some(original)) = repo.transfer_by_id(id) else {
+            return;
+        };
+        self.editing_transfer = Some(id);
+        self.transfer_from_account = Some(original.from_account_id);
+        self.transfer_to_account = Some(original.to_account_id);
+        self.transfer_amount = original.amount_cents.to_string();
+        self.transfer_currency = match original.currency.as_str() {
+            "VES" => EntryCurrency::Ves,
+            _ => EntryCurrency::Usd,
+        };
+        // occurred_at guarda RFC3339; extraemos solo la fecha para el input.
+        self.transfer_date = original
+            .occurred_at
+            .split('T')
+            .next()
+            .unwrap_or(&Local::now().date_naive().to_string())
+            .to_owned();
         self.feedback = None;
     }
 
@@ -1568,7 +1603,10 @@ impl AppState {
             EntryCurrency::Usd => Currency::new("USD").unwrap(),
             EntryCurrency::Ves => Currency::new("VES").unwrap(),
         };
-        let day = Local::now().date_naive();
+        let day = self
+            .transfer_date
+            .parse::<chrono::NaiveDate>()
+            .unwrap_or_else(|_| Local::now().date_naive());
         let Some(usd_cents) = self.to_usd(amount, day) else {
             self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
             return;
@@ -1581,46 +1619,126 @@ impl AppState {
             self.feedback = Some("Saldo insuficiente en la cuenta de origen".into());
             return;
         }
-        let new = NewTransfer {
-            from_account_id: from,
-            to_account_id: to,
-            amount_cents: amount,
-            currency: currency.clone(),
-            note: None,
-        };
+        let editing = self.editing_transfer;
+        let occurred_at = day
+            .and_hms_opt(0, 0, 0)
+            .unwrap_or_else(|| Utc::now().naive_utc())
+            .and_utc()
+            .to_rfc3339();
+
         let result = self.repo.lock().map_err(|_| ()).and_then(|repo| {
             let tx = repo.conn().unchecked_transaction().map_err(|_| ())?;
-            let from_debited = from_acc.debited(amount).map_err(|_| ())?;
-            let _ = repo
-                .update_account_balance(from, from_debited)
-                .map_err(|_| ())?;
-            let to_acc = self
-                .accounts
-                .iter()
-                .find(|a| a.id == to)
-                .cloned()
-                .ok_or(())?;
-            let to_credited = to_acc.credited(amount);
-            let _ = repo
-                .update_account_balance(to, to_credited)
-                .map_err(|_| ())?;
-            let transfer_id = repo.insert_transfer(&new).map_err(|_| ())?;
-            let _ = repo.insert_activity(
-                ActivityKind::Transfer,
-                transfer_id.get(),
-                &format!("Transferencia de {}", format_money(amount, &currency)),
-                usd_cents,
-            );
+
+            let transfer_id = match editing {
+                Some(id) => {
+                    // Revertir la transferencia original: devolver dinero a las cuentas originales.
+                    let Some(original) = repo.transfer_by_id(id).map_err(|_| ())? else {
+                        return Err(());
+                    };
+                    let original_amount = original.amount_cents;
+
+                    let Some(orig_from) = self
+                        .accounts
+                        .iter()
+                        .find(|a| a.id == original.from_account_id)
+                        .cloned()
+                    else {
+                        return Err(());
+                    };
+                    let orig_from_credited = orig_from.credited(original_amount);
+                    let _ = repo
+                        .update_account_balance(original.from_account_id, orig_from_credited)
+                        .map_err(|_| ())?;
+                    let Some(orig_to) = self
+                        .accounts
+                        .iter()
+                        .find(|a| a.id == original.to_account_id)
+                        .cloned()
+                    else {
+                        return Err(());
+                    };
+                    let orig_to_debited = orig_to.debited(original_amount).map_err(|_| ())?;
+                    let _ = repo
+                        .update_account_balance(original.to_account_id, orig_to_debited)
+                        .map_err(|_| ())?;
+
+                    // Aplicar la nueva transferencia.
+                    let from_debited = from_acc.debited(amount).map_err(|_| ())?;
+                    let _ = repo
+                        .update_account_balance(from, from_debited)
+                        .map_err(|_| ())?;
+                    let Some(to_acc) = self.accounts.iter().find(|a| a.id == to).cloned() else {
+                        return Err(());
+                    };
+                    let to_credited = to_acc.credited(amount);
+                    let _ = repo
+                        .update_account_balance(to, to_credited)
+                        .map_err(|_| ())?;
+
+                    let edit = EditTransfer {
+                        from_account_id: from,
+                        to_account_id: to,
+                        amount_cents: amount,
+                        currency: currency.clone(),
+                        occurred_at: occurred_at.clone(),
+                        note: None,
+                    };
+                    repo.update_transfer(id, &edit).map_err(|_| ())?;
+                    let _ = repo.insert_activity(
+                        ActivityKind::TransferUpdated,
+                        id.get(),
+                        &format!("Transferencia de {}", format_money(amount, &currency)),
+                        usd_cents,
+                    );
+                    id
+                }
+                None => {
+                    let new = NewTransfer {
+                        from_account_id: from,
+                        to_account_id: to,
+                        amount_cents: amount,
+                        currency: currency.clone(),
+                        note: None,
+                    };
+                    let from_debited = from_acc.debited(amount).map_err(|_| ())?;
+                    let _ = repo
+                        .update_account_balance(from, from_debited)
+                        .map_err(|_| ())?;
+                    let Some(to_acc) = self.accounts.iter().find(|a| a.id == to).cloned() else {
+                        return Err(());
+                    };
+                    let to_credited = to_acc.credited(amount);
+                    let _ = repo
+                        .update_account_balance(to, to_credited)
+                        .map_err(|_| ())?;
+                    let new_id = repo.insert_transfer(&new).map_err(|_| ())?;
+                    let _ = repo.insert_activity(
+                        ActivityKind::Transfer,
+                        new_id.get(),
+                        &format!("Transferencia de {}", format_money(amount, &currency)),
+                        usd_cents,
+                    );
+                    new_id
+                }
+            };
+
             tx.commit().map_err(|_| ())?;
             Ok(transfer_id)
         });
+
         match result {
             Ok(_) => {
                 self.transfer_from_account = None;
                 self.transfer_to_account = None;
                 self.transfer_amount.clear();
+                self.transfer_date = Local::now().date_naive().to_string();
+                self.editing_transfer = None;
                 self.refresh();
-                self.feedback = Some("Transferencia realizada".into());
+                self.feedback = Some(if editing.is_some() {
+                    "Transferencia actualizada".into()
+                } else {
+                    "Transferencia realizada".into()
+                });
             }
             Err(()) => self.feedback = Some("No se pudo realizar la transferencia".into()),
         }
@@ -2300,6 +2418,76 @@ impl AppState {
         true
     }
 
+    pub fn request_remove_transfer(&mut self, id: TransferId) {
+        self.pending_delete = Some(PendingDelete::Transfer(id));
+    }
+
+    pub fn remove_transfer(&mut self, id: TransferId) -> bool {
+        let Ok(repo) = self.repo.lock() else {
+            return false;
+        };
+        let Ok(Some(original)) = repo.transfer_by_id(id) else {
+            return false;
+        };
+        // Revertir saldos: devolver dinero a las cuentas originales.
+        let original_amount = original.amount_cents;
+        let Some(orig_from) = self
+            .accounts
+            .iter()
+            .find(|a| a.id == original.from_account_id)
+            .cloned()
+        else {
+            return false;
+        };
+        let orig_from_credited = orig_from.credited(original_amount);
+        if repo
+            .update_account_balance(original.from_account_id, orig_from_credited)
+            .is_err()
+        {
+            return false;
+        }
+        let Some(orig_to) = self
+            .accounts
+            .iter()
+            .find(|a| a.id == original.to_account_id)
+            .cloned()
+        else {
+            return false;
+        };
+        let Ok(orig_to_debited) = orig_to.debited(original_amount) else {
+            return false;
+        };
+        if repo
+            .update_account_balance(original.to_account_id, orig_to_debited)
+            .is_err()
+        {
+            return false;
+        }
+        // Borrar la transferencia.
+        if repo.delete_transfer(id).is_err() {
+            return false;
+        }
+        // Registrar la eliminación en el historial de actividad.
+        let summary = format!(
+            "Transferencia de {}",
+            format_money(original_amount, &original.currency)
+        );
+        let original_day = original
+            .occurred_at
+            .split('T')
+            .next()
+            .unwrap_or(&Local::now().date_naive().to_string())
+            .parse::<chrono::NaiveDate>()
+            .unwrap_or(Local::now().date_naive());
+        let usd_cents = self
+            .to_usd(original_amount, original_day)
+            .unwrap_or(original_amount);
+        let _ = repo.insert_activity(ActivityKind::TransferDeleted, id.get(), &summary, usd_cents);
+        drop(repo);
+        self.refresh();
+        true
+    }
+
     pub fn confirm_remove(&mut self) {
         let Some(target) = self.pending_delete.take() else {
             return;
@@ -2308,6 +2496,7 @@ impl AppState {
             PendingDelete::Expense(id) => self.remove_expense(id),
             PendingDelete::Income(id) => self.remove_income(id),
             PendingDelete::Payment(id) => self.remove_payment(id),
+            PendingDelete::Transfer(id) => self.remove_transfer(id),
         };
         if deleted {
             self.toast = Some("Registro eliminado".into());
@@ -3124,6 +3313,8 @@ impl AppState {
                 | ActivityKind::PaymentCreated
                 | ActivityKind::PaymentDeleted
                 | ActivityKind::Transfer
+                | ActivityKind::TransferUpdated
+                | ActivityKind::TransferDeleted
                 | ActivityKind::CardTopUp => 0,
             }
         }
