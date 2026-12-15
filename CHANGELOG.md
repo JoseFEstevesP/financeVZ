@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.96] - 2026-12-15
+
+### Corregido
+
+- Gastos en efectivo: ahora se debe elegir una cuenta de origen y el saldo se reduce correctamente.
+
 ## [0.1.95] - 2026-12-14
 
 ### Corregido
