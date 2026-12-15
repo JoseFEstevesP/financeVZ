@@ -21,8 +21,14 @@
 
 ## Release y APK Android
 
-- El asset del release en GitHub debe llamarse **`financevz.apk`** (no `app-release.apk`), para coincidir con el `apk` de `updates/update.json`. Si se sube con otro nombre, eliminarlo y subirlo de nuevo con `--clobber`.
-- Flujo de release: `MODE=prod bash scripts/build.sh` (firma e incrementa `version-code.txt` y regenera `updates/update.json`) → sincronizar `VERSION` y `CHANGELOG.md` a mano (los scripts no los tocan) → `git commit` → `git tag -a vX.Y.Z` → `git push --follow-tags` → crear release en GitHub con el asset `financevz.apk` publicado (no borrador).
+- El asset del release en GitHub debe llamarse **`financevz.apk`** (no `app-release.apk`), para coincidir con el `apk` de `updates/update.json`.
+- El script `scripts/build-release.sh` ya genera `updates/financevz.apk` con el nombre correcto. Al subirlo a GitHub release, usar ese archivo (no el `app-release.apk` de `target/dx/...`):
+    `gh release upload vX.Y.Z updates/financevz.apk --clobber`
+  Nunca subir `target/dx/.../app-release.apk` directamente, porque conserva el nombre fuente.
+- Si ya se subió con nombre equivocado, eliminarlo y volver a subir:
+    `gh release delete-asset vX.Y.Z app-release.apk --yes`
+    `gh release upload vX.Y.Z updates/financevz.apk --clobber`
+- Flujo de release: `MODE=prod bash scripts/build.sh` (firma e incrementa `version-code.txt` y regenera `updates/update.json`) → sincronizar `VERSION` y `CHANGELOG.md` a mano (los scripts no los tocan) → `git commit` → `git tag -a vX.Y.Z` → `git push --follow-tags` → crear release en GitHub publicado (no borrador) con el asset `financevz.apk`.
 - `updates/` está en `.gitignore`: no edites `update.json` a mano ni lo commitees.
 
 ## Migraciones
