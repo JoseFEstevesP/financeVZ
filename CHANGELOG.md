@@ -4,6 +4,12 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.97] - 2026-12-15
+
+### Corregido
+
+- Historial: muestra el monto en Bs cuando el gasto/ingreso se registró originalmente en bolívares.
+
 ## [0.1.96] - 2026-12-15
 
 ### Corregido
