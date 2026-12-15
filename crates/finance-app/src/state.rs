@@ -596,11 +596,16 @@ impl AppState {
         self.evidence_viewer = None;
         self.pending_delete = None;
         self.pending_abono = None;
-        self.transfer_from_account = None;
-        self.transfer_to_account = None;
-        self.transfer_amount.clear();
-        self.transfer_date = Local::now().date_naive().to_string();
-        self.editing_transfer = None;
+        // Al entrar a la vista de Transfer se preserva editing_transfer (si se
+        // precargó con begin_edit_transfer). Al salir de Transfer a otra vista
+        // se limpian los campos y la edición.
+        if view != View::Transfer {
+            self.transfer_from_account = None;
+            self.transfer_to_account = None;
+            self.transfer_amount.clear();
+            self.transfer_date = Local::now().date_naive().to_string();
+            self.editing_transfer = None;
+        }
         self.account_bank_custom.clear();
         self.show_bank_custom = false;
         self.topup_from_account = None;

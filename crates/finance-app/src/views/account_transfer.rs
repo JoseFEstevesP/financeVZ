@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use finance_core::{AccountId, format_cents_input};
 
-use crate::state::{AppState, EntryCurrency, raw_digits_from_input};
+use crate::state::{AppState, EntryCurrency, View, raw_digits_from_input};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct TransferProps {
@@ -123,9 +123,8 @@ pub fn Transfer(props: TransferProps) -> Element {
                         class: "secondary wide",
                         onclick: move |_| {
                             state.write().cancel_transfer();
-                            if let Some(id) = editing_id {
-                                // Volver a la vista de actividad tras cancelar una edición.
-                                let _ = id;
+                            if editing_id.is_some() {
+                                state.write().set_view(View::Activity);
                             }
                         },
                         "Cancelar"

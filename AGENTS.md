@@ -19,6 +19,12 @@
 - Los scripts incrementan `crates/finance-app/android/version-code.txt`, derivan `versionName = 0.1.<code>` y regeneran `updates/update.json` con `sha256`. `updates/` está en `.gitignore`: no edites `update.json` a mano. Los scripts **no** tocan `VERSION`, `CHANGELOG.md` ni `README.md`: sincronízalos a mano en cada release.
 - Servir actualizaciones localmente: `python3 scripts/serve-update.sh [puerto]`; en la app se escribe solo la raíz `http://IP:PUERTO` (sin `/update.json`).
 
+## Release y APK Android
+
+- El asset del release en GitHub debe llamarse **`financevz.apk`** (no `app-release.apk`), para coincidir con el `apk` de `updates/update.json`. Si se sube con otro nombre, eliminarlo y subirlo de nuevo con `--clobber`.
+- Flujo de release: `MODE=prod bash scripts/build.sh` (firma e incrementa `version-code.txt` y regenera `updates/update.json`) → sincronizar `VERSION` y `CHANGELOG.md` a mano (los scripts no los tocan) → `git commit` → `git tag -a vX.Y.Z` → `git push --follow-tags` → crear release en GitHub con el asset `financevz.apk` publicado (no borrador).
+- `updates/` está en `.gitignore`: no edites `update.json` a mano ni lo commitees.
+
 ## Migraciones
 
 - `finance-store/src/sqlite.rs` incluye las migraciones con `include_str!` y las registra en `MIGRATIONS`. Una nueva requiere **ambos**: crear `migrations/00NN_*.sql` y registrar `M::up(...)` en el array (actualmente 0001 a 0018).
