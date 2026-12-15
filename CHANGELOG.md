@@ -4,6 +4,13 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.95] - 2026-12-14
+
+### Corregido
+
+- Transferencias: al editar desde el historial, el formulario ahora muestra los datos precargados (antes aparecía vacío).
+- Transferencias: cancelar una edición vuelve al Historial de actividad.
+
 ## [0.1.94] - 2026-12-14
 
 ### Añadido
