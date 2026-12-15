@@ -121,6 +121,7 @@ pub struct ActivityEntry {
     pub entity_id: i64,
     pub summary: String,
     pub amount_cents: i64,
+    pub currency: Option<String>,
     pub occurred_at: DateTime<Utc>,
 }
 

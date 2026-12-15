@@ -399,9 +399,9 @@ mod tests {
     #[test]
     fn persists_and_restores_activity_log() {
         let repo = SqliteRepository::open_in_memory().unwrap();
-        repo.insert_activity(ActivityKind::ExpenseCreated, 7, "almuerzo", 1250)
+        repo.insert_activity(ActivityKind::ExpenseCreated, 7, "almuerzo", 1250, None)
             .unwrap();
-        repo.insert_activity(ActivityKind::PaymentPaid, 3, "Luz", 1500)
+        repo.insert_activity(ActivityKind::PaymentPaid, 3, "Luz", 1500, None)
             .unwrap();
 
         let entries = repo.activities(10).unwrap();

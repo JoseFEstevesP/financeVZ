@@ -4,7 +4,7 @@ use finance_core::{ActivityKind, TransferId};
 
 use crate::{
     components::icon::Icon,
-    state::{AppState, View, format_activity_moment, format_date, money_usd},
+    state::{AppState, View, format_activity_moment, format_date, money_usd, money_ves},
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -33,6 +33,7 @@ fn icon_for_kind(kind: ActivityKind) -> &'static str {
     }
 }
 
+#[allow(clippy::type_complexity)]
 #[component]
 pub fn Activity(props: ActivityProps) -> Element {
     let mut app_state = props.state;
@@ -54,9 +55,20 @@ pub fn Activity(props: ActivityProps) -> Element {
         })
         .collect();
 
-    let mut grouped: Vec<(String, Vec<_>)> = Vec::new();
+    let mut grouped: Vec<(
+        String,
+        Vec<(finance_core::ActivityEntry, i64, Option<String>)>,
+    )> = Vec::new();
+    let state_read = app_state.read();
     for (entry, bal) in entries_with_bal {
         let day = format_date(entry.occurred_at.with_timezone(&Local).date_naive());
+        let ves = if entry.currency.as_deref() == Some("VES") {
+            state_read
+                .rate_for(entry.occurred_at.with_timezone(&Local).date_naive())
+                .and_then(|(_, rate)| money_ves(entry.amount_cents, rate))
+        } else {
+            None
+        };
         if grouped.last().is_none_or(|(last_day, _)| last_day != &day) {
             grouped.push((day, Vec::new()));
         }
@@ -64,8 +76,9 @@ pub fn Activity(props: ActivityProps) -> Element {
             .last_mut()
             .expect("grupo activo")
             .1
-            .push((entry, bal));
+            .push((entry, bal, ves));
     }
+    drop(state_read);
 
     rsx! {
         div { class: "page",
@@ -98,7 +111,7 @@ pub fn Activity(props: ActivityProps) -> Element {
                 for (day, items) in grouped {
                     div { class: "card",
                         h3 { "{day}" }
-                        for (entry, bal_after) in items {
+                        for (entry, bal_after, ves_amount) in items {
                             div { class: "expense-row activity-row",
                                 div { class: "expense-icon",
                                     Icon { name: icon_for_kind(entry.kind), class: "row-icon" }
@@ -109,6 +122,9 @@ pub fn Activity(props: ActivityProps) -> Element {
                                 }
                                 div { class: "expense-amounts",
                                     span { class: "expense-amount", "{money_usd(entry.amount_cents)}" }
+                                    if let Some(ves) = &ves_amount {
+                                        small { class: "muted", "({ves})" }
+                                    }
                                     small { class: "muted balance-after", "Total: {money_usd(bal_after)}" }
                                 }
                                 small { class: "muted",

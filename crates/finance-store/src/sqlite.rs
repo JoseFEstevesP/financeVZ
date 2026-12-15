@@ -46,6 +46,7 @@ const MIGRATIONS: &[M<'_>] = &[
     M::up(include_str!(
         "../migrations/0021_payment_original_amount.sql"
     )),
+    M::up(include_str!("../migrations/0022_activity_log_currency.sql")),
 ];
 
 pub struct SqliteRepository {
@@ -542,15 +543,17 @@ impl SqliteRepository {
         entity_id: i64,
         summary: &str,
         amount_cents: i64,
+        currency: Option<&str>,
     ) -> Result<(), StoreError> {
         self.conn.execute(
-            "INSERT INTO activity_log (kind, entity_id, summary, amount_cents, occurred_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT INTO activity_log (kind, entity_id, summary, amount_cents, currency, occurred_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             params![
                 kind.as_str(),
                 entity_id,
                 summary,
                 amount_cents,
+                currency,
                 Utc::now().to_rfc3339()
             ],
         )?;
@@ -559,17 +562,17 @@ impl SqliteRepository {
 
     pub fn activities(&self, limit: i64) -> Result<Vec<ActivityEntry>, StoreError> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, kind, entity_id, summary, amount_cents, occurred_at
+            "SELECT id, kind, entity_id, summary, amount_cents, currency, occurred_at
              FROM activity_log ORDER BY occurred_at DESC, id DESC LIMIT ?1",
         )?;
         let rows = stmt.query_map(params![limit], |row| {
             let kind: String = row.get(1)?;
-            let occurred_at: String = row.get(5)?;
+            let occurred_at: String = row.get(6)?;
             let occurred_at = DateTime::parse_from_rfc3339(&occurred_at)
                 .map(|moment| moment.with_timezone(&Utc))
                 .map_err(|error| {
                     rusqlite::Error::FromSqlConversionFailure(
-                        5,
+                        6,
                         rusqlite::types::Type::Text,
                         Box::new(error),
                     )
@@ -580,6 +583,7 @@ impl SqliteRepository {
                 entity_id: row.get(2)?,
                 summary: row.get(3)?,
                 amount_cents: row.get(4)?,
+                currency: row.get(5)?,
                 occurred_at,
             })
         })?;

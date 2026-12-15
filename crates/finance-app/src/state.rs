@@ -682,9 +682,10 @@ impl AppState {
         entity_id: i64,
         summary: impl Into<String>,
         amount_cents: i64,
+        currency: Option<&str>,
     ) {
         if let Ok(repo) = self.repo.lock() {
-            let _ = repo.insert_activity(kind, entity_id, &summary.into(), amount_cents);
+            let _ = repo.insert_activity(kind, entity_id, &summary.into(), amount_cents, currency);
         }
     }
 
@@ -1018,6 +1019,7 @@ impl AppState {
                     id.get(),
                     new.note.clone().unwrap_or_else(|| "Gasto".into()),
                     usd_cents,
+                    Some("USD"),
                 );
                 if let Some(rate) = manual_rate
                     && let Ok(repo) = self.repo.lock()
@@ -1089,11 +1091,18 @@ impl AppState {
             if let Some(path) = expense.evidence_path {
                 platform::delete_evidence(&path);
             }
+            let usd_cents = if expense.original_currency.as_deref() == Some("VES") {
+                self.to_usd(expense.amount.cents(), expense.local_date)
+                    .unwrap_or(expense.amount.cents())
+            } else {
+                expense.amount.cents()
+            };
             self.log_activity(
                 ActivityKind::ExpenseDeleted,
                 id.get(),
                 expense.note.unwrap_or_else(|| "Gasto".into()),
-                expense.amount.cents(),
+                usd_cents,
+                expense.original_currency.as_deref(),
             );
         }
         self.refresh();
@@ -1155,6 +1164,7 @@ impl AppState {
                     expense.id.get(),
                     format!("Devolución de {detail}"),
                     refund_amount,
+                    Some("USD"),
                 );
                 self.refresh();
                 self.toast = Some("Devolución registrada como ingreso".into());
@@ -1296,6 +1306,7 @@ impl AppState {
                     id.get(),
                     new.note.clone().unwrap_or_else(|| "Ingreso".into()),
                     usd_cents,
+                    Some("USD"),
                 );
                 if let Some(rate) = manual_rate
                     && let Ok(repo) = self.repo.lock()
@@ -1349,11 +1360,18 @@ impl AppState {
             return false;
         }
         if let Some(income) = income {
+            let usd_cents = if income.original_currency.as_deref() == Some("VES") {
+                self.to_usd(income.amount.cents(), income.local_date)
+                    .unwrap_or(income.amount.cents())
+            } else {
+                income.amount.cents()
+            };
             self.log_activity(
                 ActivityKind::IncomeDeleted,
                 id.get(),
                 income.note.unwrap_or_else(|| "Ingreso".into()),
-                income.amount.cents(),
+                usd_cents,
+                income.original_currency.as_deref(),
             );
         }
         self.refresh();
@@ -1694,6 +1712,7 @@ impl AppState {
                         id.get(),
                         &format!("Transferencia de {}", format_money(amount, &currency)),
                         usd_cents,
+                        Some("USD"),
                     );
                     id
                 }
@@ -1722,6 +1741,7 @@ impl AppState {
                         new_id.get(),
                         &format!("Transferencia de {}", format_money(amount, &currency)),
                         usd_cents,
+                        Some("USD"),
                     );
                     new_id
                 }
@@ -1825,6 +1845,7 @@ impl AppState {
                     new.note.clone().unwrap_or_else(|| "tarjeta".into())
                 ),
                 usd_cents,
+                Some("USD"),
             );
             tx.commit().map_err(|_| ())?;
             Ok(topup_id)
@@ -1973,7 +1994,13 @@ impl AppState {
             });
         match result {
             Ok(id) => {
-                self.log_activity(ActivityKind::PaymentCreated, id.get(), summary, usd_cents);
+                self.log_activity(
+                    ActivityKind::PaymentCreated,
+                    id.get(),
+                    summary,
+                    usd_cents,
+                    Some("USD"),
+                );
                 self.payment_name.clear();
                 self.payment_amount.clear();
                 self.payment_day.clear();
@@ -2084,6 +2111,7 @@ impl AppState {
                         id.get(),
                         initial_summary,
                         initial_amount,
+                        Some("USD"),
                     );
                 }
                 Err(()) => initial_ok = false,
@@ -2148,6 +2176,7 @@ impl AppState {
                         id.get(),
                         payment.name.clone(),
                         payment.amount.cents(),
+                        Some("USD"),
                     );
                     created += 1;
                 }
@@ -2242,6 +2271,7 @@ impl AppState {
                     id.get(),
                     payment.name.clone(),
                     paid_amount,
+                    Some("USD"),
                 );
                 self.feedback = Some(format!("{} pagado y registrado", payment.name));
                 self.refresh();
@@ -2380,6 +2410,7 @@ impl AppState {
                     id.get(),
                     payment.name.clone(),
                     abono_usd,
+                    Some("USD"),
                 );
                 self.pending_abono = None;
                 self.abono_amount.clear();
@@ -2417,6 +2448,7 @@ impl AppState {
                 id.get(),
                 payment.name,
                 payment.amount.cents(),
+                Some("USD"),
             );
         }
         self.refresh();
@@ -2487,7 +2519,13 @@ impl AppState {
         let usd_cents = self
             .to_usd(original_amount, original_day)
             .unwrap_or(original_amount);
-        let _ = repo.insert_activity(ActivityKind::TransferDeleted, id.get(), &summary, usd_cents);
+        let _ = repo.insert_activity(
+            ActivityKind::TransferDeleted,
+            id.get(),
+            &summary,
+            usd_cents,
+            Some("USD"),
+        );
         drop(repo);
         self.refresh();
         true
