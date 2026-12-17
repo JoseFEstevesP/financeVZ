@@ -48,6 +48,56 @@ pub fn whats_new_items() -> Vec<String> {
 
 La función devuelve `Vec<String>` (cambiada de slice estático en v0.1.101) para que sea fácil editar el texto en cada release. Después de editar, hacer commit y tag normalmente; el modal se mostrará automáticamente al instalar la nueva versión porque `seen_whats_new` será distinto de la versión actual.
 
+## Capa tipo API para control de la app (IA y automatización)
+
+`crates/finance-app/src/state.rs` incluye una capa tipo API que permite operar la app sin manipular campos del estado directamente. Úsala para integrar con IA, scripts o automatización.
+
+### Punto único de entrada: `execute_command`
+
+```rust
+pub fn execute_command(&mut self, command: AppCommand) -> Result<String, String>
+```
+
+`AppCommand` es un enum con estas variantes:
+
+| Comando | Parámetros | Descripción |
+|---------|-----------|-------------|
+| `CreateAccount` | `name`, `bank`, `balance_cents`, `currency_code` | Crear cuenta bancaria |
+| `CreateExpense` | `name`, `amount_cents`, `category_id`, `note`, `date` (YYYY-MM-DD), `method`, `account_id` | Registrar gasto |
+| `CreateIncome` | `name`, `amount_cents`, `category_id`, `note`, `date` (YYYY-MM-DD), `method`, `account_id` | Registrar ingreso |
+| `CreatePayment` | `name`, `amount_cents`, `due_day`, `method`, `category_id`, `note` | Crear pago recurrente/deuda |
+| `TransferBetweenAccounts` | `from`, `to`, `amount_cents`, `note` | Transferir entre cuentas propias |
+| `TopUpCard` | `from_account`, `to_card`, `amount_cents`, `note` | Recargar tarjeta desde cuenta |
+| `SetAccountBalance` | `id`, `balance_cents` | Ajustar saldo de cuenta |
+| `DeleteAccount` / `DeleteCard` / `DeleteExpense` / `DeleteIncome` / `DeletePayment` | `id` | Eliminar registro |
+
+Ejemplo de uso:
+```rust
+state.execute_command(AppCommand::CreateExpense {
+    name: "Almuerzo".to_owned(),
+    amount_cents: 1250,
+    category_id: CategoryId::new(1),
+    note: Some("trabajo".to_owned()),
+    date: "2026-12-17".to_owned(),
+    method: MovementMethod::Cash,
+    account_id: None,
+})?;
+```
+
+### Consultas read-only
+
+| Función | Retorna | Descripción |
+|---------|---------|-------------|
+| `account_count()` | `usize` | Cantidad de cuentas |
+| `card_count()` | `usize` | Cantidad de tarjetas |
+| `category_count()` | `usize` | Cantidad de categorías |
+| `expense_count()` | `usize` | Cantidad de gastos |
+| `income_count()` | `usize` | Cantidad de ingresos |
+| `payment_count()` | `usize` | Cantidad de pagos recurrentes |
+| `account_balance(id)` | `Option<i64>` | Saldo de una cuenta en centavos |
+| `list_categories()` | `Vec<(CategoryId, String)>` | Categorías con id y nombre |
+| `list_accounts()` | `Vec<(AccountId, String, i64, String)>` | Cuentas con id, nombre, saldo, moneda |
+
 ## Migraciones
 
 - `finance-store/src/sqlite.rs` incluye las migraciones con `include_str!` y las registra en `MIGRATIONS`. Una nueva requiere **ambos**: crear `migrations/00NN_*.sql` y registrar `M::up(...)` en el array (actualmente 0001 a 0018).
