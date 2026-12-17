@@ -2691,10 +2691,8 @@ impl AppState {
                 rate_cents,
                 rate_day: rate_day.map(|value| value.to_string()),
                 method: MovementMethod::Cash,
-                original_amount_cents: (item.currency == EntryCurrency::Ves)
-                    .then_some(total_cents),
-                original_currency: (item.currency == EntryCurrency::Ves)
-                    .then(|| "VES".to_owned()),
+                original_amount_cents: (item.currency == EntryCurrency::Ves).then_some(total_cents),
+                original_currency: (item.currency == EntryCurrency::Ves).then(|| "VES".to_owned()),
                 split_cash_cents: None,
                 split_transfer_cents: None,
             };
@@ -2714,7 +2712,8 @@ impl AppState {
                 created += 1;
             }
         }
-        self.shopping_items.retain(|item| !(item.bought && item.price_cents.is_some()));
+        self.shopping_items
+            .retain(|item| !(item.bought && item.price_cents.is_some()));
         self.feedback = Some(if created == items_with_price.len() {
             format!("{} compra(s) registrada(s) en gastos", created)
         } else if created > 0 {

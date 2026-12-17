@@ -32,7 +32,7 @@ mod tests {
 
     fn item() -> ShoppingItem {
         ShoppingItem {
-            id: ShoppingItemId::new(1),
+            id: 1,
             name: "Leche".into(),
             quantity: "2".into(),
             price_cents: Some(1000),
