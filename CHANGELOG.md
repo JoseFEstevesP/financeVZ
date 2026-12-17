@@ -2,6 +2,12 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.102] - 2026-12-16
+
+### Corregido
+
+- Historial: muestra el monto original del movimiento (no el convertido) para evitar desvíos de moneda.
+
 ## [0.1.101] - 2026-12-16
 
 ### Corregido
