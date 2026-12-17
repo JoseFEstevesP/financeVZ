@@ -2,6 +2,15 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.109] - 2026-12-17
+
+### Añadido
+
+- Página de Pagos rediseñada con dos botones principales: "Registra nuevo pago" y "Registrar por recibir", ambos con formularios inline en la misma página (no modales).
+- Formulario de nuevo pago: moneda, importe, tipo de movimiento, categoría, fecha, tasa del dólar, nota y evidencia.
+- Formulario de cobro pendiente: nombre, monto, moneda, método de pago y nota, con lista de cobros pendientes debajo.
+- Historial de pagos por día debajo del botón Registrar, con totales diarios.
+
 ## [0.1.108] - 2026-12-17
 
 ### Corregido
