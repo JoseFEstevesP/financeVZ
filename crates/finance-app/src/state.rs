@@ -130,11 +130,11 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Nueva página de Gastos con botón Registrar y formulario en modal.".to_owned(),
-        "Formulario de gasto: moneda, importe, tipo de movimiento, categoría, fecha, tasa del dólar, nota y evidencia.".to_owned(),
-        "Historial de gastos por día debajo del botón Registrar.".to_owned(),
-        "Actualizar tasa del dólar desde el formulario de gasto.".to_owned(),
-        "Versión 0.2.0.".to_owned(),
+        "Pagos: nueva página con botón 'Registrar pago' y formulario en modal.".to_owned(),
+        "Formulario de pago: moneda, importe, tipo de movimiento, categoría, fecha, tasa del dólar, nota y evidencia.".to_owned(),
+        "Historial de pagos por día debajo del botón Registrar.".to_owned(),
+        "Home: eliminado el botón 'Ver ingresos' (ya no es necesario).".to_owned(),
+        "Versión 0.1.107.".to_owned(),
     ]
 }
 
@@ -509,7 +509,9 @@ impl AppState {
                 .ok()
                 .flatten()
                 .unwrap_or_default();
-            state.show_whats_new = seen_whats_new != crate::platform::local_version().1;
+            let (local_code, _) = crate::platform::local_version();
+            let seen_code: i64 = seen_whats_new.parse().unwrap_or(0);
+            state.show_whats_new = seen_code != local_code;
             state.text_scale = repo
                 .get_setting(TEXT_SCALE_SETTING)
                 .ok()
@@ -744,9 +746,9 @@ impl AppState {
     }
 
     pub fn dismiss_whats_new(&mut self) {
-        let version = crate::platform::local_version().1.to_owned();
+        let (local_code, _) = crate::platform::local_version();
         if let Ok(repo) = self.repo.lock() {
-            let _ = repo.set_setting(WHATS_NEW_SEEN_SETTING, &version);
+            let _ = repo.set_setting(WHATS_NEW_SEEN_SETTING, &local_code.to_string());
         }
         self.show_whats_new = false;
     }

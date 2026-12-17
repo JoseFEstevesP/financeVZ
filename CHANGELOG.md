@@ -2,6 +2,12 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.108] - 2026-12-17
+
+### Corregido
+
+- Modal de "Novedades de la versión": ahora compara el `version_code` (número) en lugar del `version_name` (texto) para detectar si hay una nueva versión. Antes, si el `version_name` no cambiaba de formato, el modal no se mostraba al actualizar.
+
 ## [0.1.107] - 2026-12-17
 
 ### Añadido
