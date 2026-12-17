@@ -468,7 +468,7 @@ fn App() -> Element {
                     ("Tarjetas", "card", View::Cards),
                     ("Transferir", "transfer", View::Transfer),
                     ("Recargar", "card", View::CardTopUp),
-                    ("Compras", "cart", View::ShoppingList),
+                    ("Compras", "shopping", View::ShoppingList),
                     ("Buscar", "search", View::Search),
                     ("Historial", "note", View::Activity),
                 ],
