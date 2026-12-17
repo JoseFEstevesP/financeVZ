@@ -39,7 +39,7 @@ UPDATES="$ROOT/updates"
 LAST_CODE="$(tr -d '[:space:]' < "$VERSION_FILE" 2>/dev/null || true)"
 [[ "$LAST_CODE" =~ ^[0-9]+$ ]] || LAST_CODE=1
 CODE=$((LAST_CODE + 1))
-VERSION_NAME="0.1.$CODE"
+VERSION_NAME="$(tr -d '[:space:]' < "$ROOT/VERSION" 2>/dev/null || echo "0.1.$CODE")"
 
 mkdir -p "$GEN/app/src/main/res/xml"
 if [ "$FDROID" = "1" ]; then
