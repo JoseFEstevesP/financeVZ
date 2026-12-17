@@ -2,6 +2,12 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.119] - 2026-12-17
+
+### Corregido
+
+- Pagos: quedan solo dos botones de registro («Registra nuevo pago» y «Registrar por recibir»). Se eliminó el tercer botón «Registrar pago» duplicado: abría un segundo modal casi idéntico que llamaba a la misma acción pero sin campo «Nombre», por lo que nunca podía guardar (siempre respondía «Escribe el nombre del pago»).
+
 ## [0.1.118] - 2026-12-17
 
 ### Corregido

@@ -130,11 +130,10 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Pagos: nueva página con botón 'Registrar pago' y formulario en modal.".to_owned(),
-        "Formulario de pago: moneda, importe, tipo de movimiento, categoría, fecha, tasa del dólar, nota y evidencia.".to_owned(),
-        "Historial de pagos por día debajo del botón Registrar.".to_owned(),
-        "Home: eliminado el botón 'Ver ingresos' (ya no es necesario).".to_owned(),
-        "Versión 0.1.107.".to_owned(),
+        "Pagos: solo quedan dos botones de registro; eliminado el tercer botón duplicado que no podía guardar.".to_owned(),
+        "Gastos e Ingresos: al elegir Efectivo o Banco ahora aparece el selector de cuenta.".to_owned(),
+        "Actualizar: el botón 'Buscar y descargar' detecta correctamente las versiones nuevas.".to_owned(),
+        "Versión 0.1.119.".to_owned(),
     ]
 }
 
