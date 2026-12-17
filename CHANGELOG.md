@@ -2,6 +2,13 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.104] - 2026-12-17
+
+### Añadido
+
+- Capa tipo API para control de la app (IA y automatización): `execute_command()` con `AppCommand` para crear cuentas, gastos, ingresos, pagos recurrentes, transferencias y recargas de tarjeta, además de eliminar registros.
+- Consultas read-only: `account_count`, `card_count`, `category_count`, `expense_count`, `income_count`, `payment_count`, `account_balance`, `list_categories`, `list_accounts`.
+
 ## [0.1.103] - 2026-12-17
 
 ### Añadido
