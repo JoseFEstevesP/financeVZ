@@ -4354,26 +4354,7 @@ fn load_update_available(repo: &SqliteRepository) -> Option<String> {
         .ok()
         .flatten()
         .filter(|v| !v.is_empty())?;
-    let (local_code, _) = platform::local_version();
-    let available_code = parse_version_code(&value)?;
-    if available_code > local_code {
-        Some(value)
-    } else {
-        let _ = repo.set_setting(UPDATE_AVAILABLE_SETTING, "");
-        None
-    }
-}
-
-#[cfg(feature = "self-update")]
-fn parse_version_code(value: &str) -> Option<i64> {
-    let clean = value.trim().trim_start_matches(['v', 'V']);
-    let patch = clean.split('.').nth(2)?;
-    let digits: String = patch.chars().take_while(|c| c.is_ascii_digit()).collect();
-    if digits.is_empty() {
-        None
-    } else {
-        digits.parse().ok()
-    }
+    Some(value)
 }
 
 #[cfg(feature = "self-update")]
