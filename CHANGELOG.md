@@ -4,10 +4,10 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ## [0.1.101] - 2026-12-16
 
-### Añadido
+### Corregido
 
-- Pagos por recibir: anota cuándo alguien te debe plata (moneda y método elegibles), recibe con monto editable y se registra como ingreso.
-- Lista de compras: anota productos, ponles precio al comprar e ingresa todo en gastos de una vez.
+- Historial: saldo de cuenta afectada por movimiento, montos en USD y Bs.
+- Saldo: al eliminar o editar un gasto con cuenta asignada, se devuelve correctamente el saldo a la cuenta.
 
 ## [0.1.99] - 2026-12-16
 
