@@ -11,6 +11,7 @@ use crate::{
         AppState, EntryCurrency, PaymentKind, display_ves, format_date, money_usd, money_ves,
         payment_status_text,
     },
+    views::payment_entry::PaymentEntry,
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -284,6 +285,7 @@ pub fn Payments(props: PaymentsProps) -> Element {
 
     rsx! {
         div { class: "page",
+            PaymentEntry { state }
             div { class: "card",
                 h3 { "Pagos por hacer" }
                 p { class: "muted",

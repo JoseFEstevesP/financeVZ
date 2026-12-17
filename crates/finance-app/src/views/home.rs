@@ -177,9 +177,6 @@ pub fn Home(props: HomeProps) -> Element {
                     button { class: "primary", onclick: move |_| app_state.write().set_view(View::IncomeEntry),
                         "+ Añadir ingreso"
                     }
-                    button { class: "chip", onclick: move |_| app_state.write().set_view(View::IncomeEntry),
-                        "Ver ingresos"
-                    }
                 }
             }
 
@@ -204,11 +201,6 @@ pub fn Home(props: HomeProps) -> Element {
                             strong { "{money_in(account.balance_cents, account.currency.as_str())}" }
                         }
                     }
-                }
-                button {
-                    class: "link",
-                    onclick: move |_| app_state.write().set_view(View::IncomeEntry),
-                    "Ver ingresos →"
                 }
             }
 

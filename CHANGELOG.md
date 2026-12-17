@@ -2,6 +2,13 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.107] - 2026-12-17
+
+### Añadido
+
+- Página de Pagos rediseñada igual que Gastos e Ingresos: botón "Registrar pago" que abre un modal con formulario completo (moneda, importe, tipo de movimiento, categoría, fecha, tasa del dólar con botón de actualizar, nota y evidencia) y tabla de historial de pagos por día debajo.
+- Home: eliminado el botón "Ver ingresos" (ya no es necesario; "+ Añadir ingreso" lleva a la página con historial).
+
 ## [0.1.106] - 2026-12-17
 
 ### Corregido

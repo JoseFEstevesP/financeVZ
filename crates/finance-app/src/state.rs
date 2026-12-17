@@ -348,6 +348,7 @@ pub struct AppState {
     pub show_fan_menu: bool,
     pub show_expense_modal: bool,
     pub show_income_modal: bool,
+    pub show_payment_modal: bool,
     pub auto_backup_hours: i64,
     pub evidence_viewer: Option<String>,
     pub rate_history: Vec<(NaiveDate, i64, String, String)>,
@@ -494,6 +495,7 @@ impl AppState {
             show_fan_menu: false,
             show_expense_modal: false,
             show_income_modal: false,
+            show_payment_modal: false,
             auto_backup_hours: 12,
             evidence_viewer: None,
             rate_history: Vec::new(),
@@ -1275,6 +1277,55 @@ impl AppState {
             by_day.entry(day).or_default().push(income.clone());
         }
         let mut result: Vec<(String, Vec<finance_core::Income>)> = by_day.into_iter().collect();
+        result.sort_by(|a, b| b.0.cmp(&a.0));
+        result
+    }
+
+    pub fn open_payment_modal(&mut self) {
+        self.reset_payment_form();
+        self.show_payment_modal = true;
+    }
+
+    pub fn close_payment_modal(&mut self) {
+        self.show_payment_modal = false;
+        self.reset_payment_form();
+    }
+
+    pub fn reset_payment_form(&mut self) {
+        self.payment_name.clear();
+        self.payment_amount.clear();
+        self.payment_date = Local::now().date_naive().to_string();
+        self.payment_note.clear();
+        self.entry_currency = EntryCurrency::Usd;
+        self.payment_method = PaymentMethod::Other;
+        self.payment_category_id = None;
+        self.payment_kind = PaymentKind::Monthly;
+        self.payment_no_due = false;
+        self.payment_due_day_last = false;
+        self.payment_start_next_month = false;
+        self.expense_rate_input.clear();
+        self.clear_evidence();
+        self.feedback = None;
+    }
+
+    /// Retorna los pagos agrupados por día, ordenados del más reciente al más antiguo.
+    pub fn payments_by_day(&self) -> Vec<(String, Vec<&finance_core::RecurringPayment>)> {
+        use chrono::Local;
+        let mut by_day: std::collections::BTreeMap<String, Vec<&finance_core::RecurringPayment>> =
+            std::collections::BTreeMap::new();
+        for payment in self.payments.iter() {
+            let day = if let Some(d) = payment.due_date {
+                crate::state::format_date(d)
+            } else if payment.no_due_date {
+                "Sin fecha".to_owned()
+            } else {
+                let today = Local::now().date_naive();
+                crate::state::format_date(today)
+            };
+            by_day.entry(day).or_default().push(payment);
+        }
+        let mut result: Vec<(String, Vec<&finance_core::RecurringPayment>)> =
+            by_day.into_iter().collect();
         result.sort_by(|a, b| b.0.cmp(&a.0));
         result
     }
