@@ -2,6 +2,16 @@
 
 App Android de finanzas personales para uso personal. La lógica de negocio está en Rust y la interfaz se renderiza con Dioxus 0.7 dentro de un WebView de Android. Los datos se guardan en SQLite (rusqlite `bundled`), sin servidor propio.
 
+> [!WARNING]
+> **Aviso: se perdió la llave de firma anterior.** Las versiones instaladas con la firma antigua **no se pueden actualizar** desde la app (Android no permite cambiar la firma de una app instalada). Si tu versión es de esa época, hazlo así:
+>
+> 1. **Exporta tus datos** en la app: **Configuración → Copia de seguridad → Exportar y descargar**. El archivo `financevz-backup-*.json` se guarda en Descargas y sobrevive a la desinstalación. *Ojo: las copias automáticas viven en la carpeta privada de la app y **se borran al desinstalar**; si solo tienes esas, exportalas antes con «Exportar última copia automática».*
+> 2. **Desinstala** la app.
+> 3. **Instala la última versión** desde [Releases](https://github.com/JoseFEstevesP/financeVZ/releases/latest) (o el botón [Descargar](#descargar)).
+> 4. **Restaura la copia**: **Configuración → Copia de seguridad → Elegir copia** y selecciona el JSON.
+>
+> A partir de la versión 0.1.117 la firma es estable: las actualizaciones normales ya funcionan desde el botón **Actualizar** de la app.
+
 ## Qué permite hacer
 
 - Registrar y editar gastos e ingresos, con categorías, tipo de movimiento (efectivo, transferencia, pago móvil, mixto, página externa u otro) y tasa de cambio.
@@ -24,7 +34,7 @@ Manual de usuario: [HTML](manual/manual.html) · [PDF](manual/manual.pdf). Polí
 ## Descargar
 
 - Página web: https://josefestevesp.github.io/financeVZ/
-- APK firmado 0.1.93: https://github.com/JoseFEstevesP/financeVZ/releases/latest/download/financevz.apk
+- APK firmado 0.1.117: https://github.com/JoseFEstevesP/financeVZ/releases/latest/download/financevz.apk
 - Todas las versiones: https://github.com/JoseFEstevesP/financeVZ/releases
 
 Si vienes de un build debug, desinstálalo antes: la firma release es distinta y Android no permite actualizar entre firmas.

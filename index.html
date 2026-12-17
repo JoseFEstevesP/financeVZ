@@ -112,6 +112,11 @@
 		background:#122a26; border:1px solid #1f5a4c; border-radius:10px;
 		padding:16px 20px; color:#c9f4e6;
 	}
+	.warn {
+		background:#2a1a12; border:1px solid #8a5320; border-radius:10px;
+		padding:16px 20px; color:#ffd9b0; margin:0 0 22px;
+	}
+	.warn b { color:#ffb36b; }
 	footer {
 		border-top:1px solid var(--line); padding:28px 0 40px;
 		color:var(--muted); font-size:14px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
@@ -159,7 +164,7 @@
 
 	<main>
 		<div class="hero">
-			<span class="pill">v0.1.104 · código 104 · APK firmado</span>
+			<span class="pill">v0.1.117 · código 117 · APK firmado</span>
 			<h1>Tus finanzas, <span>en tu bolsillo</span></h1>
 			<p class="tagline">Gastos, ingresos, pagos y presupuestos en bolívares y dólares. Sin cuentas, sin anuncios y sin servidor propio: tus datos se quedan en tu teléfono.</p>
 			<div class="actions">
@@ -208,6 +213,9 @@
 
 		<section id="instalar">
 			<h2>Cómo instalar</h2>
+			<p class="warn">
+				<b>⚠ Aviso por pérdida de la llave de firma:</b> las versiones instaladas con la firma antigua <b>no se pueden actualizar</b> desde la app (Android no permite cambiar la firma de una instalación existente). Si tienes una versión de esa época: primero <b>exporta tus datos</b> en la app (<b>Configuración → Copia de seguridad → Exportar y descargar</b>; las copias automáticas están en la carpeta privada de la app y <b>se borran al desinstalar</b>, exportalas antes si solo tienes esas), luego <b>desinstala</b>, <b>instala el APK más reciente</b> de esta página y <b>restaura la copia</b> con <b>Configuración → Elegir copia</b>. Desde la versión 0.1.117 la firma es estable y las actualizaciones normales funcionan con el botón <b>Actualizar</b>.
+			</p>
 			<ol class="steps">
 				<li>Descarga <b>financevz.apk</b> desde el botón de arriba o desde Releases.</li>
 				<li>Activa en Android la opción <b>Instalar aplicaciones desconocidas</b> para el explorador o el navegador que uses.</li>
@@ -244,7 +252,7 @@
 
 	<footer>
 		<span>financeVZ · finanzas personales en Android</span>
-		<span>v0.1.104 · <a href="https://github.com/JoseFEstevesP/financeVZ/releases">Releases</a></span>
+		<span>v0.1.117 · <a href="https://github.com/JoseFEstevesP/financeVZ/releases">Releases</a></span>
 	</footer>
 </div>
 
