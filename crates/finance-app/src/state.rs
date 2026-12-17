@@ -4724,7 +4724,7 @@ mod tests {
 // Capa tipo API: funciones de conveniencia para control de la app por IA
 // ═════════════════════════════════════════════════════════════════════════════
 
-    /// Punto único de entrada para operaciones de la app.
+/// Punto único de entrada para operaciones de la app.
 /// Una IA puede llamar a `execute_command` con cualquier variante en lugar de
 /// manipular campos del estado directamente.
 #[derive(Debug, Clone)]
@@ -4795,566 +4795,598 @@ pub enum AppCommand {
 
 /// Ejecuta un comando de la capa API. Devuelve un mensaje legible de éxito o error.
 impl AppState {
-pub fn execute_command(&mut self, command: AppCommand) -> Result<String, String> {
-    match command {
-        AppCommand::CreateAccount {
-            name,
-            bank,
-            balance_cents,
-            currency_code,
-        } => self
-            .api_create_account(&name, &bank, balance_cents, &currency_code)
-            .map(|id| format!("Cuenta creada (id {})", id.get())),
-        AppCommand::CreateExpense {
-            name,
-            amount_cents,
-            category_id,
-            note,
-            date,
-            method,
-            account_id,
-        } => self
-            .api_create_expense(&name, amount_cents, category_id, note, &date, method, account_id)
-            .map(|id| format!("Gasto creado (id {})", id.get())),
-        AppCommand::CreateIncome {
-            name,
-            amount_cents,
-            category_id,
-            note,
-            date,
-            method,
-            account_id,
-        } => self
-            .api_create_income(&name, amount_cents, category_id, note, &date, method, account_id)
-            .map(|id| format!("Ingreso creado (id {})", id.get())),
-        AppCommand::CreatePayment {
-            name,
-            amount_cents,
-            due_day,
-            method,
-            category_id,
-            note,
-        } => self
-            .api_create_payment(
-                &name,
+    pub fn execute_command(&mut self, command: AppCommand) -> Result<String, String> {
+        match command {
+            AppCommand::CreateAccount {
+                name,
+                bank,
+                balance_cents,
+                currency_code,
+            } => self
+                .api_create_account(&name, &bank, balance_cents, &currency_code)
+                .map(|id| format!("Cuenta creada (id {})", id.get())),
+            AppCommand::CreateExpense {
+                name,
+                amount_cents,
+                category_id,
+                note,
+                date,
+                method,
+                account_id,
+            } => self
+                .api_create_expense(
+                    &name,
+                    amount_cents,
+                    category_id,
+                    note,
+                    &date,
+                    method,
+                    account_id,
+                )
+                .map(|id| format!("Gasto creado (id {})", id.get())),
+            AppCommand::CreateIncome {
+                name,
+                amount_cents,
+                category_id,
+                note,
+                date,
+                method,
+                account_id,
+            } => self
+                .api_create_income(
+                    &name,
+                    amount_cents,
+                    category_id,
+                    note,
+                    &date,
+                    method,
+                    account_id,
+                )
+                .map(|id| format!("Ingreso creado (id {})", id.get())),
+            AppCommand::CreatePayment {
+                name,
                 amount_cents,
                 due_day,
                 method,
                 category_id,
                 note,
-            )
-            .map(|id| format!("Pago creado (id {})", id.get())),
-        AppCommand::TransferBetweenAccounts {
-            from,
-            to,
+            } => self
+                .api_create_payment(&name, amount_cents, due_day, method, category_id, note)
+                .map(|id| format!("Pago creado (id {})", id.get())),
+            AppCommand::TransferBetweenAccounts {
+                from,
+                to,
+                amount_cents,
+                note,
+            } => self
+                .api_transfer_between_accounts(from, to, amount_cents, note)
+                .map(|_| "Transferencia registrada".to_owned()),
+            AppCommand::TopUpCard {
+                from_account,
+                to_card,
+                amount_cents,
+                note,
+            } => self
+                .api_topup_card(from_account, to_card, amount_cents, note)
+                .map(|_| "Recarga de tarjeta registrada".to_owned()),
+            AppCommand::SetAccountBalance { id, balance_cents } => self
+                .api_set_account_balance(id, balance_cents)
+                .map(|_| "Saldo de cuenta actualizado".to_owned()),
+            AppCommand::DeleteAccount { id } => self
+                .api_delete_account(id)
+                .map(|_| "Cuenta eliminada".to_owned()),
+            AppCommand::DeleteCard { id } => self
+                .api_delete_card(id)
+                .map(|_| "Tarjeta eliminada".to_owned()),
+            AppCommand::DeleteExpense { id } => self
+                .api_delete_expense(id)
+                .map(|_| "Gasto eliminado".to_owned()),
+            AppCommand::DeleteIncome { id } => self
+                .api_delete_income(id)
+                .map(|_| "Ingreso eliminado".to_owned()),
+            AppCommand::DeletePayment { id } => self
+                .api_delete_payment(id)
+                .map(|_| "Pago eliminado".to_owned()),
+        }
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════════
+    // Consultas read-only
+    // ═════════════════════════════════════════════════════════════════════════════
+
+    /// Cantidad de cuentas registradas.
+    pub fn account_count(&self) -> usize {
+        self.accounts.len()
+    }
+
+    /// Cantidad de tarjetas registradas.
+    pub fn card_count(&self) -> usize {
+        self.cards.len()
+    }
+
+    /// Cantidad de categorías registradas.
+    pub fn category_count(&self) -> usize {
+        self.categories.len()
+    }
+
+    /// Cantidad de gastos registrados.
+    pub fn expense_count(&self) -> usize {
+        self.expenses.len()
+    }
+
+    /// Cantidad de ingresos registrados.
+    pub fn income_count(&self) -> usize {
+        self.incomes.len()
+    }
+
+    /// Cantidad de pagos recurrentes registrados.
+    pub fn payment_count(&self) -> usize {
+        self.payments.len()
+    }
+
+    /// Saldo actual de una cuenta en centavos.
+    pub fn account_balance(&self, id: AccountId) -> Option<i64> {
+        self.accounts
+            .iter()
+            .find(|a| a.id == id)
+            .map(|a| a.balance_cents)
+    }
+
+    /// Lista de categorías con id y nombre (útil para que una IA sepa qué id usar).
+    pub fn list_categories(&self) -> Vec<(CategoryId, String)> {
+        self.categories
+            .iter()
+            .map(|c| (c.id, c.name.clone()))
+            .collect()
+    }
+
+    /// Lista de cuentas con id, nombre y saldo.
+    pub fn list_accounts(&self) -> Vec<(AccountId, String, i64, String)> {
+        self.accounts
+            .iter()
+            .map(|a| {
+                (
+                    a.id,
+                    a.name.clone(),
+                    a.balance_cents,
+                    a.currency.as_str().to_owned(),
+                )
+            })
+            .collect()
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════════
+    // Escritura con parámetros directos (wrappers sobre las funciones existentes)
+    // ═════════════════════════════════════════════════════════════════════════════
+
+    fn api_create_account(
+        &mut self,
+        name: &str,
+        bank: &str,
+        balance_cents: i64,
+        currency_code: &str,
+    ) -> Result<AccountId, String> {
+        let trimmed_name = name.trim();
+        if trimmed_name.is_empty() {
+            return Err("El nombre de la cuenta no puede estar vacío".to_owned());
+        }
+        let trimmed_bank = bank.trim();
+        if trimmed_bank.is_empty() {
+            return Err("El banco no puede estar vacío".to_owned());
+        }
+        if balance_cents < 0 {
+            return Err("El saldo no puede ser negativo".to_owned());
+        }
+        let currency = Currency::new(currency_code)
+            .map_err(|_| format!("Moneda inválida: {}", currency_code))?;
+        let new = NewAccount {
+            name: trimmed_name.to_owned(),
+            bank: trimmed_bank.to_owned(),
+            currency,
+            balance_cents,
+        };
+        new.validate()
+            .map_err(|e| format!("Validación falló: {:?}", e))?;
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| repo.add_account(&new).map_err(|e| format!("{:?}", e)));
+        match result {
+            Ok(id) => {
+                self.refresh();
+                Ok(id)
+            }
+            Err(msg) => Err(msg),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn api_create_expense(
+        &mut self,
+        name: &str,
+        amount_cents: i64,
+        category_id: CategoryId,
+        note: Option<String>,
+        date: &str,
+        method: MovementMethod,
+        account_id: Option<AccountId>,
+    ) -> Result<ExpenseId, String> {
+        let day = NaiveDate::parse_from_str(date, "%Y-%m-%d")
+            .map_err(|_| format!("Fecha inválida: {} (usa YYYY-MM-DD)", date))?;
+        if amount_cents <= 0 {
+            return Err("El monto debe ser mayor a 0".to_owned());
+        }
+        let currency =
+            Currency::new(DEFAULT_CURRENCY).map_err(|_| "Moneda USD inválida".to_owned())?;
+        let amount = Money::new(amount_cents, currency).map_err(|_| "Monto inválido".to_owned())?;
+        let (rate_day, rate_cents) = self.rate_for(day).unzip();
+        let new = NewExpense {
+            amount,
+            category_id,
+            account_id,
+            note: note.clone().filter(|n| !n.trim().is_empty()),
+            spent_at: local_moment_at(day),
+            local_date: day,
+            evidence_path: None,
+            rate_cents,
+            rate_day: rate_day.map(|v| v.to_string()),
+            method,
+            original_amount_cents: None,
+            original_currency: None,
+            split_cash_cents: None,
+            split_transfer_cents: None,
+        };
+        new.validate()
+            .map_err(|e| format!("Validación falló: {:?}", e))?;
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| repo.insert_expense(&new).map_err(|e| format!("{:?}", e)));
+        match result {
+            Ok(id) => {
+                self.log_activity(
+                    ActivityKind::ExpenseCreated,
+                    id.get(),
+                    name.to_owned(),
+                    amount_cents,
+                    Some("USD"),
+                );
+                self.refresh();
+                Ok(id)
+            }
+            Err(msg) => Err(msg),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn api_create_income(
+        &mut self,
+        name: &str,
+        amount_cents: i64,
+        category_id: CategoryId,
+        note: Option<String>,
+        date: &str,
+        method: MovementMethod,
+        account_id: Option<AccountId>,
+    ) -> Result<IncomeId, String> {
+        let day = NaiveDate::parse_from_str(date, "%Y-%m-%d")
+            .map_err(|_| format!("Fecha inválida: {} (usa YYYY-MM-DD)", date))?;
+        if amount_cents <= 0 {
+            return Err("El monto debe ser mayor a 0".to_owned());
+        }
+        let currency =
+            Currency::new(DEFAULT_CURRENCY).map_err(|_| "Moneda USD inválida".to_owned())?;
+        let amount = Money::new(amount_cents, currency).map_err(|_| "Monto inválido".to_owned())?;
+        let (rate_day, rate_cents) = self.rate_for(day).unzip();
+        let new = NewIncome {
+            amount,
+            category_id,
+            account_id,
+            note: note.clone().filter(|n| !n.trim().is_empty()),
+            received_at: local_moment_at(day),
+            local_date: day,
+            rate_cents,
+            rate_day: rate_day.map(|v| v.to_string()),
+            method,
+            original_amount_cents: None,
+            original_currency: None,
+        };
+        new.validate()
+            .map_err(|e| format!("Validación falló: {:?}", e))?;
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| repo.insert_income(&new).map_err(|e| format!("{:?}", e)));
+        match result {
+            Ok(id) => {
+                self.log_activity(
+                    ActivityKind::IncomeCreated,
+                    id.get(),
+                    name.to_owned(),
+                    amount_cents,
+                    Some("USD"),
+                );
+                self.refresh();
+                Ok(id)
+            }
+            Err(msg) => Err(msg),
+        }
+    }
+
+    fn api_create_payment(
+        &mut self,
+        name: &str,
+        amount_cents: i64,
+        due_day: u8,
+        method: PaymentMethod,
+        category_id: CategoryId,
+        note: Option<String>,
+    ) -> Result<RecurringPaymentId, String> {
+        if amount_cents <= 0 {
+            return Err("El monto debe ser mayor a 0".to_owned());
+        }
+        if name.trim().is_empty() {
+            return Err("El nombre del pago no puede estar vacío".to_owned());
+        }
+        if name.trim().chars().count() > 40 {
+            return Err("El nombre del pago es demasiado largo (máx. 40 caracteres)".to_owned());
+        }
+        let today = Local::now().date_naive();
+        let due_date = NaiveDate::from_ymd_opt(today.year(), today.month(), due_day as u32)
+            .or_else(|| NaiveDate::from_ymd_opt(today.year(), today.month() + 1, due_day as u32))
+            .ok_or("Día de vencimiento inválido")?;
+        let currency =
+            Currency::new(DEFAULT_CURRENCY).map_err(|_| "Moneda USD inválida".to_owned())?;
+        let amount = Money::new(amount_cents, currency).map_err(|_| "Monto inválido".to_owned())?;
+        let first_active_period = Some((today.year(), today.month()));
+        let new = NewRecurringPayment {
+            kind: RecurringKind::Payment,
+            name: name.trim().to_owned(),
+            amount,
+            category_id,
+            due_day,
+            due_date: Some(due_date),
+            method,
+            note: note.clone().filter(|n| !n.trim().is_empty()),
+            statement_closing_day: None,
+            payment_due_day: None,
+            due_day_last: false,
+            first_active_period,
+            no_due_date: false,
+            original_amount_cents: None,
+            original_currency: None,
+        };
+        new.validate()
+            .map_err(|e| format!("Validación falló: {:?}", e))?;
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| {
+                repo.add_recurring_payment(&new)
+                    .map_err(|e| format!("{:?}", e))
+            });
+        match result {
+            Ok(id) => {
+                self.refresh();
+                Ok(id)
+            }
+            Err(msg) => Err(msg),
+        }
+    }
+
+    fn api_transfer_between_accounts(
+        &mut self,
+        from: AccountId,
+        to: AccountId,
+        amount_cents: i64,
+        note: Option<String>,
+    ) -> Result<(), String> {
+        if amount_cents <= 0 {
+            return Err("El monto debe ser mayor a 0".to_owned());
+        }
+        if from == to {
+            return Err("Las cuentas de origen y destino deben ser distintas".to_owned());
+        }
+        let from_account = self
+            .accounts
+            .iter()
+            .find(|a| a.id == from)
+            .ok_or("Cuenta de origen no encontrada")?;
+        if from_account.balance_cents < amount_cents {
+            return Err("Saldo insuficiente en la cuenta de origen".to_owned());
+        }
+        let currency =
+            Currency::new(DEFAULT_CURRENCY).map_err(|_| "Moneda USD inválida".to_owned())?;
+        let new = NewTransfer {
+            from_account_id: from,
+            to_account_id: to,
             amount_cents,
-            note,
-        } => self
-            .api_transfer_between_accounts(from, to, amount_cents, note)
-            .map(|_| "Transferencia registrada".to_owned()),
-        AppCommand::TopUpCard {
-            from_account,
-            to_card,
+            currency,
+            note: note.clone().filter(|n| !n.trim().is_empty()),
+        };
+        new.validate()
+            .map_err(|e| format!("Validación falló: {:?}", e))?;
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| repo.insert_transfer(&new).map_err(|e| format!("{:?}", e)));
+        match result {
+            Ok(id) => {
+                self.log_activity(
+                    ActivityKind::Transfer,
+                    id.get(),
+                    note.unwrap_or_else(|| "Transferencia".to_owned()),
+                    amount_cents,
+                    Some("USD"),
+                );
+                self.refresh();
+                Ok(())
+            }
+            Err(msg) => Err(msg),
+        }
+    }
+
+    fn api_topup_card(
+        &mut self,
+        from_account: AccountId,
+        to_card: CardId,
+        amount_cents: i64,
+        note: Option<String>,
+    ) -> Result<(), String> {
+        if amount_cents <= 0 {
+            return Err("El monto debe ser mayor a 0".to_owned());
+        }
+        let account = self
+            .accounts
+            .iter()
+            .find(|a| a.id == from_account)
+            .ok_or("Cuenta de origen no encontrada")?;
+        if account.balance_cents < amount_cents {
+            return Err("Saldo insuficiente en la cuenta".to_owned());
+        }
+        let currency =
+            Currency::new(DEFAULT_CURRENCY).map_err(|_| "Moneda USD inválida".to_owned())?;
+        let new = NewCardTopUp {
+            from_account_id: from_account,
+            to_card_id: to_card,
             amount_cents,
-            note,
-        } => self
-            .api_topup_card(from_account, to_card, amount_cents, note)
-            .map(|_| "Recarga de tarjeta registrada".to_owned()),
-        AppCommand::SetAccountBalance { id, balance_cents } => {
-            self.api_set_account_balance(id, balance_cents)
-                .map(|_| "Saldo de cuenta actualizado".to_owned())
+            currency,
+            note: note.clone().filter(|n| !n.trim().is_empty()),
+        };
+        new.validate()
+            .map_err(|e| format!("Validación falló: {:?}", e))?;
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| repo.insert_card_topup(&new).map_err(|e| format!("{:?}", e)));
+        match result {
+            Ok(id) => {
+                self.log_activity(
+                    ActivityKind::CardTopUp,
+                    id.get(),
+                    note.unwrap_or_else(|| "Recarga de tarjeta".to_owned()),
+                    amount_cents,
+                    Some("USD"),
+                );
+                self.refresh();
+                Ok(())
+            }
+            Err(msg) => Err(msg),
         }
-        AppCommand::DeleteAccount { id } => self
-            .api_delete_account(id)
-            .map(|_| "Cuenta eliminada".to_owned()),
-        AppCommand::DeleteCard { id } => self.api_delete_card(id).map(|_| "Tarjeta eliminada".to_owned()),
-        AppCommand::DeleteExpense { id } => self.api_delete_expense(id).map(|_| "Gasto eliminado".to_owned()),
-        AppCommand::DeleteIncome { id } => self.api_delete_income(id).map(|_| "Ingreso eliminado".to_owned()),
-        AppCommand::DeletePayment { id } => self.api_delete_payment(id).map(|_| "Pago eliminado".to_owned()),
     }
-}
 
-// ═════════════════════════════════════════════════════════════════════════════
-// Consultas read-only
-// ═════════════════════════════════════════════════════════════════════════════
-
-/// Cantidad de cuentas registradas.
-pub fn account_count(&self) -> usize {
-    self.accounts.len()
-}
-
-/// Cantidad de tarjetas registradas.
-pub fn card_count(&self) -> usize {
-    self.cards.len()
-}
-
-/// Cantidad de categorías registradas.
-pub fn category_count(&self) -> usize {
-    self.categories.len()
-}
-
-/// Cantidad de gastos registrados.
-pub fn expense_count(&self) -> usize {
-    self.expenses.len()
-}
-
-/// Cantidad de ingresos registrados.
-pub fn income_count(&self) -> usize {
-    self.incomes.len()
-}
-
-/// Cantidad de pagos recurrentes registrados.
-pub fn payment_count(&self) -> usize {
-    self.payments.len()
-}
-
-/// Saldo actual de una cuenta en centavos.
-pub fn account_balance(&self, id: AccountId) -> Option<i64> {
-    self.accounts.iter().find(|a| a.id == id).map(|a| a.balance_cents)
-}
-
-/// Lista de categorías con id y nombre (útil para que una IA sepa qué id usar).
-pub fn list_categories(&self) -> Vec<(CategoryId, String)> {
-    self.categories
-        .iter()
-        .map(|c| (c.id, c.name.clone()))
-        .collect()
-}
-
-/// Lista de cuentas con id, nombre y saldo.
-pub fn list_accounts(&self) -> Vec<(AccountId, String, i64, String)> {
-    self.accounts
-        .iter()
-        .map(|a| (a.id, a.name.clone(), a.balance_cents, a.currency.as_str().to_owned()))
-        .collect()
-}
-
-// ═════════════════════════════════════════════════════════════════════════════
-// Escritura con parámetros directos (wrappers sobre las funciones existentes)
-// ═════════════════════════════════════════════════════════════════════════════
-
-fn api_create_account(
-    &mut self,
-    name: &str,
-    bank: &str,
-    balance_cents: i64,
-    currency_code: &str,
-) -> Result<AccountId, String> {
-    let trimmed_name = name.trim();
-    if trimmed_name.is_empty() {
-        return Err("El nombre de la cuenta no puede estar vacío".to_owned());
-    }
-    let trimmed_bank = bank.trim();
-    if trimmed_bank.is_empty() {
-        return Err("El banco no puede estar vacío".to_owned());
-    }
-    if balance_cents < 0 {
-        return Err("El saldo no puede ser negativo".to_owned());
-    }
-    let currency = Currency::new(currency_code)
-        .map_err(|_| format!("Moneda inválida: {}", currency_code))?;
-    let new = NewAccount {
-        name: trimmed_name.to_owned(),
-        bank: trimmed_bank.to_owned(),
-        currency,
-        balance_cents,
-    };
-    new.validate()
-        .map_err(|e| format!("Validación falló: {:?}", e))?;
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.add_account(&new).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(id) => {
-            self.refresh();
-            Ok(id)
+    fn api_set_account_balance(&mut self, id: AccountId, balance_cents: i64) -> Result<(), String> {
+        if balance_cents < 0 {
+            return Err("El saldo no puede ser negativo".to_owned());
         }
-        Err(msg) => Err(msg),
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn api_create_expense(
-    &mut self,
-    name: &str,
-    amount_cents: i64,
-    category_id: CategoryId,
-    note: Option<String>,
-    date: &str,
-    method: MovementMethod,
-    account_id: Option<AccountId>,
-) -> Result<ExpenseId, String> {
-    let day = NaiveDate::parse_from_str(date, "%Y-%m-%d")
-        .map_err(|_| format!("Fecha inválida: {} (usa YYYY-MM-DD)", date))?;
-    if amount_cents <= 0 {
-        return Err("El monto debe ser mayor a 0".to_owned());
-    }
-    let currency = Currency::new(DEFAULT_CURRENCY)
-        .map_err(|_| "Moneda USD inválida".to_owned())?;
-    let amount = Money::new(amount_cents, currency)
-        .map_err(|_| "Monto inválido".to_owned())?;
-    let (rate_day, rate_cents) = self.rate_for(day).unzip();
-    let new = NewExpense {
-        amount,
-        category_id,
-        account_id,
-        note: note.clone().filter(|n| !n.trim().is_empty()),
-        spent_at: local_moment_at(day),
-        local_date: day,
-        evidence_path: None,
-        rate_cents,
-        rate_day: rate_day.map(|v| v.to_string()),
-        method,
-        original_amount_cents: None,
-        original_currency: None,
-        split_cash_cents: None,
-        split_transfer_cents: None,
-    };
-    new.validate()
-        .map_err(|e| format!("Validación falló: {:?}", e))?;
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.insert_expense(&new).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(id) => {
-            self.log_activity(
-                ActivityKind::ExpenseCreated,
-                id.get(),
-                name.to_owned(),
-                amount_cents,
-                Some("USD"),
-            );
-            self.refresh();
-            Ok(id)
+        let exists = self.accounts.iter().any(|a| a.id == id);
+        if !exists {
+            return Err("Cuenta no encontrada".to_owned());
         }
-        Err(msg) => Err(msg),
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn api_create_income(
-    &mut self,
-    name: &str,
-    amount_cents: i64,
-    category_id: CategoryId,
-    note: Option<String>,
-    date: &str,
-    method: MovementMethod,
-    account_id: Option<AccountId>,
-) -> Result<IncomeId, String> {
-    let day = NaiveDate::parse_from_str(date, "%Y-%m-%d")
-        .map_err(|_| format!("Fecha inválida: {} (usa YYYY-MM-DD)", date))?;
-    if amount_cents <= 0 {
-        return Err("El monto debe ser mayor a 0".to_owned());
-    }
-    let currency = Currency::new(DEFAULT_CURRENCY)
-        .map_err(|_| "Moneda USD inválida".to_owned())?;
-    let amount = Money::new(amount_cents, currency)
-        .map_err(|_| "Monto inválido".to_owned())?;
-    let (rate_day, rate_cents) = self.rate_for(day).unzip();
-    let new = NewIncome {
-        amount,
-        category_id,
-        account_id,
-        note: note.clone().filter(|n| !n.trim().is_empty()),
-        received_at: local_moment_at(day),
-        local_date: day,
-        rate_cents,
-        rate_day: rate_day.map(|v| v.to_string()),
-        method,
-        original_amount_cents: None,
-        original_currency: None,
-    };
-    new.validate()
-        .map_err(|e| format!("Validación falló: {:?}", e))?;
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.insert_income(&new).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(id) => {
-            self.log_activity(
-                ActivityKind::IncomeCreated,
-                id.get(),
-                name.to_owned(),
-                amount_cents,
-                Some("USD"),
-            );
-            self.refresh();
-            Ok(id)
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| {
+                repo.update_account_balance(id, balance_cents)
+                    .map_err(|e| format!("{:?}", e))
+            });
+        match result {
+            Ok(true) => {
+                self.refresh();
+                Ok(())
+            }
+            Ok(false) => Err("Cuenta no encontrada".to_owned()),
+            Err(msg) => Err(msg),
         }
-        Err(msg) => Err(msg),
     }
-}
 
-fn api_create_payment(
-    &mut self,
-    name: &str,
-    amount_cents: i64,
-    due_day: u8,
-    method: PaymentMethod,
-    category_id: CategoryId,
-    note: Option<String>,
-) -> Result<RecurringPaymentId, String> {
-    if amount_cents <= 0 {
-        return Err("El monto debe ser mayor a 0".to_owned());
-    }
-    if name.trim().is_empty() {
-        return Err("El nombre del pago no puede estar vacío".to_owned());
-    }
-    if name.trim().chars().count() > 40 {
-        return Err("El nombre del pago es demasiado largo (máx. 40 caracteres)".to_owned());
-    }
-    let today = Local::now().date_naive();
-    let due_date = NaiveDate::from_ymd_opt(today.year(), today.month(), due_day as u32)
-        .or_else(|| NaiveDate::from_ymd_opt(today.year(), today.month() + 1, due_day as u32))
-        .ok_or("Día de vencimiento inválido")?;
-    let currency = Currency::new(DEFAULT_CURRENCY)
-        .map_err(|_| "Moneda USD inválida".to_owned())?;
-    let amount = Money::new(amount_cents, currency)
-        .map_err(|_| "Monto inválido".to_owned())?;
-    let first_active_period = Some((today.year(), today.month()));
-    let new = NewRecurringPayment {
-        kind: RecurringKind::Payment,
-        name: name.trim().to_owned(),
-        amount,
-        category_id,
-        due_day,
-        due_date: Some(due_date),
-        method,
-        note: note.clone().filter(|n| !n.trim().is_empty()),
-        statement_closing_day: None,
-        payment_due_day: None,
-        due_day_last: false,
-        first_active_period,
-        no_due_date: false,
-        original_amount_cents: None,
-        original_currency: None,
-    };
-    new.validate()
-        .map_err(|e| format!("Validación falló: {:?}", e))?;
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.add_recurring_payment(&new).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(id) => {
-            self.refresh();
-            Ok(id)
+    fn api_delete_account(&mut self, id: AccountId) -> Result<(), String> {
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| repo.delete_account(id).map_err(|e| format!("{:?}", e)));
+        match result {
+            Ok(true) => {
+                self.refresh();
+                Ok(())
+            }
+            Ok(false) => Err("Cuenta no encontrada".to_owned()),
+            Err(msg) => Err(msg),
         }
-        Err(msg) => Err(msg),
     }
-}
 
-fn api_transfer_between_accounts(
-    &mut self,
-    from: AccountId,
-    to: AccountId,
-    amount_cents: i64,
-    note: Option<String>,
-) -> Result<(), String> {
-    if amount_cents <= 0 {
-        return Err("El monto debe ser mayor a 0".to_owned());
-    }
-    if from == to {
-        return Err("Las cuentas de origen y destino deben ser distintas".to_owned());
-    }
-    let from_account = self
-        .accounts
-        .iter()
-        .find(|a| a.id == from)
-        .ok_or("Cuenta de origen no encontrada")?;
-    if from_account.balance_cents < amount_cents {
-        return Err("Saldo insuficiente en la cuenta de origen".to_owned());
-    }
-    let currency = Currency::new(DEFAULT_CURRENCY)
-        .map_err(|_| "Moneda USD inválida".to_owned())?;
-    let new = NewTransfer {
-        from_account_id: from,
-        to_account_id: to,
-        amount_cents,
-        currency,
-        note: note.clone().filter(|n| !n.trim().is_empty()),
-    };
-    new.validate()
-        .map_err(|e| format!("Validación falló: {:?}", e))?;
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.insert_transfer(&new).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(id) => {
-            self.log_activity(
-                ActivityKind::Transfer,
-                id.get(),
-                note.unwrap_or_else(|| "Transferencia".to_owned()),
-                amount_cents,
-                Some("USD"),
-            );
-            self.refresh();
-            Ok(())
+    fn api_delete_card(&mut self, id: CardId) -> Result<(), String> {
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| repo.delete_card(id).map_err(|e| format!("{:?}", e)));
+        match result {
+            Ok(true) => {
+                self.refresh();
+                Ok(())
+            }
+            Ok(false) => Err("Tarjeta no encontrada".to_owned()),
+            Err(msg) => Err(msg),
         }
-        Err(msg) => Err(msg),
     }
-}
 
-fn api_topup_card(
-    &mut self,
-    from_account: AccountId,
-    to_card: CardId,
-    amount_cents: i64,
-    note: Option<String>,
-) -> Result<(), String> {
-    if amount_cents <= 0 {
-        return Err("El monto debe ser mayor a 0".to_owned());
-    }
-    let account = self
-        .accounts
-        .iter()
-        .find(|a| a.id == from_account)
-        .ok_or("Cuenta de origen no encontrada")?;
-    if account.balance_cents < amount_cents {
-        return Err("Saldo insuficiente en la cuenta".to_owned());
-    }
-    let currency = Currency::new(DEFAULT_CURRENCY)
-        .map_err(|_| "Moneda USD inválida".to_owned())?;
-    let new = NewCardTopUp {
-        from_account_id: from_account,
-        to_card_id: to_card,
-        amount_cents,
-        currency,
-        note: note.clone().filter(|n| !n.trim().is_empty()),
-    };
-    new.validate()
-        .map_err(|e| format!("Validación falló: {:?}", e))?;
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.insert_card_topup(&new).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(id) => {
-            self.log_activity(
-                ActivityKind::CardTopUp,
-                id.get(),
-                note.unwrap_or_else(|| "Recarga de tarjeta".to_owned()),
-                amount_cents,
-                Some("USD"),
-            );
-            self.refresh();
-            Ok(())
+    fn api_delete_expense(&mut self, id: ExpenseId) -> Result<(), String> {
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| repo.delete_expense(id).map_err(|e| format!("{:?}", e)));
+        match result {
+            Ok(true) => {
+                self.refresh();
+                Ok(())
+            }
+            Ok(false) => Err("Gasto no encontrado".to_owned()),
+            Err(msg) => Err(msg),
         }
-        Err(msg) => Err(msg),
     }
-}
 
-fn api_set_account_balance(&mut self, id: AccountId, balance_cents: i64) -> Result<(), String> {
-    if balance_cents < 0 {
-        return Err("El saldo no puede ser negativo".to_owned());
-    }
-    let exists = self.accounts.iter().any(|a| a.id == id);
-    if !exists {
-        return Err("Cuenta no encontrada".to_owned());
-    }
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.update_account_balance(id, balance_cents).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(true) => {
-            self.refresh();
-            Ok(())
+    fn api_delete_income(&mut self, id: IncomeId) -> Result<(), String> {
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| repo.delete_income(id).map_err(|e| format!("{:?}", e)));
+        match result {
+            Ok(true) => {
+                self.refresh();
+                Ok(())
+            }
+            Ok(false) => Err("Ingreso no encontrado".to_owned()),
+            Err(msg) => Err(msg),
         }
-        Ok(false) => Err("Cuenta no encontrada".to_owned()),
-        Err(msg) => Err(msg),
     }
-}
 
-fn api_delete_account(&mut self, id: AccountId) -> Result<(), String> {
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.delete_account(id).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(true) => {
-            self.refresh();
-            Ok(())
+    fn api_delete_payment(&mut self, id: RecurringPaymentId) -> Result<(), String> {
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
+            .and_then(|repo| {
+                repo.delete_recurring_payment(id)
+                    .map_err(|e| format!("{:?}", e))
+            });
+        match result {
+            Ok(true) => {
+                self.refresh();
+                Ok(())
+            }
+            Ok(false) => Err("Pago no encontrado".to_owned()),
+            Err(msg) => Err(msg),
         }
-        Ok(false) => Err("Cuenta no encontrada".to_owned()),
-        Err(msg) => Err(msg),
     }
-}
-
-fn api_delete_card(&mut self, id: CardId) -> Result<(), String> {
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.delete_card(id).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(true) => {
-            self.refresh();
-            Ok(())
-        }
-        Ok(false) => Err("Tarjeta no encontrada".to_owned()),
-        Err(msg) => Err(msg),
-    }
-}
-
-fn api_delete_expense(&mut self, id: ExpenseId) -> Result<(), String> {
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.delete_expense(id).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(true) => {
-            self.refresh();
-            Ok(())
-        }
-        Ok(false) => Err("Gasto no encontrado".to_owned()),
-        Err(msg) => Err(msg),
-    }
-}
-
-fn api_delete_income(&mut self, id: IncomeId) -> Result<(), String> {
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.delete_income(id).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(true) => {
-            self.refresh();
-            Ok(())
-        }
-        Ok(false) => Err("Ingreso no encontrado".to_owned()),
-        Err(msg) => Err(msg),
-    }
-}
-
-fn api_delete_payment(&mut self, id: RecurringPaymentId) -> Result<(), String> {
-    let result = self
-        .repo
-        .lock()
-        .map_err(|_| "No se pudo acceder a la base de datos".to_owned())
-        .and_then(|repo| repo.delete_recurring_payment(id).map_err(|e| format!("{:?}", e)));
-    match result {
-        Ok(true) => {
-            self.refresh();
-            Ok(())
-        }
-        Ok(false) => Err("Pago no encontrado".to_owned()),
-        Err(msg) => Err(msg),
-    }
-}
 }
