@@ -129,9 +129,9 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Pagos por recibir: anota cuándo alguien te debe plata (moneda y método elegibles), recibe con monto editable y se registra como ingreso.".to_owned(),
         "Lista de compras: anota productos, ponles precio al comprar e ingresa todo en gastos de una vez.".to_owned(),
-        "APK firmado: código 101, versión 0.1.101.".to_owned(),
+        "Cada ítem se registra como gasto separado con su categoría, cuenta, fecha e IVA opcional.".to_owned(),
+        "APK firmado: código 102, versión 0.1.102.".to_owned(),
     ]
 }
 

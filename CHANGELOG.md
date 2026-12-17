@@ -2,6 +2,13 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.103] - 2026-12-17
+
+### Añadido
+
+- Lista de compras: anota productos, ponles precio al comprar e ingresa todo en gastos de una vez.
+- Cada ítem se registra como gasto separado con su categoría, cuenta, fecha e IVA opcional.
+
 ## [0.1.102] - 2026-12-16
 
 ### Corregido
