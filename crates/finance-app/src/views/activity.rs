@@ -75,12 +75,12 @@ pub fn Activity(props: ActivityProps) -> Element {
                 let converted = rate
                     .and_then(|r| ves_to_usd(entry.amount_cents, r))
                     .map(money_usd);
-                (original, converted)
+                (Some(original), converted)
             }
             _ => {
                 let original = money_usd(entry.amount_cents);
                 let converted = rate.and_then(|r| money_ves(entry.amount_cents, r));
-                (original, converted)
+                (Some(original), converted)
             }
         };
         if grouped.last().is_none_or(|(last_day, _)| last_day != &day) {
@@ -89,8 +89,8 @@ pub fn Activity(props: ActivityProps) -> Element {
         grouped.last_mut().expect("grupo activo").1.push((
             entry,
             account_info,
-            usd_display,
-            ves_display,
+            original_display,
+            converted_display,
         ));
     }
     drop(state_read);
@@ -138,7 +138,9 @@ pub fn Activity(props: ActivityProps) -> Element {
                                     small { class: "muted", "{entry.summary}" }
                                 }
                                 div { class: "expense-amounts",
-                                    span { class: "expense-amount", "{original_display}" }
+                                    if let Some(original) = &original_display {
+                                        span { class: "expense-amount", "{original}" }
+                                    }
                                     if let Some(converted) = &converted_display {
                                         small { class: "muted", "({converted})" }
                                     }
