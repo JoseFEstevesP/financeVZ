@@ -141,6 +141,26 @@ pub enum PendingDelete {
     Transfer(TransferId),
 }
 
+/// Cuenta por cobrar: alguien le debe dinero al usuario, aún no recibido.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingIncome {
+    pub id: u64,
+    pub name: String,
+    pub amount_cents: i64,
+    pub currency: EntryCurrency,
+    pub method: MovementMethod,
+    pub note: String,
+}
+
+/// Ítem de lista de compras: algo que el usuario necesita comprar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShoppingItem {
+    pub id: u64,
+    pub name: String,
+    pub quantity: String,
+    pub price_cents: Option<i64>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SearchKind {
     All,
@@ -223,6 +243,21 @@ pub struct AppState {
     pub abono_currency: EntryCurrency,
     pub pending_payment: Option<RecurringPaymentId>,
     pub payment_pay_amount: String,
+    // Pagos por recibir (cuentas por cobrar)
+    pub pending_incomes: Vec<PendingIncome>,
+    pub next_pending_income_id: u64,
+    pub pending_income_name: String,
+    pub pending_income_amount: String,
+    pub pending_income_currency: EntryCurrency,
+    pub pending_income_method: MovementMethod,
+    pub pending_income_note: String,
+    pub pending_receive_income: Option<u64>,
+    pub receive_amount: String,
+    // Lista de compras
+    pub shopping_items: Vec<ShoppingItem>,
+    pub next_shopping_item_id: u64,
+    pub shopping_item_name: String,
+    pub shopping_item_quantity: String,
     pub income_amount: String,
     pub income_date: String,
     pub income_rate_input: String,
@@ -351,6 +386,21 @@ impl AppState {
             abono_currency: EntryCurrency::Usd,
             pending_payment: None,
             payment_pay_amount: String::new(),
+            // Pagos por recibir
+            pending_incomes: Vec::new(),
+            next_pending_income_id: 1,
+            pending_income_name: String::new(),
+            pending_income_amount: String::new(),
+            pending_income_currency: EntryCurrency::Usd,
+            pending_income_method: MovementMethod::Cash,
+            pending_income_note: String::new(),
+            pending_receive_income: None,
+            receive_amount: String::new(),
+            // Lista de compras
+            shopping_items: Vec::new(),
+            next_shopping_item_id: 1,
+            shopping_item_name: String::new(),
+            shopping_item_quantity: String::new(),
             income_amount: String::new(),
             income_date: Local::now().date_naive().to_string(),
             income_rate_input: String::new(),
@@ -2286,6 +2336,316 @@ impl AppState {
         self.feedback = None;
     }
 
+    // ── Pagos por recibir (cuentas por cobrar) ──────────────────────────
+
+    pub fn add_pending_income(&mut self) {
+        let Some(cents) = parse_cents(&self.pending_income_amount) else {
+            self.feedback = Some("Escribe un monto válido, por ejemplo 12.50".into());
+            return;
+        };
+        if cents <= 0 {
+            self.feedback = Some("El monto debe ser mayor a 0".into());
+            return;
+        }
+        if self.pending_income_name.trim().is_empty() {
+            self.feedback = Some("Escribe un nombre para el cobro".into());
+            return;
+        }
+        let id = self.next_pending_income_id;
+        self.next_pending_income_id += 1;
+        self.pending_incomes.push(PendingIncome {
+            id,
+            name: self.pending_income_name.trim().to_owned(),
+            amount_cents: cents,
+            currency: self.pending_income_currency,
+            method: self.pending_income_method,
+            note: self.pending_income_note.trim().to_owned(),
+        });
+        self.pending_income_name.clear();
+        self.pending_income_amount.clear();
+        self.pending_income_note.clear();
+        self.feedback = None;
+    }
+
+    pub fn remove_pending_income(&mut self, id: u64) {
+        self.pending_incomes.retain(|item| item.id != id);
+    }
+
+    /// Abre el modal de recibir con el monto precargado (editable).
+    pub fn request_receive_income(&mut self, id: u64) {
+        let Some(item) = self.pending_incomes.iter().find(|item| item.id == id) else {
+            return;
+        };
+        self.pending_receive_income = Some(id);
+        self.receive_amount = item.amount_cents.to_string();
+        self.feedback = None;
+    }
+
+    pub fn cancel_receive_income(&mut self) {
+        self.pending_receive_income = None;
+        self.receive_amount.clear();
+        self.feedback = None;
+    }
+
+    /// Registra el cobro como ingreso real y elimina el pendiente.
+    pub fn confirm_receive_income(&mut self) {
+        let Some(id) = self.pending_receive_income else {
+            return;
+        };
+        let Some(pos) = self
+            .pending_incomes
+            .iter()
+            .position(|item| item.id == id)
+        else {
+            self.pending_receive_income = None;
+            return;
+        };
+        let item = self.pending_incomes.remove(pos);
+        let remaining_to_receive = item.amount_cents;
+
+        let Some(input_cents) = parse_cents(&self.receive_amount) else {
+            self.feedback = Some("Escribe un monto válido, por ejemplo 12.50".into());
+            self.pending_receive_income = None;
+            return;
+        };
+        if input_cents <= 0 {
+            self.feedback = Some("El monto debe ser mayor a 0".into());
+            self.pending_receive_income = None;
+            return;
+        }
+        let receive_cents = input_cents.min(remaining_to_receive);
+
+        let day = Local::now().date_naive();
+        let now = Local::now();
+        let (rate_day, rate_cents) = self.rate_for(day).unzip();
+        let Some(usd_cents) = (match item.currency {
+            EntryCurrency::Usd => Some(receive_cents),
+            EntryCurrency::Ves => match rate_cents {
+                Some(rate) => ves_to_usd(receive_cents, rate),
+                None => None,
+            },
+        }) else {
+            self.feedback =
+                Some("Configura la tasa del dólar para convertir bolívares".into());
+            self.pending_receive_income = None;
+            return;
+        };
+
+        // Usar la primera categoría disponible (sin categoría específica para cobros pendientes)
+        let Some(category_id) = self.categories.iter().next().map(|c| c.id) else {
+            self.feedback = Some("No hay categorías disponibles".into());
+            self.pending_receive_income = None;
+            return;
+        };
+
+        let Ok(currency) = Currency::new(DEFAULT_CURRENCY) else {
+            self.pending_receive_income = None;
+            return;
+        };
+        let Ok(amount) = Money::new(usd_cents, currency) else {
+            self.pending_receive_income = None;
+            return;
+        };
+        let note = if item.note.is_empty() {
+            Some(format!("Cobro: {}", item.name))
+        } else {
+            Some(format!("Cobro: {} · {}", item.name, item.note))
+        };
+        let account_id = if item.method.uses_account() {
+            None // El usuario no seleccionó cuenta al crear el pendiente; se deja sin cuenta
+        } else {
+            None
+        };
+
+        let new_income = finance_core::NewIncome {
+            amount,
+            category_id,
+            account_id,
+            note,
+            received_at: now.fixed_offset(),
+            local_date: day,
+            rate_cents,
+            rate_day: rate_day.map(|value| value.to_string()),
+            method: item.method,
+            original_amount_cents: (item.currency == EntryCurrency::Ves).then_some(input_cents),
+            original_currency: (item.currency == EntryCurrency::Ves).then(|| "VES".to_owned()),
+        };
+
+        let result = self
+            .repo
+            .lock()
+            .map_err(|_| ())
+            .and_then(|repo| repo.insert_income(&new_income).map_err(|_| ()));
+
+        match result {
+            Ok(income_id) => {
+                self.log_activity(
+                    ActivityKind::IncomeCreated,
+                    income_id.get(),
+                    item.name.clone(),
+                    usd_cents,
+                    Some("USD"),
+                );
+                self.pending_receive_income = None;
+                self.receive_amount.clear();
+                self.feedback = Some(format!("{} recibido · {}", item.name, money_usd(usd_cents)));
+                self.refresh();
+            }
+            Err(()) => {
+                self.pending_receive_income = None;
+                self.feedback = Some("No se pudo registrar el ingreso".into());
+            }
+        }
+    }
+
+    // ── Lista de compras ────────────────────────────────────────────────
+
+    pub fn add_shopping_item(&mut self) {
+        if self.shopping_item_name.trim().is_empty() {
+            self.feedback = Some("Escribe el nombre del producto".into());
+            return;
+        }
+        let id = self.next_shopping_item_id;
+        self.next_shopping_item_id += 1;
+        self.shopping_items.push(ShoppingItem {
+            id,
+            name: self.shopping_item_name.trim().to_owned(),
+            quantity: self.shopping_item_quantity.trim().to_owned(),
+            price_cents: None,
+        });
+        self.shopping_item_name.clear();
+        self.shopping_item_quantity.clear();
+        self.feedback = None;
+    }
+
+    pub fn remove_shopping_item(&mut self, id: u64) {
+        self.shopping_items.retain(|item| item.id != id);
+    }
+
+    pub fn edit_shopping_item_price(&mut self, id: u64, price: String) {
+        let Some(item) = self.shopping_items.iter_mut().find(|item| item.id == id) else {
+            return;
+        };
+        if price.trim().is_empty() {
+            item.price_cents = None;
+        } else {
+            let digits: String = price.chars().filter(|c| c.is_ascii_digit()).collect();
+            item.price_cents = if digits.is_empty() {
+                None
+            } else {
+                digits.parse::<i64>().ok().filter(|c| *c > 0)
+            };
+        }
+    }
+
+    /// Total estimado de la lista de compras (solo items con precio).
+    pub fn shopping_total_cents(&self) -> i64 {
+        self.shopping_items
+            .iter()
+            .filter_map(|item| item.price_cents)
+            .sum()
+    }
+
+    /// Cuántos items de la lista aún no tienen precio.
+    pub fn shopping_pending_count(&self) -> usize {
+        self.shopping_items.iter().filter(|item| item.price_cents.is_none()).count()
+    }
+
+    /// Convierte los ítems de la lista de compras que tienen precio en gastos.
+    pub fn confirm_shopping_purchase(&mut self) {
+        let items_with_price: Vec<ShoppingItem> = self
+            .shopping_items
+            .iter()
+            .filter(|item| item.price_cents.is_some())
+            .cloned()
+            .collect();
+        if items_with_price.is_empty() {
+            self.feedback = Some("Agregá al menos un producto con precio".into());
+            return;
+        }
+        let day = Local::now().date_naive();
+        let now = Local::now();
+        let (rate_day, rate_cents) = self.rate_for(day).unzip();
+        let Some(category_id) = self
+            .category_id
+            .or_else(|| self.categories.iter().next().map(|c| c.id))
+        else {
+            self.feedback = Some("No hay categorías disponibles".into());
+            return;
+        };
+        let Ok(currency) = Currency::new(DEFAULT_CURRENCY) else {
+            self.feedback = Some("Error de moneda".into());
+            return;
+        };
+        let mut created = 0;
+        for item in &items_with_price {
+            let price_cents = item.price_cents.unwrap();
+            let Some(usd_cents) = (match self.entry_currency {
+                EntryCurrency::Usd => Some(price_cents),
+                EntryCurrency::Ves => match rate_cents {
+                    Some(rate) => ves_to_usd(price_cents, rate),
+                    None => None,
+                },
+            }) else {
+                self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
+                return;
+            };
+            let Ok(amount) = Money::new(usd_cents, currency.clone()) else {
+                continue;
+            };
+            let note = if item.quantity.is_empty() {
+                Some(format!("Compra: {}", item.name))
+            } else {
+                Some(format!("Compra: {} ({})", item.name, item.quantity))
+            };
+            let new = NewExpense {
+                amount,
+                category_id,
+                account_id: None,
+                note,
+                spent_at: now.fixed_offset(),
+                local_date: day,
+                evidence_path: None,
+                rate_cents,
+                rate_day: rate_day.map(|value| value.to_string()),
+                method: MovementMethod::Cash,
+                original_amount_cents: (self.entry_currency == EntryCurrency::Ves)
+                    .then_some(price_cents),
+                original_currency: (self.entry_currency == EntryCurrency::Ves)
+                    .then(|| "VES".to_owned()),
+                split_cash_cents: None,
+                split_transfer_cents: None,
+            };
+            let result = self
+                .repo
+                .lock()
+                .map_err(|_| ())
+                .and_then(|repo| repo.insert_expense(&new).map_err(|_| ()));
+            match result {
+                Ok(expense_id) => {
+                    self.log_activity(
+                        ActivityKind::ExpenseCreated,
+                        expense_id.get(),
+                        item.name.clone(),
+                        usd_cents,
+                        Some("USD"),
+                    );
+                    created += 1;
+                }
+                Err(()) => {}
+            }
+        }
+        self.shopping_items.retain(|item| item.price_cents.is_none());
+        self.feedback = Some(if created == items_with_price.len() {
+            format!("{} compra(s) registrada(s) en gastos", created)
+        } else if created > 0 {
+            format!("{} de {} compra(s) registrada(s)", created, items_with_price.len())
+        } else {
+            "No se pudo registrar ninguna compra".into()
+        });
+        self.refresh();
+    }
+
     /// Nombre, saldo pendiente y código de moneda del pago seleccionado.
     pub fn pending_payment_info(&self) -> Option<(String, i64, String)> {
         let id = self.pending_payment?;
@@ -3504,6 +3864,55 @@ impl AppState {
             running -= delta(entry.kind, entry.amount_cents);
         }
         balances
+    }
+
+    /// Devuelve (nombre de la cuenta, balance actual en centavos) de la cuenta
+    /// afectada por esta entrada de actividad, si se puede determinar.
+    pub fn account_for_activity(&self, entry: &ActivityEntry) -> Option<(String, i64)> {
+        let account_id: Option<AccountId> = match entry.kind {
+            ActivityKind::ExpenseCreated
+            | ActivityKind::ExpenseUpdated
+            | ActivityKind::ExpenseDeleted
+            | ActivityKind::ExpenseRefunded => self
+                .expenses
+                .iter()
+                .find(|e| e.id.get() == entry.entity_id)
+                .map(|e| e.account_id)
+                .flatten(),
+            ActivityKind::IncomeCreated
+            | ActivityKind::IncomeUpdated
+            | ActivityKind::IncomeDeleted => self
+                .incomes
+                .iter()
+                .find(|i| i.id.get() == entry.entity_id)
+                .map(|i| i.account_id)
+                .flatten(),
+            // Los pagos no tienen account_id directo; se crea un expense aparte.
+            ActivityKind::PaymentCreated
+            | ActivityKind::PaymentPaid
+            | ActivityKind::PaymentAbono
+            | ActivityKind::PaymentDeleted => None,
+            ActivityKind::Transfer
+            | ActivityKind::TransferUpdated
+            | ActivityKind::TransferDeleted => {
+                let repo = self.repo.lock().ok()?;
+                let transfer = repo.transfer_by_id(TransferId::new(entry.entity_id)).ok()??;
+                Some(transfer.from_account_id)
+            }
+            ActivityKind::CardTopUp => {
+                let repo = self.repo.lock().ok()?;
+                let from = NaiveDate::from_ymd_opt(2000, 1, 1)?;
+                let to = NaiveDate::from_ymd_opt(2030, 12, 31)?;
+                let topups = repo.card_topups_between(from, to).ok()?;
+                topups
+                    .iter()
+                    .find(|t| t.id.get() == entry.entity_id)
+                    .map(|t| t.from_account_id)
+            }
+        };
+        let account_id = account_id?;
+        let account = self.accounts.iter().find(|a| a.id == account_id)?;
+        Some((account.name.clone(), account.balance_cents))
     }
 
     pub fn recent(&self, limit: usize) -> Vec<Expense> {

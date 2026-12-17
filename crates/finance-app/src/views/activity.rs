@@ -1,10 +1,13 @@
 use chrono::Local;
 use dioxus::prelude::*;
-use finance_core::{ActivityKind, TransferId};
+use finance_core::{ActivityKind, TransferId, ves_to_usd};
 
 use crate::{
     components::icon::Icon,
-    state::{AppState, View, format_activity_moment, format_date, money_usd, money_ves},
+    state::{
+        AppState, View, format_activity_moment, format_date,
+        money_in, money_usd, money_ves,
+    },
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -40,14 +43,12 @@ pub fn Activity(props: ActivityProps) -> Element {
     let mut filter = use_signal(|| ActivityFilter::All);
     let snapshot = app_state.read();
     let entries: Vec<_> = snapshot.activity.clone();
-    let balances = snapshot.activity_running_balances();
     drop(snapshot);
 
     let selected = filter();
-    let entries_with_bal: Vec<_> = entries
+    let filtered_entries: Vec<_> = entries
         .into_iter()
-        .zip(balances.into_iter())
-        .filter(|(entry, _)| match selected {
+        .filter(|entry| match selected {
             ActivityFilter::All => true,
             ActivityFilter::Expense => entry.kind.is_expense(),
             ActivityFilter::Income => entry.kind.is_income(),
@@ -57,17 +58,33 @@ pub fn Activity(props: ActivityProps) -> Element {
 
     let mut grouped: Vec<(
         String,
-        Vec<(finance_core::ActivityEntry, i64, Option<String>)>,
+        Vec<(
+            finance_core::ActivityEntry,
+            Option<(String, i64)>,
+            Option<String>,
+            Option<String>,
+        )>,
     )> = Vec::new();
     let state_read = app_state.read();
-    for (entry, bal) in entries_with_bal {
+    for entry in filtered_entries {
         let day = format_date(entry.occurred_at.with_timezone(&Local).date_naive());
-        let ves = if entry.currency.as_deref() == Some("VES") {
-            state_read
-                .rate_for(entry.occurred_at.with_timezone(&Local).date_naive())
-                .and_then(|(_, rate)| money_ves(entry.amount_cents, rate))
-        } else {
-            None
+        let account_info = state_read.account_for_activity(&entry);
+        let rate = state_read
+            .rate_for(entry.occurred_at.with_timezone(&Local).date_naive())
+            .map(|(_, r)| r);
+        let (usd_display, ves_display) = match entry.currency.as_deref() {
+            Some("VES") => {
+                let ves = money_in(entry.amount_cents, "VES");
+                let usd = rate
+                    .and_then(|r| ves_to_usd(entry.amount_cents, r))
+                    .map(money_usd);
+                (usd, Some(ves))
+            }
+            _ => {
+                let usd = Some(money_usd(entry.amount_cents));
+                let ves = rate.and_then(|r| money_ves(entry.amount_cents, r));
+                (usd, ves)
+            }
         };
         if grouped.last().is_none_or(|(last_day, _)| last_day != &day) {
             grouped.push((day, Vec::new()));
@@ -76,9 +93,11 @@ pub fn Activity(props: ActivityProps) -> Element {
             .last_mut()
             .expect("grupo activo")
             .1
-            .push((entry, bal, ves));
+            .push((entry, account_info, usd_display, ves_display));
     }
     drop(state_read);
+
+    let currency_code = "VES";
 
     rsx! {
         div { class: "page",
@@ -111,7 +130,7 @@ pub fn Activity(props: ActivityProps) -> Element {
                 for (day, items) in grouped {
                     div { class: "card",
                         h3 { "{day}" }
-                        for (entry, bal_after, ves_amount) in items {
+                        for (entry, account_info, usd_display, ves_display) in items {
                             div { class: "expense-row activity-row",
                                 div { class: "expense-icon",
                                     Icon { name: icon_for_kind(entry.kind), class: "row-icon" }
@@ -121,11 +140,17 @@ pub fn Activity(props: ActivityProps) -> Element {
                                     small { class: "muted", "{entry.summary}" }
                                 }
                                 div { class: "expense-amounts",
-                                    span { class: "expense-amount", "{money_usd(entry.amount_cents)}" }
-                                    if let Some(ves) = &ves_amount {
+                                    if let Some(usd) = &usd_display {
+                                        span { class: "expense-amount", "{usd}" }
+                                    }
+                                    if let Some(ves) = &ves_display {
                                         small { class: "muted", "({ves})" }
                                     }
-                                    small { class: "muted balance-after", "Total: {money_usd(bal_after)}" }
+                                    if let Some((account_name, account_balance)) = account_info {
+                                        small { class: "muted balance-after",
+                                            "{account_name}: {money_in(account_balance, currency_code)}"
+                                        }
+                                    }
                                 }
                                 small { class: "muted",
                                     {format_activity_moment(entry.occurred_at)
