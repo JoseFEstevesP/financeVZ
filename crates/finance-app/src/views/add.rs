@@ -142,7 +142,6 @@ pub fn Add(props: AddProps) -> Element {
             button {
                 class: "primary wide",
                 onclick: move |_| state.write().open_expense_modal(),
-                Icon { name: "add", class: "icon" }
                 "Registrar gasto"
             }
 
@@ -182,7 +181,8 @@ pub fn Add(props: AddProps) -> Element {
                     div { class: "modal",
                         h3 { "Registrar gasto" }
 
-                        // 1. Moneda
+                        div { class: "modal-body",
+                            // 1. Moneda
                         label { class: "field-label", "Moneda" }
                         div { class: "category-grid two",
                             button {
@@ -311,6 +311,7 @@ pub fn Add(props: AddProps) -> Element {
                         }
                         button { class: "secondary wide", onclick: move |_| state.write().close_expense_modal(),
                             "Cancelar"
+                        }
                         }
                     }
                 }

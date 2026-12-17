@@ -745,6 +745,7 @@ a.secondary { text-decoration: none; display: inline-flex; align-items: center; 
 .modal { width: min(26.25rem, 100%); background: var(--modal-bg); border: 1px solid var(--input-border);
   border-radius: 1.125rem; padding: 1.375rem; box-shadow: 0 1.5rem 3.75rem var(--shadow); }
 .modal h3 { margin: .5rem 0; font-size: 1.125rem; }
+.modal-body { max-height: 70dvh; overflow-y: auto; padding-top: .5rem; }
 .lock-modal { text-align: center; }
 .lock-modal .brand-mark { width: 2.75rem; height: 2.75rem; margin: 0 auto; }
 .pin-input { text-align: center; letter-spacing: .5rem; font-size: 1.375rem; }
