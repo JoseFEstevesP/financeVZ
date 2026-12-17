@@ -2,6 +2,18 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.110] - 2026-12-17
+
+### Añadido
+
+- Página de Pagos con dos botones sin iconos: "Registra nuevo pago" y "Registrar por recibir", ambos abren formularios modales (no inline).
+- Botón de actualizar: ahora detecta correctamente nuevas versiones comparando version_code numérico.
+
+### Corregido
+
+- Modal de "Novedades de la versión": compara version_code en lugar de version_name.
+- Clippy: eliminado código muerto y limpiados imports.
+
 ## [0.1.109] - 2026-12-17
 
 ### Añadido

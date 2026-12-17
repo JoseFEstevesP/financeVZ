@@ -63,48 +63,6 @@ fn MethodChip(props: MethodChipProps) -> Element {
     }
 }
 
-fn next_monthly_day(today: chrono::NaiveDate, day: u8) -> chrono::NaiveDate {
-    use chrono::Datelike;
-    let clamp = |y: i32, m: u32, d: u8| {
-        (1..=d)
-            .rev()
-            .find_map(|d| chrono::NaiveDate::from_ymd_opt(y, m, d.into()))
-            .unwrap_or(today)
-    };
-    let this = clamp(today.year(), today.month(), day);
-    if this >= today {
-        return this;
-    }
-    let (y, m) = if today.month() == 12 {
-        (today.year() + 1, 1)
-    } else {
-        (today.year(), today.month() + 1)
-    };
-    clamp(y, m, day)
-}
-
-fn credit_recommendation(payment: &RecurringPayment, today: chrono::NaiveDate) -> Option<String> {
-    if payment.method != PaymentMethod::CreditCard {
-        return None;
-    }
-    let closing = payment.statement_closing_day?;
-    let due = payment.payment_due_day?;
-    let next_closing = next_monthly_day(today, closing);
-    let before_closing = next_closing.pred_opt()?;
-    let next_due = next_monthly_day(today, due);
-    let amount = crate::state::money_usd(payment.amount.cents());
-    let amount_note = if payment.amount.cents() > 0 {
-        format!("Paga {amount} ")
-    } else {
-        "Paga el saldo ".to_owned()
-    };
-    Some(format!(
-        "{amount_note}antes del {} (1 día antes del corte) para reportar menor saldo; paga antes del {} para evitar mora/intereses. Orientación general, confirma con tu emisor.",
-        crate::state::format_date(before_closing),
-        crate::state::format_date(next_due)
-    ))
-}
-
 struct PaymentRowView {
     name: String,
     schedule: String,
@@ -309,7 +267,7 @@ pub fn Payments(props: PaymentsProps) -> Element {
 
     rsx! {
         div { class: "page",
-            // ── Botones principales ──
+            // ── Botones principales (sin iconos) ──
             div { class: "row-buttons",
                 button {
                     class: "primary",
@@ -317,16 +275,14 @@ pub fn Payments(props: PaymentsProps) -> Element {
                         show_new_payment.set(true);
                         show_pending_income.set(false);
                     },
-                    Icon { name: "add", class: "icon" }
                     "Registra nuevo pago"
                 }
                 button {
-                    class: if show_pending_income() { "primary" } else { "secondary" },
+                    class: "secondary",
                     onclick: move |_| {
                         show_pending_income.set(true);
                         show_new_payment.set(false);
                     },
-                    Icon { name: "income", class: "icon" }
                     "Registrar por recibir"
                 }
             }
@@ -334,409 +290,411 @@ pub fn Payments(props: PaymentsProps) -> Element {
             // ── Historial de pagos por día ──
             PaymentEntry { state }
 
-            // ── Formulario: Nuevo pago ──
+            // ── Modal: Nuevo pago ──
             if show_new_payment() {
-                div { class: "card",
-                    h3 { "Nuevo pago" }
-                    p { class: "muted", "Registra una deuda o pago. Solo completa lo necesario." }
+                div { class: "overlay", role: "dialog", aria_label: "Registrar pago",
+                    div { class: "modal",
+                        h3 { "Nuevo pago" }
 
-                    label { class: "field-label", "Nombre" }
-                    input {
-                        class: "text-input",
-                        value: "{payment_name}",
-                        placeholder: "Ej. Luz / Fiado tienda",
-                        maxlength: "40",
-                        oninput: move |event| { state.write().payment_name = event.value(); },
-                    }
-
-                    // Método
-                    label { class: "field-label", "Método" }
-                    div { class: "category-grid two",
-                        for method in methods {
-                            MethodChip {
-                                method,
-                                icon: match method {
-                                    PaymentMethod::Cashea => "cashea",
-                                    PaymentMethod::Transfer => "transfer",
-                                    PaymentMethod::Cash => "cash",
-                                    PaymentMethod::CreditCard => "card",
-                                    PaymentMethod::Other => "other",
-                                },
-                                active: payment_method == method,
-                                state,
-                            }
-                        }
-                    }
-
-                    // Importe (no para Cashea)
-                    if payment_method != PaymentMethod::Cashea {
-                        label { class: "field-label", "{amount_label}" }
-                        input {
-                            class: "amount-input",
-                            value: "{amount_display}",
-                            inputmode: "numeric",
-                            placeholder: "0.00",
-                            oninput: move |event| {
-                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                                state.write().payment_amount = digits;
-                            },
-                        }
-                    }
-
-                    // Moneda
-                    label { class: "field-label", "Moneda" }
-                    div { class: "category-grid two",
-                        button {
-                            class: if entry_currency == EntryCurrency::Usd { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().set_entry_currency(EntryCurrency::Usd),
-                            "USD"
-                        }
-                        button {
-                            class: if entry_currency == EntryCurrency::Ves { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().set_entry_currency(EntryCurrency::Ves),
-                            "Bs"
-                        }
-                    }
-
-                    // Cashea
-                    if payment_method == PaymentMethod::Cashea {
-                        p { class: "muted", "Cashea: inicial + cuotas cada 14 días (sin interés)." }
-                        label { class: "field-label", "Fecha de compra" }
-                        input {
-                            class: "text-input",
-                            r#type: "date",
-                            value: "{cashea_purchase_date}",
-                            oninput: move |event| { state.write().cashea_purchase_date = event.value(); },
-                        }
-                        label { class: "field-label", "Pago inicial" }
-                        input {
-                            class: "amount-input",
-                            value: "{format_cents_input(&cashea_initial, entry_currency.code())}",
-                            inputmode: "numeric",
-                            placeholder: "0.00 (puede ser 0)",
-                            oninput: move |event| {
-                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                                let mut s = state.write();
-                                s.cashea_initial = digits;
-                                s.sync_cashea_total();
-                            },
-                        }
-                        label { class: "field-label", "Cantidad de cuotas" }
-                        input {
-                            class: "text-input",
-                            value: "{cashea_installments}",
-                            inputmode: "numeric",
-                            placeholder: "3",
-                            maxlength: "2",
-                            oninput: move |event| {
-                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                                let mut s = state.write();
-                                s.cashea_installments = digits;
-                                s.sync_cashea_total();
-                            },
-                        }
-                        label { class: "field-label", "Monto de cada cuota" }
-                        input {
-                            class: "amount-input",
-                            value: "{format_cents_input(&cashea_installment, entry_currency.code())}",
-                            inputmode: "numeric",
-                            placeholder: "0.00",
-                            oninput: move |event| {
-                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                                let mut s = state.write();
-                                s.cashea_installment = digits;
-                                s.sync_cashea_total();
-                            },
-                        }
-                        p { class: "muted", "Total: {format_cents_input(&cashea_total.to_string(), entry_currency.code())}" }
-                    } else if payment_method == PaymentMethod::CreditCard {
-                        p { class: "muted", "Tarjeta de crédito: registra corte y día límite. El monto puede quedar en 0 y actualizarse después." }
-                        label { class: "field-label", "Día de corte" }
-                        input {
-                            class: "text-input",
-                            value: "{credit_closing_day}",
-                            inputmode: "numeric",
-                            placeholder: "20",
-                            maxlength: "2",
-                            oninput: move |event| {
-                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                                state.write().credit_closing_day = digits;
-                            },
-                        }
-                        label { class: "field-label", "Día límite de pago" }
-                        input {
-                            class: "text-input",
-                            value: "{credit_due_day}",
-                            inputmode: "numeric",
-                            placeholder: "15",
-                            maxlength: "2",
-                            oninput: move |event| {
-                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                                state.write().credit_due_day = digits;
-                            },
-                        }
-                    } else {
-                        label { class: "field-label", "Vencimiento" }
-                        div { class: "category-grid three",
-                            button {
-                                class: if !payment_no_due && payment_kind == PaymentKind::Monthly { "chip active" } else { "chip" },
-                                onclick: move |_| {
-                                    let mut s = state.write();
-                                    s.payment_no_due = false;
-                                    s.payment_kind = PaymentKind::Monthly;
-                                },
-                                "Mensual"
-                            }
-                            button {
-                                class: if !payment_no_due && payment_kind == PaymentKind::OneTime { "chip active" } else { "chip" },
-                                onclick: move |_| {
-                                    let mut s = state.write();
-                                    s.payment_no_due = false;
-                                    s.payment_kind = PaymentKind::OneTime;
-                                },
-                                "Fecha única"
-                            }
-                            button {
-                                class: if payment_no_due { "chip active" } else { "chip" },
-                                onclick: move |_| {
-                                    let mut s = state.write();
-                                    s.payment_no_due = true;
-                                },
-                                "Sin fecha"
-                            }
-                        }
-
-                        if payment_no_due {
-                            p { class: "muted", "Sin fecha de vencimiento. Queda pendiente hasta que la marques como pagada (ej. fiado/deuda)." }
-                        } else if payment_kind == PaymentKind::Monthly {
-                            if !payment_due_day_last {
-                                label { class: "field-label", "Día del mes" }
-                                input {
-                                    class: "text-input",
-                                    value: "{payment_date}",
-                                    inputmode: "numeric",
-                                    placeholder: "25",
-                                    maxlength: "2",
-                                    oninput: move |event| { state.write().payment_day = event.value(); },
-                                }
-                            }
-                            div { class: "row-buttons",
-                                button {
-                                    class: if payment_due_day_last { "chip active" } else { "chip" },
-                                    onclick: move |_| {
-                                        let mut s = state.write();
-                                        s.payment_due_day_last = !s.payment_due_day_last;
-                                    },
-                                    "Último día del mes"
-                                }
-                                button {
-                                    class: if payment_start_next_month { "chip active" } else { "chip" },
-                                    onclick: move |_| {
-                                        let mut s = state.write();
-                                        s.payment_start_next_month = !s.payment_start_next_month;
-                                    },
-                                    "Empieza el mes que viene"
-                                }
-                            }
-                        } else {
-                            label { class: "field-label", "Fecha" }
+                        div { class: "modal-body",
+                            label { class: "field-label", "Nombre" }
                             input {
                                 class: "text-input",
-                                r#type: "date",
-                                value: "{payment_date}",
-                                oninput: move |event| { state.write().payment_date = event.value(); },
+                                value: "{payment_name}",
+                                placeholder: "Ej. Luz / Fiado tienda",
+                                maxlength: "40",
+                                oninput: move |event| { state.write().payment_name = event.value(); },
                             }
-                            p { class: "date-hint", "Formato: dd/mm/aaaa." }
-                        }
-                    }
 
-                    // Categoría
-                    label { class: "field-label", "Categoría" }
-                    div { class: "category-grid",
-                        for chip in chips {
-                            CategoryChip { ..chip }
-                        }
-                    }
-
-                    // Nota
-                    label { class: "field-label", "Nota (opcional)" }
-                    input {
-                        class: "text-input",
-                        value: "{payment_note}",
-                        placeholder: "Ej. fiado tienda / cuota 3/6",
-                        maxlength: "200",
-                        oninput: move |event| { state.write().payment_note = event.value(); },
-                    }
-
-                    if let Some(message) = &feedback {
-                        p { class: "feedback", "{message}" }
-                    }
-                    button { class: "primary wide", onclick: move |_| state.write().add_payment(),
-                        "Crear pago"
-                    }
-                    button { class: "secondary wide", onclick: move |_| show_new_payment.set(false),
-                        "Cancelar"
-                    }
-                }
-            }
-
-            // ── Formulario: Por recibir ──
-            if show_pending_income() {
-                div { class: "card",
-                    h3 { "Por recibir" }
-                    p { class: "muted", "Cuando alguien te debe plata, anótalo aquí y marca como recibido al cobrarlo." }
-
-                    label { class: "field-label", "Nombre del cobro" }
-                    input {
-                        class: "text-input",
-                        value: "{pending_income_name}",
-                        placeholder: "Ej. Juan . fiado",
-                        maxlength: "60",
-                        oninput: move |event| { state.write().pending_income_name = event.value(); },
-                    }
-
-                    label { class: "field-label", "Monto" }
-                    input {
-                        class: "amount-input",
-                        value: "{format_cents_input(&pending_income_amount, pending_income_currency.code())}",
-                        inputmode: "numeric",
-                        placeholder: "0.00",
-                        oninput: move |event| {
-                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                            state.write().pending_income_amount = digits;
-                        },
-                    }
-
-                    label { class: "field-label", "Moneda" }
-                    div { class: "category-grid two",
-                        button {
-                            class: if pending_income_currency == EntryCurrency::Usd { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().pending_income_currency = EntryCurrency::Usd,
-                            "USD"
-                        }
-                        button {
-                            class: if pending_income_currency == EntryCurrency::Ves { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().pending_income_currency = EntryCurrency::Ves,
-                            "Bs"
-                        }
-                    }
-
-                    label { class: "field-label", "Cómo te van a pagar" }
-                    div { class: "category-grid two",
-                        button {
-                            class: if pending_income_method == MovementMethod::Cash { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().pending_income_method = MovementMethod::Cash,
-                            Icon { name: "cash", class: "chip-icon" }
-                            span { "Efectivo" }
-                        }
-                        button {
-                            class: if pending_income_method == MovementMethod::BankTransfer { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().pending_income_method = MovementMethod::BankTransfer,
-                            Icon { name: "transfer", class: "chip-icon" }
-                            span { "Transferencia" }
-                        }
-                        button {
-                            class: if pending_income_method == MovementMethod::Other { "chip active" } else { "chip" },
-                            onclick: move |_| state.write().pending_income_method = MovementMethod::Other,
-                            Icon { name: "other", class: "chip-icon" }
-                            span { "Otro" }
-                        }
-                    }
-
-                    label { class: "field-label", "Nota (opcional)" }
-                    input {
-                        class: "text-input",
-                        value: "{pending_income_note}",
-                        placeholder: "Ej. pago semanal",
-                        maxlength: "200",
-                        oninput: move |event| { state.write().pending_income_note = event.value(); },
-                    }
-
-                    button {
-                        class: "primary wide",
-                        onclick: move |_| state.write().add_pending_income(),
-                        "+ Agregar cobro pendiente"
-                    }
-                    button { class: "secondary wide", onclick: move |_| show_pending_income.set(false),
-                        "Cancelar"
-                    }
-
-                    // Lista de cobros pendientes
-                    if !pending_incomes.is_empty() {
-                        div { class: "card",
-                            h3 { "Cobros pendientes" }
-                            for item in pending_incomes.iter().map(|i| i.clone()) {
-                                div { class: "expense-row",
-                                    div { class: "expense-icon",
-                                        Icon { name: "income", class: "row-icon" }
-                                    }
-                                    div { class: "expense-info",
-                                        strong { "{item.name}" }
-                                        small { class: "muted", "{item.currency.code()} . {item.method.label()}" }
-                                        if !item.note.is_empty() {
-                                            small { class: "muted", "{item.note}" }
-                                        }
-                                    }
-                                    div { class: "expense-amounts",
-                                        span { class: "expense-amount", "{crate::state::money_in(item.amount_cents, item.currency.code())}" }
-                                    }
-                                    div { class: "expense-actions",
-                                        button {
-                                            class: "chip small",
-                                            onclick: move |_| state.write().request_receive_income(item.id),
-                                            "Recibir"
-                                        }
-                                        button {
-                                            class: "icon-button",
-                                            aria_label: "Eliminar cobro pendiente",
-                                            onclick: move |_| state.write().remove_pending_income(item.id),
-                                            Icon { name: "close", class: "icon" }
-                                        }
+                            label { class: "field-label", "Método" }
+                            div { class: "category-grid two",
+                                for method in methods {
+                                    MethodChip {
+                                        method,
+                                        icon: match method {
+                                            PaymentMethod::Cashea => "cashea",
+                                            PaymentMethod::Transfer => "transfer",
+                                            PaymentMethod::Cash => "cash",
+                                            PaymentMethod::CreditCard => "card",
+                                            PaymentMethod::Other => "other",
+                                        },
+                                        active: payment_method == method,
+                                        state,
                                     }
                                 }
                             }
-                        }
-                    }
-                }
-            }
 
-            // ── Lista de pagos existentes ──
-            if !payment_rows.is_empty() {
-                div { class: "card",
-                    h3 { "Pagos por hacer" }
-                    p { class: "muted",
-                        "Los mensuales se programan de nuevo al pagarlos; los de fecha única quedan marcados como pagados."
-                    }
-                    for row in payment_rows.iter().cloned() {
-                        div { class: "payment-row",
-                            div { class: "grow",
-                                strong { "{row.name}" }
-                                small { class: "muted", "{row.schedule}" }
-                                small { class: "muted", "{row.detail}" }
+                            if payment_method != PaymentMethod::Cashea {
+                                label { class: "field-label", "{amount_label}" }
+                                input {
+                                    class: "amount-input",
+                                    value: "{amount_display}",
+                                    inputmode: "numeric",
+                                    placeholder: "0.00",
+                                    oninput: move |event| {
+                                        let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                        state.write().payment_amount = digits;
+                                    },
+                                }
                             }
-                            span { class: "expense-amount", "{row.amount_usd}" }
-                            if let Some(secondary) = &row.secondary {
-                                small { class: "muted", "({secondary})" }
-                            }
-                            if !row.is_paid {
+
+                            label { class: "field-label", "Moneda" }
+                            div { class: "category-grid two",
                                 button {
-                                    class: "primary small",
-                                    onclick: move |_| state.write().request_payment(row.id),
-                                    "Pagar"
+                                    class: if entry_currency == EntryCurrency::Usd { "chip active" } else { "chip" },
+                                    onclick: move |_| state.write().set_entry_currency(EntryCurrency::Usd),
+                                    "USD"
+                                }
+                                button {
+                                    class: if entry_currency == EntryCurrency::Ves { "chip active" } else { "chip" },
+                                    onclick: move |_| state.write().set_entry_currency(EntryCurrency::Ves),
+                                    "Bs"
                                 }
                             }
-                            button {
-                                class: "icon-button",
-                                aria_label: "Eliminar pago",
-                                onclick: move |_| state.write().request_remove_payment(row.id),
-                                Icon { name: "close", class: "icon" }
+
+                            if payment_method == PaymentMethod::Cashea {
+                                p { class: "muted", "Cashea: inicial + cuotas cada 14 días (sin interés)." }
+                                label { class: "field-label", "Fecha de compra" }
+                                input {
+                                    class: "text-input",
+                                    r#type: "date",
+                                    value: "{cashea_purchase_date}",
+                                    oninput: move |event| { state.write().cashea_purchase_date = event.value(); },
+                                }
+                                label { class: "field-label", "Pago inicial" }
+                                input {
+                                    class: "amount-input",
+                                    value: "{format_cents_input(&cashea_initial, entry_currency.code())}",
+                                    inputmode: "numeric",
+                                    placeholder: "0.00 (puede ser 0)",
+                                    oninput: move |event| {
+                                        let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                        let mut s = state.write();
+                                        s.cashea_initial = digits;
+                                        s.sync_cashea_total();
+                                    },
+                                }
+                                label { class: "field-label", "Cantidad de cuotas" }
+                                input {
+                                    class: "text-input",
+                                    value: "{cashea_installments}",
+                                    inputmode: "numeric",
+                                    placeholder: "3",
+                                    maxlength: "2",
+                                    oninput: move |event| {
+                                        let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                        let mut s = state.write();
+                                        s.cashea_installments = digits;
+                                        s.sync_cashea_total();
+                                    },
+                                }
+                                label { class: "field-label", "Monto de cada cuota" }
+                                input {
+                                    class: "amount-input",
+                                    value: "{format_cents_input(&cashea_installment, entry_currency.code())}",
+                                    inputmode: "numeric",
+                                    placeholder: "0.00",
+                                    oninput: move |event| {
+                                        let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                        let mut s = state.write();
+                                        s.cashea_installment = digits;
+                                        s.sync_cashea_total();
+                                    },
+                                }
+                                p { class: "muted", "Total: {format_cents_input(&cashea_total.to_string(), entry_currency.code())}" }
+                            } else if payment_method == PaymentMethod::CreditCard {
+                                p { class: "muted", "Tarjeta de crédito: registra corte y día límite. El monto puede quedar en 0 y actualizarse después." }
+                                label { class: "field-label", "Día de corte" }
+                                input {
+                                    class: "text-input",
+                                    value: "{credit_closing_day}",
+                                    inputmode: "numeric",
+                                    placeholder: "20",
+                                    maxlength: "2",
+                                    oninput: move |event| {
+                                        let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                        state.write().credit_closing_day = digits;
+                                    },
+                                }
+                                label { class: "field-label", "Día límite de pago" }
+                                input {
+                                    class: "text-input",
+                                    value: "{credit_due_day}",
+                                    inputmode: "numeric",
+                                    placeholder: "15",
+                                    maxlength: "2",
+                                    oninput: move |event| {
+                                        let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                        state.write().credit_due_day = digits;
+                                    },
+                                }
+                            } else {
+                                label { class: "field-label", "Vencimiento" }
+                                div { class: "category-grid three",
+                                    button {
+                                        class: if !payment_no_due && payment_kind == PaymentKind::Monthly { "chip active" } else { "chip" },
+                                        onclick: move |_| {
+                                            let mut s = state.write();
+                                            s.payment_no_due = false;
+                                            s.payment_kind = PaymentKind::Monthly;
+                                        },
+                                        "Mensual"
+                                    }
+                                    button {
+                                        class: if !payment_no_due && payment_kind == PaymentKind::OneTime { "chip active" } else { "chip" },
+                                        onclick: move |_| {
+                                            let mut s = state.write();
+                                            s.payment_no_due = false;
+                                            s.payment_kind = PaymentKind::OneTime;
+                                        },
+                                        "Fecha única"
+                                    }
+                                    button {
+                                        class: if payment_no_due { "chip active" } else { "chip" },
+                                        onclick: move |_| {
+                                            let mut s = state.write();
+                                            s.payment_no_due = true;
+                                        },
+                                        "Sin fecha"
+                                    }
+                                }
+
+                                if payment_no_due {
+                                    p { class: "muted", "Sin fecha de vencimiento. Queda pendiente hasta que la marques como pagada (ej. fiado/deuda)." }
+                                } else if payment_kind == PaymentKind::Monthly {
+                                    if !payment_due_day_last {
+                                        label { class: "field-label", "Día del mes" }
+                                        input {
+                                            class: "text-input",
+                                            value: "{payment_date}",
+                                            inputmode: "numeric",
+                                            placeholder: "25",
+                                            maxlength: "2",
+                                            oninput: move |event| { state.write().payment_day = event.value(); },
+                                        }
+                                    }
+                                    div { class: "row-buttons",
+                                        button {
+                                            class: if payment_due_day_last { "chip active" } else { "chip" },
+                                            onclick: move |_| {
+                                                let mut s = state.write();
+                                                s.payment_due_day_last = !s.payment_due_day_last;
+                                            },
+                                            "Último día del mes"
+                                        }
+                                        button {
+                                            class: if payment_start_next_month { "chip active" } else { "chip" },
+                                            onclick: move |_| {
+                                                let mut s = state.write();
+                                                s.payment_start_next_month = !s.payment_start_next_month;
+                                            },
+                                            "Empieza el mes que viene"
+                                        }
+                                    }
+                                } else {
+                                    label { class: "field-label", "Fecha" }
+                                    input {
+                                        class: "text-input",
+                                        r#type: "date",
+                                        value: "{payment_date}",
+                                        oninput: move |event| { state.write().payment_date = event.value(); },
+                                    }
+                                    p { class: "date-hint", "Formato: dd/mm/aaaa." }
+                                }
+                            }
+
+                            label { class: "field-label", "Categoría" }
+                            div { class: "category-grid",
+                                for chip in chips {
+                                    CategoryChip { ..chip }
+                                }
+                            }
+
+                            label { class: "field-label", "Nota (opcional)" }
+                            input {
+                                class: "text-input",
+                                value: "{payment_note}",
+                                placeholder: "Ej. fiado tienda / cuota 3/6",
+                                maxlength: "200",
+                                oninput: move |event| { state.write().payment_note = event.value(); },
+                            }
+
+                            if let Some(message) = &feedback {
+                                p { class: "feedback", "{message}" }
+                            }
+                            button { class: "primary wide", onclick: move |_| state.write().add_payment(),
+                                "Crear pago"
+                            }
+                            button { class: "secondary wide", onclick: move |_| show_new_payment.set(false),
+                                "Cancelar"
                             }
                         }
                     }
                 }
-            } else if !show_new_payment() && !show_pending_income() {
-                div { class: "card",
-                    p { class: "muted", "Aún no tienes pagos registrados." }
+            }
+
+            // ── Modal: Por recibir ──
+            if show_pending_income() {
+                div { class: "overlay", role: "dialog", aria_label: "Registrar cobro",
+                    div { class: "modal",
+                        h3 { "Por recibir" }
+
+                        div { class: "modal-body",
+                            label { class: "field-label", "Nombre del cobro" }
+                            input {
+                                class: "text-input",
+                                value: "{pending_income_name}",
+                                placeholder: "Ej. Juan . fiado",
+                                maxlength: "60",
+                                oninput: move |event| { state.write().pending_income_name = event.value(); },
+                            }
+
+                            label { class: "field-label", "Monto" }
+                            input {
+                                class: "amount-input",
+                                value: "{format_cents_input(&pending_income_amount, pending_income_currency.code())}",
+                                inputmode: "numeric",
+                                placeholder: "0.00",
+                                oninput: move |event| {
+                                    let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                    state.write().pending_income_amount = digits;
+                                },
+                            }
+
+                            label { class: "field-label", "Moneda" }
+                            div { class: "category-grid two",
+                                button {
+                                    class: if pending_income_currency == EntryCurrency::Usd { "chip active" } else { "chip" },
+                                    onclick: move |_| state.write().pending_income_currency = EntryCurrency::Usd,
+                                    "USD"
+                                }
+                                button {
+                                    class: if pending_income_currency == EntryCurrency::Ves { "chip active" } else { "chip" },
+                                    onclick: move |_| state.write().pending_income_currency = EntryCurrency::Ves,
+                                    "Bs"
+                                }
+                            }
+
+                            label { class: "field-label", "Cómo te van a pagar" }
+                            div { class: "category-grid two",
+                                button {
+                                    class: if pending_income_method == MovementMethod::Cash { "chip active" } else { "chip" },
+                                    onclick: move |_| state.write().pending_income_method = MovementMethod::Cash,
+                                    Icon { name: "cash", class: "chip-icon" }
+                                    span { "Efectivo" }
+                                }
+                                button {
+                                    class: if pending_income_method == MovementMethod::BankTransfer { "chip active" } else { "chip" },
+                                    onclick: move |_| state.write().pending_income_method = MovementMethod::BankTransfer,
+                                    Icon { name: "transfer", class: "chip-icon" }
+                                    span { "Transferencia" }
+                                }
+                                button {
+                                    class: if pending_income_method == MovementMethod::Other { "chip active" } else { "chip" },
+                                    onclick: move |_| state.write().pending_income_method = MovementMethod::Other,
+                                    Icon { name: "other", class: "chip-icon" }
+                                    span { "Otro" }
+                                }
+                            }
+
+                            label { class: "field-label", "Nota (opcional)" }
+                            input {
+                                class: "text-input",
+                                value: "{pending_income_note}",
+                                placeholder: "Ej. pago semanal",
+                                maxlength: "200",
+                                oninput: move |event| { state.write().pending_income_note = event.value(); },
+                            }
+
+                            button {
+                                class: "primary wide",
+                                onclick: move |_| state.write().add_pending_income(),
+                                "+ Agregar cobro pendiente"
+                            }
+                            button { class: "secondary wide", onclick: move |_| show_pending_income.set(false),
+                                "Cancelar"
+                            }
+
+                            // Lista de cobros pendientes
+                            if !pending_incomes.is_empty() {
+                                div { class: "card",
+                                    h3 { "Cobros pendientes" }
+                                    for item in pending_incomes.iter().cloned() {
+                                        div { class: "expense-row",
+                                            div { class: "expense-icon",
+                                                Icon { name: "income", class: "row-icon" }
+                                            }
+                                            div { class: "expense-info",
+                                                strong { "{item.name}" }
+                                                small { class: "muted", "{item.currency.code()} . {item.method.label()}" }
+                                                if !item.note.is_empty() {
+                                                    small { class: "muted", "{item.note}" }
+                                                }
+                                            }
+                                            div { class: "expense-amounts",
+                                                span { class: "expense-amount", "{crate::state::money_in(item.amount_cents, item.currency.code())}" }
+                                            }
+                                            div { class: "expense-actions",
+                                                button {
+                                                    class: "chip small",
+                                                    onclick: move |_| state.write().request_receive_income(item.id),
+                                                    "Recibir"
+                                                }
+                                                button {
+                                                    class: "icon-button",
+                                                    aria_label: "Eliminar cobro pendiente",
+                                                    onclick: move |_| state.write().remove_pending_income(item.id),
+                                                    Icon { name: "close", class: "icon" }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Lista de pagos existentes (solo cuando no hay modal abierto) ──
+            if !show_new_payment() && !show_pending_income() {
+                if !payment_rows.is_empty() {
+                    div { class: "card",
+                        h3 { "Pagos por hacer" }
+                        p { class: "muted",
+                            "Los mensuales se programan de nuevo al pagarlos; los de fecha única quedan marcados como pagados."
+                        }
+                        for row in payment_rows.iter().cloned() {
+                            div { class: "payment-row",
+                                div { class: "grow",
+                                    strong { "{row.name}" }
+                                    small { class: "muted", "{row.schedule}" }
+                                    small { class: "muted", "{row.detail}" }
+                                }
+                                span { class: "expense-amount", "{row.amount_usd}" }
+                                if let Some(secondary) = &row.secondary {
+                                    small { class: "muted", "({secondary})" }
+                                }
+                                if !row.is_paid {
+                                    button {
+                                        class: "primary small",
+                                        onclick: move |_| state.write().request_payment(row.id),
+                                        "Pagar"
+                                    }
+                                }
+                                button {
+                                    class: "icon-button",
+                                    aria_label: "Eliminar pago",
+                                    onclick: move |_| state.write().request_remove_payment(row.id),
+                                    Icon { name: "close", class: "icon" }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    div { class: "card",
+                        p { class: "muted", "Aún no tienes pagos registrados." }
+                    }
                 }
             }
         }
