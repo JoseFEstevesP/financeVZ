@@ -174,10 +174,10 @@ pub fn Home(props: HomeProps) -> Element {
                     p { class: "secondary-amount", "{ves}" }
                 }
                 div { class: "row-buttons",
-                    button { class: "primary", onclick: move |_| app_state.write().set_view(View::AddIncome),
+                    button { class: "primary", onclick: move |_| app_state.write().set_view(View::IncomeEntry),
                         "+ Añadir ingreso"
                     }
-                    button { class: "chip", onclick: move |_| app_state.write().set_view(View::Income),
+                    button { class: "chip", onclick: move |_| app_state.write().set_view(View::IncomeEntry),
                         "Ver ingresos"
                     }
                 }
@@ -207,7 +207,7 @@ pub fn Home(props: HomeProps) -> Element {
                 }
                 button {
                     class: "link",
-                    onclick: move |_| app_state.write().set_view(View::Income),
+                    onclick: move |_| app_state.write().set_view(View::IncomeEntry),
                     "Ver ingresos →"
                 }
             }

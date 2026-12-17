@@ -2,6 +2,12 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.2.2] - 2026-12-17
+
+### Añadido
+
+- Enlace de Ingresos en Home apunta a la nueva página con formulario de registro y historial por día.
+
 ## [0.2.1] - 2026-12-17
 
 ### Añadido
