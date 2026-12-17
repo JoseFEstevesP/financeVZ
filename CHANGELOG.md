@@ -2,7 +2,7 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
-## [0.1.110] - 2026-12-17
+## [0.1.117] - 2026-12-17
 
 ### Añadido
 
@@ -11,6 +11,8 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ### Corregido
 
+- Botón "Buscar y descargar": el tag de GitHub, el `versionName` y el `versionCode` quedan alineados (0.1.117 → código 117). Antes el tag `v0.1.110` producía código 110 frente a los 116 instalados, así la app siempre respondía "Ya tienes la última versión instalada".
+- `build-release.sh` deriva el `versionCode` de la tercera parte de `VERSION` en lugar de incrementar un contador.
 - Modal de "Novedades de la versión": compara version_code en lugar de version_name.
 - Clippy: eliminado código muerto y limpiados imports.
 

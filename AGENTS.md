@@ -16,7 +16,7 @@
 ## Build Android
 
 - `bash scripts/build.sh [target]` lee `.env` (gitignorado; plantilla `.env.example`). `MODE=dev` → `build-android.sh` (debug); `MODE=prod` → `build-release.sh` (firma con `FINANCEVZ_KEYSTORE_PATH`, `FINANCEVZ_KEYSTORE_PASSWORD`, `FINANCEVZ_KEY_PASSWORD` y `FINANCEVZ_KEY_ALIAS`). Pasar de debug a release obliga a desinstalar la debug.
-- Los scripts incrementan `crates/finance-app/android/version-code.txt`, derivan `versionName = 0.1.<code>` y regeneran `updates/update.json` con `sha256`. `updates/` está en `.gitignore`: no edites `update.json` a mano. Los scripts **no** tocan `VERSION`, `CHANGELOG.md` ni `README.md`: sincronízalos a mano en cada release.
+- Los scripts de release derivan `versionName` de `VERSION` y `versionCode` de su tercera parte (`0.1.117` → `117`); el debug incrementa `version-code.txt` con `versionName = 0.1.<code>`. Regeneran `updates/update.json` con `sha256`. `updates/` está en `.gitignore`: no edites `update.json` a mano. Los scripts **no** tocan `VERSION`, `CHANGELOG.md` ni `README.md`: sincronízalos a mano en cada release. **El tag del release debe ser `v<VERSION>`** (tercera parte > versionCode instalado): la app deriva el código de la actualización desde el tag, si no coincide el botón de actualizar dice "ya tienes la última versión".
 - Servir actualizaciones localmente: `python3 scripts/serve-update.sh [puerto]`; en la app se escribe solo la raíz `http://IP:PUERTO` (sin `/update.json`).
 
 ## Release y APK Android
@@ -28,7 +28,7 @@
 - Si ya se subió con nombre equivocado, eliminarlo y volver a subir:
     `gh release delete-asset vX.Y.Z app-release.apk --yes`
     `gh release upload vX.Y.Z updates/financevz.apk --clobber`
-- Flujo de release: `MODE=prod bash scripts/build.sh` (firma e incrementa `version-code.txt` y regenera `updates/update.json`) → sincronizar `VERSION` y `CHANGELOG.md` a mano (los scripts no los tocan) → `git commit` → `git tag -a vX.Y.Z` → `git push --follow-tags` → crear release en GitHub publicado (no borrador) con el asset `financevz.apk`.
+- Flujo de release: sincronizar `VERSION` y `CHANGELOG.md` a mano (los scripts no los tocan) → `MODE=prod bash scripts/build.sh` (firma, escribe `versionCode` = tercera parte de `VERSION` en `version-code.txt` y regenera `updates/update.json`) → `git commit` → `git tag -a v<VERSION>` → `git push --follow-tags` → crear release en GitHub publicado (no borrador) con el asset `financevz.apk`.
 - `updates/` está en `.gitignore`: no edites `update.json` a mano ni lo commitees.
 
 ## Novedades de la versión (modal "Novedades")

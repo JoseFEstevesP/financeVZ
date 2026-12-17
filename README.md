@@ -89,7 +89,7 @@ Pon `MODE=prod` en `.env` para generar el APK firmado (ver [Build release firmad
 
 El script seleccionado:
 
-1. Incrementa el `versionCode` leyendo `crates/finance-app/android/version-code.txt` y deriva el `versionName` como `0.1.<code>`.
+1. Release: deriva el `versionName` de `VERSION` y el `versionCode` de su tercera parte (`0.1.117` → `117`), de modo que tag, nombre y código coinciden. Debug: incrementa `versionCode` leyendo `crates/finance-app/android/version-code.txt` y deriva el `versionName` como `0.1.<code>`.
 2. Copia la configuración XML de Android, el `MainActivity.kt` y el icono de marca al proyecto generado por `dx` (tras el build se inyecta también la dependencia `androidx.biometric` en el Gradle generado).
 3. Ejecuta `dx build --android -p finance-app --target <target>` y `gradlew assembleDebug` o `assembleRelease` según `MODE`.
 4. En build GitHub/debug copia el APK a `updates/financevz.apk`, escribe `updates/update.json` con su SHA-256 y actualiza el archivo de versión. En build F-Droid no escribe `updates/`.

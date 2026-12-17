@@ -38,8 +38,17 @@ UPDATES="$ROOT/updates"
 
 LAST_CODE="$(tr -d '[:space:]' < "$VERSION_FILE" 2>/dev/null || true)"
 [[ "$LAST_CODE" =~ ^[0-9]+$ ]] || LAST_CODE=1
-CODE=$((LAST_CODE + 1))
-VERSION_NAME="$(tr -d '[:space:]' < "$ROOT/VERSION" 2>/dev/null || echo "0.1.$CODE")"
+VERSION_NAME="$(tr -d '[:space:]' < "$ROOT/VERSION" 2>/dev/null || echo "0.1.$LAST_CODE")"
+# versionCode = tercera parte de VERSION (0.1.117 → 117) para que el tag de
+# GitHub, el versionName y el versionCode coincidan; la app instalada deriva el
+# código de la actualización desde el tag, así el botón de actualizar compara
+# bien. Si VERSION no tiene ese formato, se incrementa el contador.
+PATCH="${VERSION_NAME##*.}"
+if [[ "$PATCH" =~ ^[0-9]+$ ]] && (( PATCH > 0 )); then
+    CODE="$PATCH"
+else
+    CODE=$((LAST_CODE + 1))
+fi
 
 mkdir -p "$GEN/app/src/main/res/xml"
 if [ "$FDROID" = "1" ]; then
