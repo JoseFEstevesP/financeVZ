@@ -2,7 +2,6 @@
 /.gstack/
 /updates/
 /.env
-/keystore
 /manual/*.py
 /manual/*.mjs
 /manual/node_modules/
