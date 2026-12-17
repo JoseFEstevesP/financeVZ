@@ -87,6 +87,9 @@ fn App() -> Element {
     let abono_amount = snapshot.abono_amount.clone();
     let abono_currency = snapshot.abono_currency;
     let abono_feedback = snapshot.feedback.clone();
+    let pending_payment_info = snapshot.pending_payment_info();
+    let payment_pay_amount = snapshot.payment_pay_amount.clone();
+    let payment_feedback = snapshot.feedback.clone();
     let pending_restore = snapshot.pending_restore.clone();
     let restore_phase = snapshot.restore_phase;
     let show_whats_new = snapshot.show_whats_new;
@@ -250,6 +253,40 @@ fn App() -> Element {
                                 class: "primary grow",
                                 onclick: move |_| app_state.write().confirm_abono(),
                                 "Abonar"
+                            }
+                        }
+                    }
+                }
+            }
+            if let Some((name, remaining, currency_code)) = pending_payment_info {
+                div { class: "overlay", role: "dialog", aria_label: "Pagar",
+                    div { class: "modal",
+                        h3 { "Pagar {name}" }
+                        p { class: "muted", "Saldo pendiente: {crate::state::money_in(remaining, &currency_code)}" }
+                        label { class: "field-label", "Monto a pagar" }
+                        input {
+                            class: "amount-input",
+                            value: format_cents_input(&payment_pay_amount, &currency_code),
+                            inputmode: "numeric",
+                            placeholder: "0.00",
+                            oninput: move |event| {
+                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                app_state.write().payment_pay_amount = digits;
+                            },
+                        }
+                        if let Some(message) = payment_feedback {
+                            p { class: "feedback", "{message}" }
+                        }
+                        div { class: "row-buttons",
+                            button {
+                                class: "chip grow",
+                                onclick: move |_| app_state.write().cancel_payment(),
+                                "Cancelar"
+                            }
+                            button {
+                                class: "primary grow",
+                                onclick: move |_| app_state.write().confirm_payment(),
+                                "Pagar"
                             }
                         }
                     }

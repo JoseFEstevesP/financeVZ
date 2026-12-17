@@ -2,7 +2,11 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
-## [Unreleased]
+## [0.1.98] - 2026-12-16
+
+### Añadido
+
+- Pagos: al tocar "Pagar" se abre un modal con el monto precargado (saldo pendiente) que el usuario puede editar antes de confirmar.
 
 ## [0.1.97] - 2026-12-15
 

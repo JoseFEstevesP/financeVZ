@@ -300,7 +300,7 @@ pub fn Payments(props: PaymentsProps) -> Element {
                             if !row.done {
                                 button {
                                     class: "primary small",
-                                    onclick: move |_| state.write().pay_payment(row.id),
+                                    onclick: move |_| state.write().request_payment(row.id),
                                     if row.partial { "Pagar resto" } else { "Pagar" }
                                 }
                             }

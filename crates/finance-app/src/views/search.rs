@@ -329,7 +329,7 @@ pub fn Search(props: SearchProps) -> Element {
                                             DetailKind::Payment(id) => rsx! {
                                                 button {
                                                     class: "chip",
-                                                    onclick: move |_| app_state.write().pay_payment(id),
+                                                    onclick: move |_| app_state.write().request_payment(id),
                                                     "Pagar"
                                                 }
                                             },

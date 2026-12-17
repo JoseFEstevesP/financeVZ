@@ -221,6 +221,8 @@ pub struct AppState {
     pub pending_abono: Option<RecurringPaymentId>,
     pub abono_amount: String,
     pub abono_currency: EntryCurrency,
+    pub pending_payment: Option<RecurringPaymentId>,
+    pub payment_pay_amount: String,
     pub income_amount: String,
     pub income_date: String,
     pub income_rate_input: String,
@@ -347,6 +349,8 @@ impl AppState {
             pending_abono: None,
             abono_amount: String::new(),
             abono_currency: EntryCurrency::Usd,
+            pending_payment: None,
+            payment_pay_amount: String::new(),
             income_amount: String::new(),
             income_date: Local::now().date_naive().to_string(),
             income_rate_input: String::new(),
@@ -2202,7 +2206,8 @@ impl AppState {
         self.refresh();
     }
 
-    pub fn pay_payment(&mut self, id: RecurringPaymentId) {
+    /// Abre el modal de pago con el saldo pendiente precargado (editable).
+    pub fn request_payment(&mut self, id: RecurringPaymentId) {
         let Some(payment) = self
             .payments
             .iter()
@@ -2211,6 +2216,58 @@ impl AppState {
         else {
             return;
         };
+        let remaining = payment.remaining_cents();
+        if remaining <= 0 {
+            self.feedback = Some("Ese pago ya no tiene saldo pendiente".into());
+            return;
+        }
+        self.pending_payment = Some(id);
+        self.payment_pay_amount = remaining.to_string();
+        self.feedback = None;
+    }
+
+    pub fn cancel_payment(&mut self) {
+        self.pending_payment = None;
+        self.payment_pay_amount.clear();
+        self.feedback = None;
+    }
+
+    /// Nombre, saldo pendiente y código de moneda del pago seleccionado.
+    pub fn pending_payment_info(&self) -> Option<(String, i64, String)> {
+        let id = self.pending_payment?;
+        self.payments
+            .iter()
+            .find(|payment| payment.id == id)
+            .map(|payment| {
+                (
+                    payment.name.clone(),
+                    payment.remaining_cents(),
+                    payment.amount.currency().as_str().to_owned(),
+                )
+            })
+    }
+
+    /// Registra el pago usando el monto escrito (o el saldo pendiente si está
+    /// vacío). Nunca supera el saldo pendiente.
+    pub fn confirm_payment(&mut self) {
+        let Some(id) = self.pending_payment else {
+            return;
+        };
+        let Some(payment) = self
+            .payments
+            .iter()
+            .find(|payment| payment.id == id)
+            .cloned()
+        else {
+            self.pending_payment = None;
+            return;
+        };
+        let remaining = payment.remaining_cents();
+        if remaining <= 0 {
+            self.feedback = Some("Ese pago ya no tiene saldo pendiente".into());
+            self.pending_payment = None;
+            return;
+        }
         let now = Local::now();
         let (rate_day, rate_cents) = self.rate_for(now.date_naive()).unzip();
         let detail = payment.note.as_deref().unwrap_or("").trim();
@@ -2230,11 +2287,20 @@ impl AppState {
                 payment.method.label()
             )
         };
-        let paid_amount = payment.remaining_cents();
-        if paid_amount <= 0 {
-            self.feedback = Some("Ese pago ya no tiene saldo pendiente".into());
+        let input_cents = parse_cents(&self.payment_pay_amount).unwrap_or(remaining);
+        let pay_usd = if payment.amount.currency().as_str() == "VES" {
+            rate_cents
+                .and_then(|rate| ves_to_usd(input_cents, rate))
+                .unwrap_or(remaining)
+        } else {
+            input_cents
+        }
+        .min(remaining);
+        if pay_usd <= 0 {
+            self.feedback = Some("Escribe un monto válido, por ejemplo 5.00".into());
             return;
         }
+        let fully_paid = pay_usd >= remaining;
         let (original_amount_cents, original_currency) = if payment.paid_cents == 0 {
             (
                 payment.original_amount_cents,
@@ -2243,8 +2309,13 @@ impl AppState {
         } else {
             (None, None)
         };
+        let currency = payment.amount.currency().clone();
+        let Ok(amount) = Money::new(pay_usd, currency) else {
+            self.feedback = Some("No se pudo registrar el pago".into());
+            return;
+        };
         let new = NewExpense {
-            amount: Money::from_cents(paid_amount, payment.amount.currency().clone()),
+            amount,
             category_id: payment.category_id,
             account_id: None,
             note: Some(note),
@@ -2270,10 +2341,20 @@ impl AppState {
                     ActivityKind::PaymentPaid,
                     id.get(),
                     payment.name.clone(),
-                    paid_amount,
+                    pay_usd,
                     Some("USD"),
                 );
-                self.feedback = Some(format!("{} pagado y registrado", payment.name));
+                self.pending_payment = None;
+                self.payment_pay_amount.clear();
+                self.feedback = Some(if fully_paid {
+                    format!("{} pagado por completo", payment.name)
+                } else {
+                    format!(
+                        "{} pagado · restan {}",
+                        payment.name,
+                        money_usd(remaining - pay_usd)
+                    )
+                });
                 self.refresh();
             }
             Err(()) => self.feedback = Some("No se pudo registrar el pago".into()),
