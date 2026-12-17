@@ -13,6 +13,7 @@ pub mod method;
 pub mod money;
 pub mod recurring;
 pub mod report;
+pub mod shopping;
 pub mod transfer;
 
 pub use account::{Account, NewAccount};
@@ -38,4 +39,5 @@ pub use recurring::{
     NewRecurringPayment, PaymentMethod, PaymentStatus, RecurringKind, RecurringPayment,
 };
 pub use report::{CategoryTotal, MonthlyTotal, Report, build_income_report, build_report};
+pub use shopping::ShoppingItem;
 pub use transfer::{EditTransfer, NewTransfer, Transfer};

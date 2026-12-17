@@ -23,3 +23,4 @@ id_newtype!(AccountId);
 id_newtype!(CardId);
 id_newtype!(TransferId);
 id_newtype!(CardTopUpId);
+id_newtype!(ShoppingItemId);

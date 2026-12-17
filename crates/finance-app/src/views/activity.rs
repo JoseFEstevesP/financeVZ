@@ -69,18 +69,18 @@ pub fn Activity(props: ActivityProps) -> Element {
         let rate = state_read
             .rate_for(entry.occurred_at.with_timezone(&Local).date_naive())
             .map(|(_, r)| r);
-        let (usd_display, ves_display) = match entry.currency.as_deref() {
+        let (original_display, converted_display) = match entry.currency.as_deref() {
             Some("VES") => {
-                let ves = money_in(entry.amount_cents, "VES");
-                let usd = rate
+                let original = money_in(entry.amount_cents, "VES");
+                let converted = rate
                     .and_then(|r| ves_to_usd(entry.amount_cents, r))
                     .map(money_usd);
-                (usd, Some(ves))
+                (original, converted)
             }
             _ => {
-                let usd = Some(money_usd(entry.amount_cents));
-                let ves = rate.and_then(|r| money_ves(entry.amount_cents, r));
-                (usd, ves)
+                let original = money_usd(entry.amount_cents);
+                let converted = rate.and_then(|r| money_ves(entry.amount_cents, r));
+                (original, converted)
             }
         };
         if grouped.last().is_none_or(|(last_day, _)| last_day != &day) {
@@ -128,7 +128,7 @@ pub fn Activity(props: ActivityProps) -> Element {
                 for (day, items) in grouped {
                     div { class: "card",
                         h3 { "{day}" }
-                        for (entry, account_info, usd_display, ves_display) in items {
+                        for (entry, account_info, original_display, converted_display) in items {
                             div { class: "expense-row activity-row",
                                 div { class: "expense-icon",
                                     Icon { name: icon_for_kind(entry.kind), class: "row-icon" }
@@ -138,11 +138,9 @@ pub fn Activity(props: ActivityProps) -> Element {
                                     small { class: "muted", "{entry.summary}" }
                                 }
                                 div { class: "expense-amounts",
-                                    if let Some(usd) = &usd_display {
-                                        span { class: "expense-amount", "{usd}" }
-                                    }
-                                    if let Some(ves) = &ves_display {
-                                        small { class: "muted", "({ves})" }
+                                    span { class: "expense-amount", "{original_display}" }
+                                    if let Some(converted) = &converted_display {
+                                        small { class: "muted", "({converted})" }
                                     }
                                     if let Some((account_name, account_balance)) = account_info {
                                         small { class: "muted balance-after",

@@ -125,12 +125,13 @@ pub enum RestorePhase {
     Error,
 }
 
-pub fn whats_new_items() -> &'static [&'static str] {
-    &[
-        "Inicio: pagos pendientes debajo del resumen, con monto en USD y Bs (próximos por fecha y sin fecha).",
-        "Pagos en bolívares: el monto se muestra exacto (sin redondeo al cambiar de tasa).",
-        "Ajustes: opción para reportar errores o enviar sugerencias por correo.",
-        "Cuentas, tarjetas, transferencias y recargas con saldo real.",
+/// Novedades de la versión actual. Actualizar este texto en cada release
+/// para que el modal "Novedades de la versión" muestre los cambios reales.
+pub fn whats_new_items() -> Vec<String> {
+    vec![
+        "Pagos por recibir: anota cuándo alguien te debe plata (moneda y método elegibles), recibe con monto editable y se registra como ingreso.".to_owned(),
+        "Lista de compras: anota productos, ponles precio al comprar e ingresa todo en gastos de una vez.".to_owned(),
+        "APK firmado: código 101, versión 0.1.101.".to_owned(),
     ]
 }
 
@@ -160,6 +161,18 @@ pub struct ShoppingItem {
     pub name: String,
     pub quantity: String,
     pub price_cents: Option<i64>,
+    pub iva_cents: Option<i64>,
+    pub bought: bool,
+    pub bought_date: Option<String>,
+    pub category_id: Option<CategoryId>,
+    pub account_id: Option<AccountId>,
+    pub currency: EntryCurrency,
+}
+
+impl ShoppingItem {
+    pub fn total_cents(&self) -> i64 {
+        self.price_cents.unwrap_or(0) + self.iva_cents.unwrap_or(0)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -259,6 +272,7 @@ pub struct AppState {
     pub next_shopping_item_id: u64,
     pub shopping_item_name: String,
     pub shopping_item_quantity: String,
+    pub shopping_currency: EntryCurrency,
     pub income_amount: String,
     pub income_date: String,
     pub income_rate_input: String,
@@ -402,6 +416,7 @@ impl AppState {
             next_shopping_item_id: 1,
             shopping_item_name: String::new(),
             shopping_item_quantity: String::new(),
+            shopping_currency: EntryCurrency::Usd,
             income_amount: String::new(),
             income_date: Local::now().date_naive().to_string(),
             income_rate_input: String::new(),
@@ -2517,6 +2532,12 @@ impl AppState {
             name: self.shopping_item_name.trim().to_owned(),
             quantity: self.shopping_item_quantity.trim().to_owned(),
             price_cents: None,
+            iva_cents: None,
+            bought: false,
+            bought_date: None,
+            category_id: self.category_id,
+            account_id: None,
+            currency: self.shopping_currency,
         });
         self.shopping_item_name.clear();
         self.shopping_item_quantity.clear();
@@ -2525,6 +2546,57 @@ impl AppState {
 
     pub fn remove_shopping_item(&mut self, id: u64) {
         self.shopping_items.retain(|item| item.id != id);
+    }
+
+    pub fn edit_shopping_item_iva(&mut self, id: u64, iva: String) {
+        let Some(item) = self.shopping_items.iter_mut().find(|item| item.id == id) else {
+            return;
+        };
+        if iva.trim().is_empty() {
+            item.iva_cents = None;
+        } else {
+            let digits: String = iva.chars().filter(|c| c.is_ascii_digit()).collect();
+            item.iva_cents = if digits.is_empty() {
+                None
+            } else {
+                digits.parse::<i64>().ok().filter(|c| *c >= 0)
+            };
+        }
+    }
+
+    pub fn toggle_shopping_item_bought(&mut self, id: u64) {
+        let Some(item) = self.shopping_items.iter_mut().find(|item| item.id == id) else {
+            return;
+        };
+        item.bought = !item.bought;
+        if item.bought && item.bought_date.is_none() {
+            item.bought_date = Some(Local::now().date_naive().to_string());
+        }
+    }
+
+    pub fn set_shopping_item_date(&mut self, id: u64, date: String) {
+        let Some(item) = self.shopping_items.iter_mut().find(|item| item.id == id) else {
+            return;
+        };
+        item.bought_date = if date.trim().is_empty() {
+            None
+        } else {
+            Some(date.trim().to_owned())
+        };
+    }
+
+    pub fn set_shopping_item_category(&mut self, id: u64, category_id: Option<CategoryId>) {
+        let Some(item) = self.shopping_items.iter_mut().find(|item| item.id == id) else {
+            return;
+        };
+        item.category_id = category_id;
+    }
+
+    pub fn set_shopping_item_account(&mut self, id: u64, account_id: Option<AccountId>) {
+        let Some(item) = self.shopping_items.iter_mut().find(|item| item.id == id) else {
+            return;
+        };
+        item.account_id = account_id;
     }
 
     pub fn edit_shopping_item_price(&mut self, id: u64, price: String) {
@@ -2564,23 +2636,13 @@ impl AppState {
         let items_with_price: Vec<ShoppingItem> = self
             .shopping_items
             .iter()
-            .filter(|item| item.price_cents.is_some())
+            .filter(|item| item.price_cents.is_some() && item.bought)
             .cloned()
             .collect();
         if items_with_price.is_empty() {
-            self.feedback = Some("Agregá al menos un producto con precio".into());
+            self.feedback = Some("Agregá al menos un producto comprado con precio".into());
             return;
         }
-        let day = Local::now().date_naive();
-        let now = Local::now();
-        let (rate_day, rate_cents) = self.rate_for(day).unzip();
-        let Some(category_id) = self
-            .category_id
-            .or_else(|| self.categories.first().map(|c| c.id))
-        else {
-            self.feedback = Some("No hay categorías disponibles".into());
-            return;
-        };
         let Ok(currency) = Currency::new(DEFAULT_CURRENCY) else {
             self.feedback = Some("Error de moneda".into());
             return;
@@ -2588,38 +2650,50 @@ impl AppState {
         let mut created = 0;
         for item in &items_with_price {
             let price_cents = item.price_cents.unwrap();
-            let Some(usd_cents) = (match self.entry_currency {
-                EntryCurrency::Usd => Some(price_cents),
+            let iva_cents = item.iva_cents.unwrap_or(0);
+            let total_cents = price_cents + iva_cents;
+            let item_day = item
+                .bought_date
+                .as_deref()
+                .and_then(|d| chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").ok())
+                .unwrap_or_else(|| Local::now().date_naive());
+            let (rate_day, rate_cents) = self.rate_for(item_day).unzip();
+            let Some(usd_cents) = (match item.currency {
+                EntryCurrency::Usd => Some(total_cents),
                 EntryCurrency::Ves => match rate_cents {
-                    Some(rate) => ves_to_usd(price_cents, rate),
+                    Some(rate) => ves_to_usd(total_cents, rate),
                     None => None,
                 },
             }) else {
                 self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
                 return;
             };
+            let Some(item_category_id) = item.category_id else {
+                continue;
+            };
             let Ok(amount) = Money::new(usd_cents, currency.clone()) else {
                 continue;
             };
-            let note = if item.quantity.is_empty() {
-                Some(format!("Compra: {}", item.name))
+            let qty_suffix = if item.quantity.is_empty() {
+                String::new()
             } else {
-                Some(format!("Compra: {} ({})", item.name, item.quantity))
+                format!(" ({})", item.quantity)
             };
+            let note = Some(format!("Compra: {}{}", item.name, qty_suffix));
             let new = NewExpense {
                 amount,
-                category_id,
-                account_id: None,
+                category_id: item_category_id,
+                account_id: item.account_id,
                 note,
-                spent_at: now.fixed_offset(),
-                local_date: day,
+                spent_at: local_moment_at(item_day),
+                local_date: item_day,
                 evidence_path: None,
                 rate_cents,
                 rate_day: rate_day.map(|value| value.to_string()),
                 method: MovementMethod::Cash,
-                original_amount_cents: (self.entry_currency == EntryCurrency::Ves)
-                    .then_some(price_cents),
-                original_currency: (self.entry_currency == EntryCurrency::Ves)
+                original_amount_cents: (item.currency == EntryCurrency::Ves)
+                    .then_some(total_cents),
+                original_currency: (item.currency == EntryCurrency::Ves)
                     .then(|| "VES".to_owned()),
                 split_cash_cents: None,
                 split_transfer_cents: None,
@@ -2640,8 +2714,7 @@ impl AppState {
                 created += 1;
             }
         }
-        self.shopping_items
-            .retain(|item| item.price_cents.is_none());
+        self.shopping_items.retain(|item| !(item.bought && item.price_cents.is_some()));
         self.feedback = Some(if created == items_with_price.len() {
             format!("{} compra(s) registrada(s) en gastos", created)
         } else if created > 0 {

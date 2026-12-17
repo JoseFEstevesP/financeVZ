@@ -31,6 +31,23 @@
 - Flujo de release: `MODE=prod bash scripts/build.sh` (firma e incrementa `version-code.txt` y regenera `updates/update.json`) → sincronizar `VERSION` y `CHANGELOG.md` a mano (los scripts no los tocan) → `git commit` → `git tag -a vX.Y.Z` → `git push --follow-tags` → crear release en GitHub publicado (no borrador) con el asset `financevz.apk`.
 - `updates/` está en `.gitignore`: no edites `update.json` a mano ni lo commitees.
 
+## Novedades de la versión (modal "Novedades")
+
+El modal se muestra al iniciar la app cuando la versión cambia (`WHATS_NEW_SEEN_SETTING` ≠ `local_version().1`). Los items se leen de `crate::state::whats_new_items()` en `crates/finance-app/src/state.rs`.
+
+**En cada release, editar `whats_new_items()` con los cambios reales de esa versión:**
+
+```rust
+pub fn whats_new_items() -> Vec<String> {
+    vec![
+        "Novedad 1 de la versión X.Y.Z.".to_owned(),
+        "Novedad 2 de la versión X.Y.Z.".to_owned(),
+    ]
+}
+```
+
+La función devuelve `Vec<String>` (cambiada de slice estático en v0.1.101) para que sea fácil editar el texto en cada release. Después de editar, hacer commit y tag normalmente; el modal se mostrará automáticamente al instalar la nueva versión porque `seen_whats_new` será distinto de la versión actual.
+
 ## Migraciones
 
 - `finance-store/src/sqlite.rs` incluye las migraciones con `include_str!` y las registra en `MIGRATIONS`. Una nueva requiere **ambos**: crear `migrations/00NN_*.sql` y registrar `M::up(...)` en el array (actualmente 0001 a 0018).
