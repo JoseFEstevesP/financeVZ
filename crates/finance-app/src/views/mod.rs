@@ -12,5 +12,6 @@ pub mod payments;
 pub mod reports;
 pub mod search;
 pub mod settings;
+pub mod shopping_list;
 #[cfg(feature = "self-update")]
 pub mod update;

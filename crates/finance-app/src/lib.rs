@@ -18,6 +18,7 @@ use views::{
     account_transfer::Transfer, accounts::Accounts, activity::Activity, add::Add,
     add_income::AddIncome, card_topup::CardTopUp, cards::Cards, categories::Categories, home::Home,
     income::Incomes, payments::Payments, reports::Reports, search::Search, settings::Settings,
+    shopping_list::ShoppingList,
 };
 
 static APP_STATE: OnceLock<AppState> = OnceLock::new();
@@ -90,6 +91,10 @@ fn App() -> Element {
     let pending_payment_info = snapshot.pending_payment_info();
     let payment_pay_amount = snapshot.payment_pay_amount.clone();
     let payment_feedback = snapshot.feedback.clone();
+    let pending_income_id = snapshot.pending_receive_income;
+    let pending_income_modal = pending_income_id.and_then(|id| snapshot.pending_income_info(id));
+    let receive_amount = snapshot.receive_amount.clone();
+    let receive_feedback = snapshot.feedback.clone();
     let pending_restore = snapshot.pending_restore.clone();
     let restore_phase = snapshot.restore_phase;
     let show_whats_new = snapshot.show_whats_new;
@@ -162,6 +167,7 @@ fn App() -> Element {
         View::Cards => rsx! { Cards { state: app_state } },
         View::Transfer => rsx! { Transfer { state: app_state } },
         View::CardTopUp => rsx! { CardTopUp { state: app_state } },
+        View::ShoppingList => rsx! { ShoppingList { state: app_state } },
     };
 
     rsx! {
@@ -287,6 +293,40 @@ fn App() -> Element {
                                 class: "primary grow",
                                 onclick: move |_| app_state.write().confirm_payment(),
                                 "Pagar"
+                            }
+                        }
+                    }
+                }
+            }
+            if let Some((name, amount_cents, currency_code)) = pending_income_modal {
+                div { class: "overlay", role: "dialog", aria_label: "Recibir ingreso",
+                    div { class: "modal",
+                        h3 { "Recibir: {name}" }
+                        p { class: "muted", "Monto pendiente: {crate::state::money_in(amount_cents, &currency_code)}" }
+                        label { class: "field-label", "Monto recibido" }
+                        input {
+                            class: "amount-input",
+                            value: format_cents_input(&receive_amount, &currency_code),
+                            inputmode: "numeric",
+                            placeholder: "0.00",
+                            oninput: move |event| {
+                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                app_state.write().receive_amount = digits;
+                            },
+                        }
+                        if let Some(message) = receive_feedback {
+                            p { class: "feedback", "{message}" }
+                        }
+                        div { class: "row-buttons",
+                            button {
+                                class: "chip grow",
+                                onclick: move |_| app_state.write().cancel_receive_income(),
+                                "Cancelar"
+                            }
+                            button {
+                                class: "primary grow",
+                                onclick: move |_| app_state.write().confirm_receive_income(),
+                                "Recibir"
                             }
                         }
                     }
@@ -428,6 +468,7 @@ fn App() -> Element {
                     ("Tarjetas", "card", View::Cards),
                     ("Transferir", "transfer", View::Transfer),
                     ("Recargar", "card", View::CardTopUp),
+                    ("Compras", "cart", View::ShoppingList),
                     ("Buscar", "search", View::Search),
                     ("Historial", "note", View::Activity),
                 ],
