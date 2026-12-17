@@ -79,7 +79,7 @@ pub fn Add(props: AddProps) -> Element {
                         category_icon,
                         amount_usd: money_usd(expense.amount.cents()),
                         converted: converted.flatten(),
-                        time: expense.spent_at.format("%H:%M").to_string(),
+                        time: expense.spent_at.format("%I:%M %p").to_string(),
                     }
                 })
                 .collect();
