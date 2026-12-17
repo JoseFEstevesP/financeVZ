@@ -131,6 +131,16 @@ pub fn Payments(props: PaymentsProps) -> Element {
     let rows: Vec<PaymentRow> = snapshot
         .payments
         .iter()
+        .filter(|payment| {
+            let status = payment.status(today);
+            let is_done = status == PaymentStatus::Paid
+                || (!payment.is_one_time()
+                    && !payment.no_due_date
+                    && payment.last_paid_period == Some((today.year(), today.month())));
+            // Los pagos de fecha única o sin fecha desaparecen al pagarse;
+            // los mensuales pagados este mes siguen visibles como "Pagado este mes".
+            !(is_done && (payment.is_one_time() || payment.no_due_date))
+        })
         .map(|payment| {
             let status = payment.status(today);
             let schedule = if payment.no_due_date {
