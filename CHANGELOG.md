@@ -2,13 +2,13 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
-## [0.2.3] - 2026-12-17
+## [0.1.105] - 2026-12-17
 
 ### Corregido
 
 - Error crítico en la verificación de actualizaciones: `load_update_available` parseaba el `version_name` (ej. "0.2.2") extrayendo solo el parche (2) y lo comparaba contra el `versionCode` de Gradle (ej. 109), por lo que nunca detectaba una versión nueva. Ahora retorna directamente el valor ya validado por `check_update_available`.
 
-## [0.2.2] - 2026-12-17
+## [0.2.3] - 2026-12-17
 
 ### Añadido
 
