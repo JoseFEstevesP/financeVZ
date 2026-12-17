@@ -5,7 +5,7 @@ use finance_core::{CategoryId, format_cents_input, format_rate};
 use crate::{
     components::{
         icon::{Icon, icon_for_category},
-        method::{MethodChips, MethodTarget},
+        method::{AccountPicker, MethodChips, MethodTarget},
     },
     state::{AppState, EntryCurrency, money_usd, money_ves},
 };
@@ -137,6 +137,8 @@ pub fn Add(props: AddProps) -> Element {
             .collect()
     };
 
+    let expense_uses_account = state.read().expense_method.uses_account();
+
     rsx! {
         div { class: "page",
             button {
@@ -212,6 +214,9 @@ pub fn Add(props: AddProps) -> Element {
 
                         // 3. Tipo de movimiento
                         MethodChips { state, target: MethodTarget::Expense }
+                        if expense_uses_account {
+                            AccountPicker { state, target: MethodTarget::Expense }
+                        }
 
                         // 4. Categoría
                         label { class: "field-label", "Categoría" }

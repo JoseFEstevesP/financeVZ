@@ -2,6 +2,12 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.118] - 2026-12-17
+
+### Corregido
+
+- Gastos e Ingresos: al elegir Efectivo, Banco o Transferencia ahora aparece el selector de cuenta («Cuenta de origen» / «Cuenta de destino»). El componente existía pero no se renderizaba en estos formularios, así que la cuenta se guardaba siempre como vacía.
+
 ## [0.1.117] - 2026-12-17
 
 ### Añadido

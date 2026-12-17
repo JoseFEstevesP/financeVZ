@@ -5,7 +5,7 @@ use finance_core::{CategoryId, format_cents_input, format_rate};
 use crate::{
     components::{
         icon::{Icon, icon_for_category},
-        method::{MethodChips, MethodTarget},
+        method::{AccountPicker, MethodChips, MethodTarget},
     },
     state::{AppState, EntryCurrency, money_usd, money_ves},
 };
@@ -121,6 +121,8 @@ pub fn IncomeEntry(props: IncomeEntryProps) -> Element {
         )
     };
 
+    let income_uses_account = state.read().income_method.uses_account();
+
     let chips: Vec<IncomeChipProps> = {
         let s = state.read();
         s.income_categories
@@ -210,6 +212,9 @@ pub fn IncomeEntry(props: IncomeEntryProps) -> Element {
 
                             // 3. Tipo de movimiento
                             MethodChips { state, target: MethodTarget::Income }
+                            if income_uses_account {
+                                AccountPicker { state, target: MethodTarget::Income }
+                            }
 
                             // 4. Categoría
                             label { class: "field-label", "Categoría" }
