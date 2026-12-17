@@ -1,13 +1,13 @@
 use chrono::{Local, NaiveDate};
 use dioxus::prelude::*;
-use finance_core::{CategoryId, MovementMethod, format_cents_input, format_rate};
+use finance_core::{CategoryId, format_cents_input, format_rate};
 
 use crate::{
     components::{
         icon::{Icon, icon_for_category},
-        method::{AccountPicker, MethodChips, MethodTarget},
+        method::{MethodChips, MethodTarget},
     },
-    state::{AppState, EntryCurrency, money_usd, money_ves, parse_cents},
+    state::{AppState, EntryCurrency, money_usd, money_ves},
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -39,220 +39,279 @@ fn Chip(props: ChipProps) -> Element {
     }
 }
 
+/// Datos precargados para una fila del historial de gastos por día.
+struct ExpenseRow {
+    category_name: String,
+    category_icon: &'static str,
+    amount_usd: String,
+    converted: Option<String>,
+    time: String,
+}
+
+/// Vista de Gastos: botón Registrar que abre un modal con el formulario,
+/// y debajo una tabla con los gastos registrados por día (historial).
 #[component]
 pub fn Add(props: AddProps) -> Element {
     let mut state = props.state;
-    let mut show_more = use_signal(|| false);
     let snapshot = state.read();
-    let amount = snapshot.amount.clone();
-    let amount_display = format_cents_input(&amount, snapshot.entry_currency.code());
-    let note = snapshot.note.clone();
-    let expense_date = snapshot.expense_date.clone();
-    let expense_rate_input = snapshot.expense_rate_input.clone();
-    let expense_rate_display = format_cents_input(&expense_rate_input, "VES");
-    let evidence_name = snapshot.evidence_name.clone();
-    let selected = snapshot.category_id;
-    let entry_currency = snapshot.entry_currency;
-    let split_mode = snapshot.expense_method == MovementMethod::Mixed;
-    let expense_uses_account = snapshot.expense_method.uses_account();
-    let split_cash = snapshot.split_cash.clone();
-    let split_transfer = snapshot.split_transfer.clone();
-    let split_cash_display = format_cents_input(&split_cash, entry_currency.code());
-    let split_transfer_display = format_cents_input(&split_transfer, entry_currency.code());
-    let split_total =
-        parse_cents(&split_cash).unwrap_or(0) + parse_cents(&split_transfer).unwrap_or(0);
-    let split_total_display = format_cents_input(&split_total.to_string(), entry_currency.code());
-    let total_cents = if split_mode {
-        split_total
-    } else {
-        parse_cents(&amount).unwrap_or(0)
-    };
-    let day = NaiveDate::parse_from_str(&expense_date, "%Y-%m-%d")
-        .unwrap_or_else(|_| Local::now().date_naive());
-    let history_rate = snapshot.rate_value_for(day).unwrap_or(0);
-    let rate = parse_cents(&expense_rate_input).unwrap_or(history_rate);
-    let converted = (total_cents > 0)
-        .then(|| match entry_currency {
-            EntryCurrency::Usd => money_ves(total_cents, rate),
-            EntryCurrency::Ves => snapshot
-                .convert_amount(total_cents, rate)
-                .map(|usd| format!("≈ {}", money_usd(usd))),
-        })
-        .flatten();
-    let chips: Vec<ChipProps> = snapshot
-        .categories
-        .iter()
-        .map(|category| ChipProps {
-            id: category.id,
-            icon: icon_for_category(&category.name, category.icon.as_deref()),
-            label: category.name.clone(),
-            active: selected == Some(category.id),
-            state,
+    let show_modal = snapshot.show_expense_modal;
+
+    // ── Historial por día: precalcular todo antes del RSX ──
+    let expenses_by_day = snapshot.expenses_by_day();
+    let expense_days: Vec<(String, Vec<ExpenseRow>, i64)> = expenses_by_day
+        .into_iter()
+        .map(|(day, expenses)| {
+            let total: i64 = expenses.iter().map(|e| e.amount.cents()).sum();
+            let rows: Vec<ExpenseRow> = expenses
+                .into_iter()
+                .map(|expense| {
+                    let rate = snapshot.rate_value_for(expense.local_date);
+                    let converted = rate.map(|r| money_ves(expense.amount.cents(), r));
+                    let category_name = snapshot
+                        .categories
+                        .iter()
+                        .find(|c| c.id == expense.category_id)
+                        .map(|c| c.name.clone())
+                        .unwrap_or_else(|| expense.category_id.get().to_string());
+                    let category_icon = icon_for_category(&category_name, None);
+                    ExpenseRow {
+                        category_name,
+                        category_icon,
+                        amount_usd: money_usd(expense.amount.cents()),
+                        converted: converted.flatten(),
+                        time: expense.spent_at.format("%H:%M").to_string(),
+                    }
+                })
+                .collect();
+            (day, rows, total)
         })
         .collect();
-    let feedback = snapshot.feedback.clone();
-    let editing = snapshot.editing_expense.is_some();
     drop(snapshot);
+
+    // ── Valores iniciales del modal (precalcular antes del RSX) ──
+    let (
+        entry_currency,
+        amount_display,
+        selected_category,
+        expense_date,
+        rate_display,
+        day_naive,
+        history_rate,
+        rate_input_empty,
+        note,
+        evidence_name,
+        feedback,
+    ) = {
+        let s = state.read();
+        (
+            s.entry_currency,
+            format_cents_input(&s.amount, s.entry_currency.code()),
+            s.category_id,
+            s.expense_date.clone(),
+            format_cents_input(&s.expense_rate_input, "VES"),
+            NaiveDate::parse_from_str(&s.expense_date, "%Y-%m-%d")
+                .unwrap_or_else(|_| Local::now().date_naive()),
+            s.rate_value_for(
+                NaiveDate::parse_from_str(&s.expense_date, "%Y-%m-%d")
+                    .unwrap_or_else(|_| Local::now().date_naive()),
+            )
+            .unwrap_or(0),
+            s.expense_rate_input.is_empty(),
+            s.note.clone(),
+            s.evidence_name.clone(),
+            s.feedback.clone(),
+        )
+    };
+
+    let chips: Vec<ChipProps> = {
+        let s = state.read();
+        s.categories
+            .iter()
+            .map(|category| ChipProps {
+                id: category.id,
+                icon: icon_for_category(&category.name, category.icon.as_deref()),
+                label: category.name.clone(),
+                active: selected_category == Some(category.id),
+                state,
+            })
+            .collect()
+    };
 
     rsx! {
         div { class: "page",
-            div { class: "card",
-                h3 { if editing { "Editar gasto" } else { "Nuevo gasto" } }
+            button {
+                class: "primary wide",
+                onclick: move |_| state.write().open_expense_modal(),
+                Icon { name: "add", class: "icon" }
+                "Registrar gasto"
+            }
 
-                label { class: "field-label", "Moneda" }
-                div { class: "category-grid two",
-                    button {
-                        class: if entry_currency == EntryCurrency::Usd { "chip active" } else { "chip" },
-                        onclick: move |_| state.write().set_entry_currency(EntryCurrency::Usd),
-                        "USD"
-                    }
-                    button {
-                        class: if entry_currency == EntryCurrency::Ves { "chip active" } else { "chip" },
-                        onclick: move |_| state.write().set_entry_currency(EntryCurrency::Ves),
-                        "Bs"
-                    }
+            if expense_days.is_empty() {
+                div { class: "card",
+                    p { class: "muted", "Todavía no hay gastos registrados." }
                 }
-
-                MethodChips { state, target: MethodTarget::Expense }
-                if expense_uses_account {
-                    AccountPicker { state, target: MethodTarget::Expense }
-                }
-
-                if split_mode {
-                    label { class: "field-label", "Parte en efectivo ({entry_currency.label()})" }
-                    input {
-                        class: "amount-input",
-                        value: split_cash_display,
-                        inputmode: "numeric",
-                        placeholder: "0.00",
-                        oninput: move |event| {
-                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                            state.write().split_cash = digits;
-                        },
-                    }
-                    label { class: "field-label", "Parte por transferencia ({entry_currency.label()})" }
-                    input {
-                        class: "amount-input",
-                        value: split_transfer_display,
-                        inputmode: "numeric",
-                        placeholder: "0.00",
-                        oninput: move |event| {
-                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                            state.write().split_transfer = digits;
-                        },
-                    }
-                    if split_total > 0 {
-                        p { class: "muted", "Total: {split_total_display}" }
-                    }
-                } else {
-                    label { class: "field-label", "Importe ({entry_currency.label()})" }
-                    input {
-                        class: "amount-input",
-                        value: amount_display,
-                        inputmode: "numeric",
-                        placeholder: "0.00",
-                        oninput: move |event| {
-                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                            state.write().amount = digits;
-                        },
-                    }
-                }
-                if let Some(preview) = converted {
-                    p { class: "muted", "{preview}" }
-                }
-
-                label { class: "field-label", "Categoría" }
-                div { class: "category-grid",
-                    for chip in chips {
-                        Chip { ..chip }
-                    }
-                }
-
-                label { class: "field-label", "Nota (opcional)" }
-                input {
-                    class: "text-input",
-                    value: note,
-                    placeholder: "Ej. almuerzo",
-                    maxlength: "200",
-                    oninput: move |event| { state.write().note = event.value(); },
-                }
-
-                button {
-                    class: "secondary wide spaced",
-                    onclick: move |_| {
-                        let current = *show_more.read();
-                        show_more.set(!current);
-                    },
-                    if *show_more.read() { "Ocultar opciones" } else { "Más opciones (fecha, tasa, evidencia)" }
-                }
-
-                if *show_more.read() {
-                    label { class: "field-label", "Fecha del gasto" }
-                    input {
-                        class: "text-input",
-                        r#type: "date",
-                        value: expense_date,
-                        oninput: move |event| { state.write().expense_date = event.value(); },
-                    }
-
-                    label { class: "field-label", "Tasa del dólar (opcional)" }
-                    input {
-                        class: "text-input",
-                        value: expense_rate_display,
-                        inputmode: "numeric",
-                        placeholder: if history_rate > 0 {
-                            format!("Automática: {}", format_rate(history_rate))
-                        } else {
-                            "Ej. 857,89".to_owned()
-                        },
-                        oninput: move |event| {
-                            let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                            state.write().expense_rate_input = digits;
-                        },
-                    }
-                    if !expense_rate_input.is_empty() {
-                        button { class: "link small-link", onclick: move |_| state.write().expense_rate_input.clear(),
-                            "Usar tasa automática"
+            } else {
+                for (day, rows, total_day_cents) in expense_days {
+                    div { class: "card",
+                        h3 { "{day}" }
+                        for row in rows {
+                            div { class: "expense-row",
+                                div { class: "expense-icon",
+                                    Icon { name: row.category_icon, class: "row-icon" }
+                                }
+                                div { class: "expense-info",
+                                    strong { "{row.category_name}" }
+                                }
+                                div { class: "expense-amounts",
+                                    span { class: "expense-amount", "{row.amount_usd}" }
+                                    if let Some(converted) = &row.converted {
+                                        small { class: "muted", "({converted})" }
+                                    }
+                                }
+                                small { class: "muted", "{row.time}" }
+                            }
                         }
+                        div { class: "muted", "Total del día: {money_usd(total_day_cents)}" }
                     }
+                }
+            }
 
-                    label { class: "field-label", "Evidencia (opcional)" }
-                    label { class: "file-drop",
-                        span { class: "file-drop-icon", Icon { name: "camera", class: "icon" } }
-                        span { class: "file-drop-copy",
-                            strong { "Adjuntar imagen" }
-                            small { class: "muted", "Toca para elegir una foto" }
+            // ── Modal: formulario de gasto ──
+            if show_modal {
+                div { class: "overlay", role: "dialog", aria_label: "Registrar gasto",
+                    div { class: "modal",
+                        h3 { "Registrar gasto" }
+
+                        // 1. Moneda
+                        label { class: "field-label", "Moneda" }
+                        div { class: "category-grid two",
+                            button {
+                                class: if entry_currency == EntryCurrency::Usd { "chip active" } else { "chip" },
+                                onclick: move |_| state.write().set_entry_currency(EntryCurrency::Usd),
+                                "USD"
+                            }
+                            button {
+                                class: if entry_currency == EntryCurrency::Ves { "chip active" } else { "chip" },
+                                onclick: move |_| state.write().set_entry_currency(EntryCurrency::Ves),
+                                "Bs"
+                            }
                         }
+
+                        // 2. Importe
+                        label { class: "field-label", "Importe ({entry_currency.label()})" }
                         input {
-                            id: "evidence-file",
-                            class: "file-input-native",
-                            r#type: "file",
-                            accept: "image/*",
+                            class: "amount-input",
+                            value: amount_display,
+                            inputmode: "numeric",
+                            placeholder: "0.00",
+                            oninput: move |event| {
+                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                state.write().amount = digits;
+                            },
                         }
-                    }
-                    if let Some(name) = evidence_name {
-                        div { class: "evidence-row",
-                            span { class: "grow muted",
-                                Icon { name: "paperclip", class: "inline-icon" }
-                                "{name}"
-                            }
-                            button { class: "link small-link", onclick: move |_| state.write().clear_evidence(),
-                                "Quitar"
+
+                        // 3. Tipo de movimiento
+                        MethodChips { state, target: MethodTarget::Expense }
+
+                        // 4. Categoría
+                        label { class: "field-label", "Categoría" }
+                        div { class: "category-grid",
+                            for chip in chips {
+                                Chip { ..chip }
                             }
                         }
-                    }
-                }
 
-                if let Some(message) = feedback {
-                    p { class: "feedback", "{message}" }
-                }
+                        // 5. Fecha del gasto
+                        label { class: "field-label", "Fecha del gasto" }
+                        input {
+                            class: "text-input",
+                            r#type: "date",
+                            value: expense_date,
+                            oninput: move |event| { state.write().expense_date = event.value(); },
+                        }
 
-                button { class: "primary wide", onclick: move |_| state.write().add_expense(),
-                    if editing { "Guardar cambios" } else { "Guardar gasto" }
-                }
-                if editing {
-                    button { class: "link", onclick: move |_| state.write().cancel_edit(),
-                        "Cancelar edición"
+                        // 6. Tasa del dólar | botón actualizar
+                        label { class: "field-label", "Tasa del dólar (Bs por USD)" }
+                        div { class: "category-grid two",
+                            input {
+                                class: "text-input",
+                                value: rate_display,
+                                inputmode: "numeric",
+                                placeholder: if history_rate > 0 {
+                                    format!("Automática: {}", format_rate(history_rate))
+                                } else {
+                                    "Ej. 857,89".to_owned()
+                                },
+                                oninput: move |event| {
+                                    let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                    state.write().expense_rate_input = digits;
+                                },
+                            }
+                            button {
+                                class: "secondary",
+                                onclick: move |_| {
+                                    let mut s = state.write();
+                                    s.expense_rate_input.clear();
+                                    if let Some(rate) = s.rate_value_for(day_naive) {
+                                        s.expense_rate_input = rate.to_string();
+                                    }
+                                },
+                                "Actualizar tasa"
+                            }
+                        }
+                        if !rate_input_empty {
+                            button { class: "link small-link", onclick: move |_| state.write().expense_rate_input.clear(),
+                                "Usar tasa automática"
+                            }
+                        }
+
+                        // 7. Nota
+                        label { class: "field-label", "Nota (opcional)" }
+                        input {
+                            class: "text-input",
+                            value: note,
+                            placeholder: "Ej. almuerzo",
+                            maxlength: "200",
+                            oninput: move |event| { state.write().note = event.value(); },
+                        }
+
+                        // 8. Evidencia
+                        label { class: "field-label", "Evidencia (opcional)" }
+                        label { class: "file-drop",
+                            span { class: "file-drop-icon", Icon { name: "camera", class: "icon" } }
+                            span { class: "file-drop-copy",
+                                strong { "Adjuntar imagen" }
+                                small { class: "muted", "Toca para elegir una foto" }
+                            }
+                            input {
+                                id: "evidence-file",
+                                class: "file-input-native",
+                                r#type: "file",
+                                accept: "image/*",
+                            }
+                        }
+                        if let Some(name) = &evidence_name {
+                            div { class: "evidence-row",
+                                span { class: "grow muted",
+                                    Icon { name: "paperclip", class: "inline-icon" }
+                                    "{name}"
+                                }
+                                button { class: "link small-link", onclick: move |_| state.write().clear_evidence(),
+                                    "Quitar"
+                                }
+                            }
+                        }
+
+                        // 9. Botón guardar
+                        if let Some(message) = &feedback {
+                            p { class: "feedback", "{message}" }
+                        }
+                        button { class: "primary wide", onclick: move |_| state.write().add_expense(),
+                            "Guardar gasto"
+                        }
+                        button { class: "secondary wide", onclick: move |_| state.write().close_expense_modal(),
+                            "Cancelar"
+                        }
                     }
                 }
             }

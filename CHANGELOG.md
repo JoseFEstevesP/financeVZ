@@ -2,6 +2,14 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.2.0] - 2026-12-17
+
+### Añadido
+
+- Nueva página de Gastos con botón "Registrar gasto" que abre un modal con el formulario completo.
+- Formulario de gasto en modal: moneda, importe, tipo de movimiento, categoría, fecha del gasto, tasa del dólar con botón de actualizar, nota y evidencia.
+- Historial de gastos por día (estilo tabla) debajo del botón Registrar, con totales diarios.
+
 ## [0.1.104] - 2026-12-17
 
 ### Añadido

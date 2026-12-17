@@ -129,9 +129,11 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Lista de compras: anota productos, ponles precio al comprar e ingresa todo en gastos de una vez.".to_owned(),
-        "Cada ítem se registra como gasto separado con su categoría, cuenta, fecha e IVA opcional.".to_owned(),
-        "APK firmado: código 102, versión 0.1.102.".to_owned(),
+        "Nueva página de Gastos con botón Registrar y formulario en modal.".to_owned(),
+        "Formulario de gasto: moneda, importe, tipo de movimiento, categoría, fecha, tasa del dólar, nota y evidencia.".to_owned(),
+        "Historial de gastos por día debajo del botón Registrar.".to_owned(),
+        "Actualizar tasa del dólar desde el formulario de gasto.".to_owned(),
+        "Versión 0.2.0.".to_owned(),
     ]
 }
 
@@ -343,6 +345,7 @@ pub struct AppState {
     pub theme_catalog_status: Option<String>,
     pub biometric_enabled: bool,
     pub show_fan_menu: bool,
+    pub show_expense_modal: bool,
     pub auto_backup_hours: i64,
     pub evidence_viewer: Option<String>,
     pub rate_history: Vec<(NaiveDate, i64, String, String)>,
@@ -487,6 +490,7 @@ impl AppState {
             theme_catalog_status: None,
             biometric_enabled: false,
             show_fan_menu: false,
+            show_expense_modal: false,
             auto_backup_hours: 12,
             evidence_viewer: None,
             rate_history: Vec::new(),
@@ -1183,8 +1187,9 @@ impl AppState {
                 self.split_transfer.clear();
                 self.clear_evidence();
                 self.editing_expense = None;
+                self.show_expense_modal = false;
                 self.refresh();
-                self.view = View::Home;
+                self.view = View::Add;
                 self.feedback = None;
                 self.toast = Some(if editing.is_some() {
                     "Gasto actualizado".into()
@@ -1194,6 +1199,46 @@ impl AppState {
             }
             Err(()) => self.feedback = Some("No se pudo guardar el gasto".into()),
         }
+    }
+
+    pub fn open_expense_modal(&mut self) {
+        self.reset_expense_form();
+        self.show_expense_modal = true;
+    }
+
+    pub fn close_expense_modal(&mut self) {
+        self.show_expense_modal = false;
+        self.reset_expense_form();
+    }
+
+    pub fn reset_expense_form(&mut self) {
+        self.amount.clear();
+        self.note.clear();
+        self.expense_date = Local::now().date_naive().to_string();
+        self.expense_rate_input.clear();
+        self.split_cash.clear();
+        self.split_transfer.clear();
+        self.clear_evidence();
+        self.category_id = None;
+        self.expense_method = MovementMethod::Other;
+        self.expense_account = None;
+        self.entry_currency = EntryCurrency::Usd;
+        self.editing_expense = None;
+        self.feedback = None;
+    }
+
+    /// Retorna los gastos agrupados por día, ordenados del más reciente al más antiguo.
+    pub fn expenses_by_day(&self) -> Vec<(String, Vec<finance_core::Expense>)> {
+        use chrono::Local;
+        let mut by_day: std::collections::BTreeMap<String, Vec<finance_core::Expense>> =
+            std::collections::BTreeMap::new();
+        for expense in self.expenses.iter() {
+            let day = crate::state::format_date(expense.local_date);
+            by_day.entry(day).or_default().push(expense.clone());
+        }
+        let mut result: Vec<(String, Vec<finance_core::Expense>)> = by_day.into_iter().collect();
+        result.sort_by(|a, b| b.0.cmp(&a.0));
+        result
     }
 
     pub fn request_remove_expense(&mut self, id: ExpenseId) {
