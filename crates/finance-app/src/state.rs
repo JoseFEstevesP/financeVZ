@@ -1232,7 +1232,6 @@ impl AppState {
 
     /// Retorna los gastos agrupados por día, ordenados del más reciente al más antiguo.
     pub fn expenses_by_day(&self) -> Vec<(String, Vec<finance_core::Expense>)> {
-        use chrono::Local;
         let mut by_day: std::collections::BTreeMap<String, Vec<finance_core::Expense>> =
             std::collections::BTreeMap::new();
         for expense in self.expenses.iter() {
@@ -1269,7 +1268,6 @@ impl AppState {
 
     /// Retorna los ingresos agrupados por día, ordenados del más reciente al más antiguo.
     pub fn incomes_by_day(&self) -> Vec<(String, Vec<finance_core::Income>)> {
-        use chrono::Local;
         let mut by_day: std::collections::BTreeMap<String, Vec<finance_core::Income>> =
             std::collections::BTreeMap::new();
         for income in self.incomes.iter() {
