@@ -98,6 +98,7 @@ pub enum View {
     Transfer,
     CardTopUp,
     ShoppingList,
+    IncomeEntry,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -346,6 +347,7 @@ pub struct AppState {
     pub biometric_enabled: bool,
     pub show_fan_menu: bool,
     pub show_expense_modal: bool,
+    pub show_income_modal: bool,
     pub auto_backup_hours: i64,
     pub evidence_viewer: Option<String>,
     pub rate_history: Vec<(NaiveDate, i64, String, String)>,
@@ -491,6 +493,7 @@ impl AppState {
             biometric_enabled: false,
             show_fan_menu: false,
             show_expense_modal: false,
+            show_income_modal: false,
             auto_backup_hours: 12,
             evidence_viewer: None,
             rate_history: Vec::new(),
@@ -1237,6 +1240,43 @@ impl AppState {
             by_day.entry(day).or_default().push(expense.clone());
         }
         let mut result: Vec<(String, Vec<finance_core::Expense>)> = by_day.into_iter().collect();
+        result.sort_by(|a, b| b.0.cmp(&a.0));
+        result
+    }
+
+    pub fn open_income_modal(&mut self) {
+        self.reset_income_form();
+        self.show_income_modal = true;
+    }
+
+    pub fn close_income_modal(&mut self) {
+        self.show_income_modal = false;
+        self.reset_income_form();
+    }
+
+    pub fn reset_income_form(&mut self) {
+        self.income_amount.clear();
+        self.income_note.clear();
+        self.income_date = Local::now().date_naive().to_string();
+        self.income_rate_input.clear();
+        self.income_category_id = None;
+        self.income_method = MovementMethod::Other;
+        self.income_account = None;
+        self.income_entry_currency = EntryCurrency::Usd;
+        self.editing_income = None;
+        self.feedback = None;
+    }
+
+    /// Retorna los ingresos agrupados por día, ordenados del más reciente al más antiguo.
+    pub fn incomes_by_day(&self) -> Vec<(String, Vec<finance_core::Income>)> {
+        use chrono::Local;
+        let mut by_day: std::collections::BTreeMap<String, Vec<finance_core::Income>> =
+            std::collections::BTreeMap::new();
+        for income in self.incomes.iter() {
+            let day = crate::state::format_date(income.local_date);
+            by_day.entry(day).or_default().push(income.clone());
+        }
+        let mut result: Vec<(String, Vec<finance_core::Income>)> = by_day.into_iter().collect();
         result.sort_by(|a, b| b.0.cmp(&a.0));
         result
     }

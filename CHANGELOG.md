@@ -2,6 +2,14 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.2.1] - 2026-12-17
+
+### Añadido
+
+- Nueva página de Ingresos con botón "Registrar ingreso" que abre un modal con el formulario completo.
+- Formulario de ingreso en modal con scroll: moneda, importe, tipo de movimiento, categoría, fecha del ingreso, tasa del dólar con botón de actualizar, nota y evidencia.
+- Historial de ingresos por día (estilo tabla) debajo del botón Registrar, con totales diarios.
+
 ## [0.2.0] - 2026-12-17
 
 ### Añadido

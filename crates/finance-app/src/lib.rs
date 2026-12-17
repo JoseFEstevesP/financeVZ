@@ -17,8 +17,8 @@ use state::{AppState, EntryCurrency, View};
 use views::{
     account_transfer::Transfer, accounts::Accounts, activity::Activity, add::Add,
     add_income::AddIncome, card_topup::CardTopUp, cards::Cards, categories::Categories, home::Home,
-    income::Incomes, payments::Payments, reports::Reports, search::Search, settings::Settings,
-    shopping_list::ShoppingList,
+    income::Incomes, income_entry::IncomeEntry, payments::Payments, reports::Reports,
+    search::Search, settings::Settings, shopping_list::ShoppingList,
 };
 
 static APP_STATE: OnceLock<AppState> = OnceLock::new();
@@ -168,6 +168,7 @@ fn App() -> Element {
         View::Transfer => rsx! { Transfer { state: app_state } },
         View::CardTopUp => rsx! { CardTopUp { state: app_state } },
         View::ShoppingList => rsx! { ShoppingList { state: app_state } },
+        View::IncomeEntry => rsx! { IncomeEntry { state: app_state } },
     };
 
     rsx! {

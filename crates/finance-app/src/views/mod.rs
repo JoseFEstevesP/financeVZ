@@ -8,6 +8,7 @@ pub mod cards;
 pub mod categories;
 pub mod home;
 pub mod income;
+pub mod income_entry;
 pub mod payments;
 pub mod reports;
 pub mod search;
