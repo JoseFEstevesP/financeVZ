@@ -981,6 +981,23 @@ impl AppState {
         };
 
         let editing = self.editing_expense;
+        // Valores originales del gasto para revertir su saldo anterior al editar
+        let (old_account_id, old_amount_cents, old_original_amount_cents, old_original_currency, old_rate_cents, old_local_date) =
+            if let Some(id) = editing {
+                match self.expenses.iter().find(|item| item.id == id).cloned() {
+                    Some(expense) => (
+                        expense.account_id,
+                        expense.amount.cents(),
+                        expense.original_amount_cents,
+                        expense.original_currency.clone(),
+                        expense.rate_cents,
+                        expense.local_date,
+                    ),
+                    None => (None, 0, None, None, None, day),
+                }
+            } else {
+                (None, 0, None, None, None, day)
+            };
         let result = if let Some(id) = editing {
             match self.expenses.iter().find(|item| item.id == id).cloned() {
                 Some(mut expense) => {
@@ -1029,6 +1046,29 @@ impl AppState {
                     && let Ok(repo) = self.repo.lock()
                 {
                     let _ = repo.set_rate_for_day(day, rate, "manual_gasto");
+                }
+                // Revertir el descuento previo de la cuenta original al editar
+                if let Some(old_account_id) = old_account_id
+                    && let Some(old_account) = self.accounts.iter().find(|a| a.id == old_account_id).cloned()
+                {
+                    let old_usd_cents = if old_original_currency.as_deref() == Some("VES") {
+                        self.to_usd(old_amount_cents, old_local_date)
+                            .unwrap_or(old_amount_cents)
+                    } else {
+                        old_amount_cents
+                    };
+                    let old_mag = movement_account_magnitude(
+                        old_amount_cents,
+                        old_original_amount_cents,
+                        old_original_currency.as_deref(),
+                        old_usd_cents,
+                        old_rate_cents,
+                        &old_account,
+                    );
+                    let _ = self.repo.lock().map_err(|_| ()).and_then(|repo| {
+                        repo.update_account_balance(old_account_id, old_account.balance_cents + old_mag)
+                            .map_err(|_| ())
+                    });
                 }
                 if let Some(account_id) = new.account_id
                     && let Some(account) =
@@ -1108,6 +1148,20 @@ impl AppState {
                 usd_cents,
                 expense.original_currency.as_deref(),
             );
+            // Devolver el saldo a la cuenta si el gasto tenía una asignada
+            if let Some(account_id) = expense.account_id
+                && let Some(account) = self.accounts.iter().find(|a| a.id == account_id).cloned()
+            {
+                let mag = movement_account_magnitude(
+                    expense.amount.cents(),
+                    expense.original_amount_cents,
+                    expense.original_currency.as_deref(),
+                    usd_cents,
+                    expense.rate_cents,
+                    &account,
+                );
+                let _ = self.apply_account_balance(account_id, account.balance_cents + mag);
+            }
         }
         self.refresh();
         true
