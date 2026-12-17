@@ -4,10 +4,7 @@ use finance_core::{ActivityKind, TransferId, ves_to_usd};
 
 use crate::{
     components::icon::Icon,
-    state::{
-        AppState, View, format_activity_moment, format_date,
-        money_in, money_usd, money_ves,
-    },
+    state::{AppState, View, format_activity_moment, format_date, money_in, money_usd, money_ves},
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -89,11 +86,12 @@ pub fn Activity(props: ActivityProps) -> Element {
         if grouped.last().is_none_or(|(last_day, _)| last_day != &day) {
             grouped.push((day, Vec::new()));
         }
-        grouped
-            .last_mut()
-            .expect("grupo activo")
-            .1
-            .push((entry, account_info, usd_display, ves_display));
+        grouped.last_mut().expect("grupo activo").1.push((
+            entry,
+            account_info,
+            usd_display,
+            ves_display,
+        ));
     }
     drop(state_read);
 

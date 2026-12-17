@@ -97,6 +97,7 @@ pub enum View {
     Cards,
     Transfer,
     CardTopUp,
+    ShoppingList,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1032,22 +1033,28 @@ impl AppState {
 
         let editing = self.editing_expense;
         // Valores originales del gasto para revertir su saldo anterior al editar
-        let (old_account_id, old_amount_cents, old_original_amount_cents, old_original_currency, old_rate_cents, old_local_date) =
-            if let Some(id) = editing {
-                match self.expenses.iter().find(|item| item.id == id).cloned() {
-                    Some(expense) => (
-                        expense.account_id,
-                        expense.amount.cents(),
-                        expense.original_amount_cents,
-                        expense.original_currency.clone(),
-                        expense.rate_cents,
-                        expense.local_date,
-                    ),
-                    None => (None, 0, None, None, None, day),
-                }
-            } else {
-                (None, 0, None, None, None, day)
-            };
+        let (
+            old_account_id,
+            old_amount_cents,
+            old_original_amount_cents,
+            old_original_currency,
+            old_rate_cents,
+            old_local_date,
+        ) = if let Some(id) = editing {
+            match self.expenses.iter().find(|item| item.id == id).cloned() {
+                Some(expense) => (
+                    expense.account_id,
+                    expense.amount.cents(),
+                    expense.original_amount_cents,
+                    expense.original_currency.clone(),
+                    expense.rate_cents,
+                    expense.local_date,
+                ),
+                None => (None, 0, None, None, None, day),
+            }
+        } else {
+            (None, 0, None, None, None, day)
+        };
         let result = if let Some(id) = editing {
             match self.expenses.iter().find(|item| item.id == id).cloned() {
                 Some(mut expense) => {
@@ -1099,7 +1106,11 @@ impl AppState {
                 }
                 // Revertir el descuento previo de la cuenta original al editar
                 if let Some(old_account_id) = old_account_id
-                    && let Some(old_account) = self.accounts.iter().find(|a| a.id == old_account_id).cloned()
+                    && let Some(old_account) = self
+                        .accounts
+                        .iter()
+                        .find(|a| a.id == old_account_id)
+                        .cloned()
                 {
                     let old_usd_cents = if old_original_currency.as_deref() == Some("VES") {
                         self.to_usd(old_amount_cents, old_local_date)
@@ -1116,8 +1127,11 @@ impl AppState {
                         &old_account,
                     );
                     let _ = self.repo.lock().map_err(|_| ()).and_then(|repo| {
-                        repo.update_account_balance(old_account_id, old_account.balance_cents + old_mag)
-                            .map_err(|_| ())
+                        repo.update_account_balance(
+                            old_account_id,
+                            old_account.balance_cents + old_mag,
+                        )
+                        .map_err(|_| ())
                     });
                 }
                 if let Some(account_id) = new.account_id
@@ -2392,11 +2406,7 @@ impl AppState {
         let Some(id) = self.pending_receive_income else {
             return;
         };
-        let Some(pos) = self
-            .pending_incomes
-            .iter()
-            .position(|item| item.id == id)
-        else {
+        let Some(pos) = self.pending_incomes.iter().position(|item| item.id == id) else {
             self.pending_receive_income = None;
             return;
         };
@@ -2425,14 +2435,13 @@ impl AppState {
                 None => None,
             },
         }) else {
-            self.feedback =
-                Some("Configura la tasa del dólar para convertir bolívares".into());
+            self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
             self.pending_receive_income = None;
             return;
         };
 
         // Usar la primera categoría disponible (sin categoría específica para cobros pendientes)
-        let Some(category_id) = self.categories.iter().next().map(|c| c.id) else {
+        let Some(category_id) = self.categories.first().map(|c| c.id) else {
             self.feedback = Some("No hay categorías disponibles".into());
             self.pending_receive_income = None;
             return;
@@ -2451,11 +2460,7 @@ impl AppState {
         } else {
             Some(format!("Cobro: {} · {}", item.name, item.note))
         };
-        let account_id = if item.method.uses_account() {
-            None // El usuario no seleccionó cuenta al crear el pendiente; se deja sin cuenta
-        } else {
-            None
-        };
+        let account_id = None;
 
         let new_income = finance_core::NewIncome {
             amount,
@@ -2548,7 +2553,10 @@ impl AppState {
 
     /// Cuántos items de la lista aún no tienen precio.
     pub fn shopping_pending_count(&self) -> usize {
-        self.shopping_items.iter().filter(|item| item.price_cents.is_none()).count()
+        self.shopping_items
+            .iter()
+            .filter(|item| item.price_cents.is_none())
+            .count()
     }
 
     /// Convierte los ítems de la lista de compras que tienen precio en gastos.
@@ -2568,7 +2576,7 @@ impl AppState {
         let (rate_day, rate_cents) = self.rate_for(day).unzip();
         let Some(category_id) = self
             .category_id
-            .or_else(|| self.categories.iter().next().map(|c| c.id))
+            .or_else(|| self.categories.first().map(|c| c.id))
         else {
             self.feedback = Some("No hay categorías disponibles".into());
             return;
@@ -2621,25 +2629,27 @@ impl AppState {
                 .lock()
                 .map_err(|_| ())
                 .and_then(|repo| repo.insert_expense(&new).map_err(|_| ()));
-            match result {
-                Ok(expense_id) => {
-                    self.log_activity(
-                        ActivityKind::ExpenseCreated,
-                        expense_id.get(),
-                        item.name.clone(),
-                        usd_cents,
-                        Some("USD"),
-                    );
-                    created += 1;
-                }
-                Err(()) => {}
+            if let Ok(expense_id) = result {
+                self.log_activity(
+                    ActivityKind::ExpenseCreated,
+                    expense_id.get(),
+                    item.name.clone(),
+                    usd_cents,
+                    Some("USD"),
+                );
+                created += 1;
             }
         }
-        self.shopping_items.retain(|item| item.price_cents.is_none());
+        self.shopping_items
+            .retain(|item| item.price_cents.is_none());
         self.feedback = Some(if created == items_with_price.len() {
             format!("{} compra(s) registrada(s) en gastos", created)
         } else if created > 0 {
-            format!("{} de {} compra(s) registrada(s)", created, items_with_price.len())
+            format!(
+                "{} de {} compra(s) registrada(s)",
+                created,
+                items_with_price.len()
+            )
         } else {
             "No se pudo registrar ninguna compra".into()
         });
@@ -2657,6 +2667,20 @@ impl AppState {
                     payment.name.clone(),
                     payment.remaining_cents(),
                     payment.amount.currency().as_str().to_owned(),
+                )
+            })
+    }
+
+    /// Nombre, monto y moneda de un cobro pendiente por recibir.
+    pub fn pending_income_info(&self, id: u64) -> Option<(String, i64, String)> {
+        self.pending_incomes
+            .iter()
+            .find(|item| item.id == id)
+            .map(|item| {
+                (
+                    item.name.clone(),
+                    item.amount_cents,
+                    item.currency.code().to_owned(),
                 )
             })
     }
@@ -3877,16 +3901,14 @@ impl AppState {
                 .expenses
                 .iter()
                 .find(|e| e.id.get() == entry.entity_id)
-                .map(|e| e.account_id)
-                .flatten(),
+                .and_then(|e| e.account_id),
             ActivityKind::IncomeCreated
             | ActivityKind::IncomeUpdated
             | ActivityKind::IncomeDeleted => self
                 .incomes
                 .iter()
                 .find(|i| i.id.get() == entry.entity_id)
-                .map(|i| i.account_id)
-                .flatten(),
+                .and_then(|i| i.account_id),
             // Los pagos no tienen account_id directo; se crea un expense aparte.
             ActivityKind::PaymentCreated
             | ActivityKind::PaymentPaid
@@ -3896,7 +3918,9 @@ impl AppState {
             | ActivityKind::TransferUpdated
             | ActivityKind::TransferDeleted => {
                 let repo = self.repo.lock().ok()?;
-                let transfer = repo.transfer_by_id(TransferId::new(entry.entity_id)).ok()??;
+                let transfer = repo
+                    .transfer_by_id(TransferId::new(entry.entity_id))
+                    .ok()??;
                 Some(transfer.from_account_id)
             }
             ActivityKind::CardTopUp => {

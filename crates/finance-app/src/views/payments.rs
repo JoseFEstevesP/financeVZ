@@ -1,8 +1,8 @@
 use chrono::Datelike;
 use dioxus::prelude::*;
 use finance_core::{
-    CategoryId, PaymentMethod, PaymentStatus, RecurringKind, RecurringPayment, RecurringPaymentId,
-    format_cents_input,
+    CategoryId, MovementMethod, PaymentMethod, PaymentStatus, RecurringKind, RecurringPayment,
+    RecurringPaymentId, format_cents_input,
 };
 
 use crate::{
@@ -233,6 +233,11 @@ pub fn Payments(props: PaymentsProps) -> Element {
     let credit_closing_day = snapshot.credit_closing_day.clone();
     let credit_due_day = snapshot.credit_due_day.clone();
     let entry_currency = snapshot.entry_currency;
+    let pending_income_name = snapshot.pending_income_name.clone();
+    let pending_income_amount = snapshot.pending_income_amount.clone();
+    let pending_income_currency = snapshot.pending_income_currency;
+    let pending_income_method = snapshot.pending_income_method;
+    let pending_income_note = snapshot.pending_income_note.clone();
     let cashea_total = crate::state::parse_cents(&snapshot.payment_amount)
         .map(|cents| format_cents_input(&cents.to_string(), entry_currency.code()))
         .unwrap_or_else(|| "—".into());
@@ -255,7 +260,9 @@ pub fn Payments(props: PaymentsProps) -> Element {
         })
         .collect();
     let feedback = snapshot.feedback.clone();
+    let pending_income_feedback = snapshot.feedback.clone();
     let recurring_kind = snapshot.recurring_kind;
+    let snapshot_pending_incomes = snapshot.pending_incomes.clone();
     drop(snapshot);
     let methods = [
         PaymentMethod::Cashea,
@@ -566,11 +573,127 @@ pub fn Payments(props: PaymentsProps) -> Element {
                     }
                 }
 
-                if let Some(message) = feedback {
+                if let Some(message) = feedback.as_deref() {
                     p { class: "feedback", "{message}" }
                 }
                 button { class: "primary wide", onclick: move |_| state.write().add_payment(),
                     "Crear pago"
+                }
+            }
+
+            div { class: "card",
+                h3 { "Por recibir" }
+                p { class: "muted", "Cuando alguien te debe plata, anótalo aquí y marca como recibido al cobrarlo." }
+
+                label { class: "field-label", "Nombre del cobro" }
+                input {
+                    class: "text-input",
+                    value: pending_income_name,
+                    placeholder: "Ej. Juan · fiado",
+                    maxlength: "60",
+                    oninput: move |event| { state.write().pending_income_name = event.value(); },
+                }
+
+                label { class: "field-label", "Monto" }
+                input {
+                    class: "amount-input",
+                    value: format_cents_input(&pending_income_amount, pending_income_currency.code()),
+                    inputmode: "numeric",
+                    placeholder: "0.00",
+                    oninput: move |event| {
+                        let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                        state.write().pending_income_amount = digits;
+                    },
+                }
+
+                label { class: "field-label", "Moneda" }
+                div { class: "category-grid two",
+                    button {
+                        class: if pending_income_currency == EntryCurrency::Usd { "chip active" } else { "chip" },
+                        onclick: move |_| state.write().pending_income_currency = EntryCurrency::Usd,
+                        "USD"
+                    }
+                    button {
+                        class: if pending_income_currency == EntryCurrency::Ves { "chip active" } else { "chip" },
+                        onclick: move |_| state.write().pending_income_currency = EntryCurrency::Ves,
+                        "Bs"
+                    }
+                }
+
+                label { class: "field-label", "Cómo te van a pagar" }
+                div { class: "category-grid two",
+                    button {
+                        class: if pending_income_method == MovementMethod::Cash { "chip active" } else { "chip" },
+                        onclick: move |_| state.write().pending_income_method = MovementMethod::Cash,
+                        Icon { name: "cash", class: "chip-icon" }
+                        span { "Efectivo" }
+                    }
+                    button {
+                        class: if pending_income_method == MovementMethod::BankTransfer { "chip active" } else { "chip" },
+                        onclick: move |_| state.write().pending_income_method = MovementMethod::BankTransfer,
+                        Icon { name: "transfer", class: "chip-icon" }
+                        span { "Transferencia" }
+                    }
+                    button {
+                        class: if pending_income_method == MovementMethod::Other { "chip active" } else { "chip" },
+                        onclick: move |_| state.write().pending_income_method = MovementMethod::Other,
+                        Icon { name: "other", class: "chip-icon" }
+                        span { "Otro" }
+                    }
+                }
+
+                label { class: "field-label", "Nota (opcional)" }
+                input {
+                    class: "text-input",
+                    value: pending_income_note,
+                    placeholder: "Ej. pago semanal",
+                    maxlength: "200",
+                    oninput: move |event| { state.write().pending_income_note = event.value(); },
+                }
+
+                button {
+                    class: "primary wide",
+                    onclick: move |_| state.write().add_pending_income(),
+                    "+ Agregar cobro pendiente"
+                }
+
+                if snapshot_pending_incomes.is_empty() {
+                    p { class: "muted", "No tienes cobros pendientes." }
+                } else {
+                    for item in snapshot_pending_incomes {
+                        div { class: "expense-row",
+                            div { class: "expense-icon",
+                                Icon { name: "income", class: "row-icon" }
+                            }
+                            div { class: "expense-info",
+                                strong { "{item.name}" }
+                                small { class: "muted", "{item.currency.code()} · {item.method.label()}" }
+                                if !item.note.is_empty() {
+                                    small { class: "muted", "{item.note}" }
+                                }
+                            }
+                            div { class: "expense-amounts",
+                                span { class: "expense-amount", "{crate::state::money_in(item.amount_cents, item.currency.code())}" }
+                            }
+                            div { class: "expense-actions",
+                                button {
+                                    class: "chip small",
+                                    onclick: move |_| state.write().request_receive_income(item.id),
+                                    "Recibir"
+                                }
+                                button {
+                                    class: "icon-button",
+                                    aria_label: "Eliminar cobro pendiente",
+                                    onclick: move |_| state.write().remove_pending_income(item.id),
+                                    Icon { name: "close", class: "icon" }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if let Some(message) = pending_income_feedback {
+                    p { class: "feedback", "{message}" }
                 }
             }
         }

@@ -6,7 +6,7 @@ Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
 ### Corregido
 
-- Saldo: al eliminar o editar un gasto con cuenta asignada, se devuelve correctamente el saldo a la cuenta (no se restaba dos veces al pagar sin cuenta y editar luego).
+- Historial: saldo de cuenta afectada y montos en USD y Bs por movimiento.
 
 ## [0.1.98] - 2026-12-16
 

@@ -7,7 +7,7 @@ use crate::{
         icon::{Icon, icon_for_category},
     },
     state::{
-        AppState, View, display_ves, format_date, money_in, money_usd, money_ves,
+        AppState, EntryCurrency, View, display_ves, format_date, money_in, money_usd, money_ves,
         payment_status_text,
     },
 };
@@ -126,6 +126,15 @@ pub fn Home(props: HomeProps) -> Element {
         .month_income_total_ves(rate)
         .or_else(|| money_ves(month_income, rate));
     let rate_label = state.latest_rate_label();
+    let total_pending_usd: i64 = state
+        .pending_incomes
+        .iter()
+        .map(|item| match item.currency {
+            EntryCurrency::Usd => item.amount_cents,
+            EntryCurrency::Ves => state.convert_amount(item.amount_cents, rate).unwrap_or(0),
+        })
+        .sum();
+    let pending_incomes_home = state.pending_incomes.clone();
     drop(state);
 
     rsx! {
@@ -258,6 +267,37 @@ pub fn Home(props: HomeProps) -> Element {
                         class: "link",
                         onclick: move |_| app_state.write().set_view(View::Payments),
                         "Ver pagos →"
+                    }
+                }
+            }
+
+            div { class: "card",
+                h3 { "Cobros por recibir" }
+                if pending_incomes_home.is_empty() {
+                    p { class: "muted", "No tienes cobros pendientes." }
+                } else {
+                    p { class: "muted", "Total pendiente: {money_usd(total_pending_usd)}" }
+                    for item in pending_incomes_home.iter().take(3) {
+                        div { class: "expense-row",
+                            div { class: "expense-icon",
+                                Icon { name: "income", class: "row-icon" }
+                            }
+                            div { class: "expense-info",
+                                strong { "{item.name}" }
+                                small { class: "muted", "{item.currency.code()} · {item.method.label()}" }
+                            }
+                            div { class: "expense-amounts",
+                                span { class: "expense-amount", "{crate::state::money_in(item.amount_cents, item.currency.code())}" }
+                            }
+                        }
+                    }
+                    if pending_incomes_home.len() > 3 {
+                        p { class: "muted", "y {pending_incomes_home.len() - 3} más…" }
+                    }
+                    button {
+                        class: "link",
+                        onclick: move |_| app_state.write().set_view(View::Payments),
+                        "Ver cobros →"
                     }
                 }
             }
