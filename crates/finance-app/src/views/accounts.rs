@@ -45,8 +45,22 @@ pub fn Accounts(props: AccountsProps) -> Element {
         .collect();
     drop(snapshot);
 
+    let mut show_new_account = use_signal(|| false);
+
     rsx! {
         div { class: "page",
+            // ── Botón principal (ancho completo) ──
+            div { class: "stack-buttons",
+                button {
+                    class: "primary wide",
+                    onclick: move |_| {
+                        state.write().feedback = None;
+                        show_new_account.set(true);
+                    },
+                    "Registrar cuenta"
+                }
+            }
+
             div { class: "card",
                 h3 { "Cuentas bancarias" }
                 p { class: "muted",
@@ -76,77 +90,104 @@ pub fn Accounts(props: AccountsProps) -> Element {
                         }
                     }
                 }
+                if !show_new_account() {
+                    if let Some(message) = &feedback {
+                        p { class: "feedback", "{message}" }
+                    }
+                }
             }
 
-            div { class: "card",
-                h3 { "Nueva cuenta" }
-                label { class: "field-label", "Nombre de la cuenta" }
-                input {
-                    class: "text-input",
-                    value: snapshot_account_name(&state),
-                    placeholder: "Ej. Cuenta sueldo",
-                    maxlength: "80",
-                    oninput: move |event| { state.write().account_name = event.value(); },
-                }
-                label { class: "field-label", "Banco" }
-                select {
-                    class: "text-input",
-                    value: if show_bank_custom { "custom" } else { snapshot_account_bank(&state) },
-                    onchange: move |event| {
-                        let val = event.value();
-                        if val == "custom" {
-                            state.write().show_bank_custom = true;
-                        } else {
-                            state.write().show_bank_custom = false;
-                            state.write().account_bank = val;
+            // ── Modal: Nueva cuenta ──
+            if show_new_account() {
+                div { class: "overlay", role: "dialog", aria_label: "Nueva cuenta",
+                    div { class: "modal",
+                        h3 { "Nueva cuenta" }
+
+                        div { class: "modal-body",
+                            label { class: "field-label", "Nombre de la cuenta" }
+                            input {
+                                class: "text-input",
+                                value: snapshot_account_name(&state),
+                                placeholder: "Ej. Cuenta sueldo",
+                                maxlength: "80",
+                                oninput: move |event| { state.write().account_name = event.value(); },
+                            }
+                            label { class: "field-label", "Banco" }
+                            select {
+                                class: "text-input",
+                                value: if show_bank_custom { "custom" } else { snapshot_account_bank(&state) },
+                                onchange: move |event| {
+                                    let val = event.value();
+                                    if val == "custom" {
+                                        state.write().show_bank_custom = true;
+                                    } else {
+                                        state.write().show_bank_custom = false;
+                                        state.write().account_bank = val;
+                                    }
+                                },
+                                option { value: "custom", "Otro banco…" }
+                                option { value: "Banco Venezuela", "Banco Venezuela" }
+                                option { value: "Banco Tesoro", "Banco Tesoro" }
+                                option { value: "Banco Mercantil", "Banco Mercantil" }
+                                option { value: "Banco Provincial", "Banco Provincial" }
+                                option { value: "Banesco", "Banesco" }
+                                for bank in &bank_names {
+                                    option { value: "{bank}", "{bank}" }
+                                }
+                            }
+                            if show_bank_custom {
+                                label { class: "field-label", "Nombre del banco" }
+                                input {
+                                    class: "text-input",
+                                    value: bank_custom,
+                                    placeholder: "Ej. Banco Mercantil",
+                                    maxlength: "80",
+                                    oninput: move |event| { state.write().account_bank_custom = event.value(); },
+                                }
+                            }
+                            label { class: "field-label", "Moneda" }
+                            select {
+                                class: "text-input",
+                                value: if snapshot_account_currency(&state) == EntryCurrency::Ves { "VES" } else { "USD" },
+                                onchange: move |event| {
+                                    state.write().account_currency = match event.value().as_str() {
+                                        "VES" => EntryCurrency::Ves,
+                                        _ => EntryCurrency::Usd,
+                                    };
+                                },
+                                option { value: "USD", "USD" }
+                                option { value: "VES", "Bs" }
+                            }
+                            label { class: "field-label", "Saldo inicial (ej. 100.00)" }
+                            input {
+                                class: "text-input",
+                                value: format_cents_input(&snapshot_account_balance(&state), snapshot_account_currency_code(&state)),
+                                inputmode: "decimal",
+                                placeholder: "100.00",
+                                oninput: move |event| { state.write().account_balance = raw_digits_from_input(&event.value()); },
+                            }
+                            if let Some(message) = &feedback {
+                                p { class: "feedback", "{message}" }
+                            }
+                            button {
+                                class: "primary wide",
+                                onclick: move |_| {
+                                    if state.write().add_account() {
+                                        show_new_account.set(false);
+                                    }
+                                },
+                                "Crear cuenta"
+                            }
+                            button {
+                                class: "secondary wide",
+                                onclick: move |_| {
+                                    state.write().feedback = None;
+                                    show_new_account.set(false);
+                                },
+                                "Cancelar"
+                            }
                         }
-                    },
-                    option { value: "custom", "Otro banco…" }
-                    option { value: "Banco Venezuela", "Banco Venezuela" }
-                    option { value: "Banco Tesoro", "Banco Tesoro" }
-                    option { value: "Banco Mercantil", "Banco Mercantil" }
-                    option { value: "Banco Provincial", "Banco Provincial" }
-                    option { value: "Banesco", "Banesco" }
-                    for bank in &bank_names {
-                        option { value: "{bank}", "{bank}" }
                     }
-                }
-                if show_bank_custom {
-                    label { class: "field-label", "Nombre del banco" }
-                    input {
-                        class: "text-input",
-                        value: bank_custom,
-                        placeholder: "Ej. Banco Mercantil",
-                        maxlength: "80",
-                        oninput: move |event| { state.write().account_bank_custom = event.value(); },
-                    }
-                }
-                label { class: "field-label", "Moneda" }
-                select {
-                    class: "text-input",
-                    value: if snapshot_account_currency(&state) == EntryCurrency::Ves { "VES" } else { "USD" },
-                    onchange: move |event| {
-                        state.write().account_currency = match event.value().as_str() {
-                            "VES" => EntryCurrency::Ves,
-                            _ => EntryCurrency::Usd,
-                        };
-                    },
-                    option { value: "USD", "USD" }
-                    option { value: "VES", "Bs" }
-                }
-                label { class: "field-label", "Saldo inicial (ej. 100.00)" }
-                input {
-                    class: "text-input",
-                    value: format_cents_input(&snapshot_account_balance(&state), snapshot_account_currency_code(&state)),
-                    inputmode: "decimal",
-                    placeholder: "100.00",
-                    oninput: move |event| { state.write().account_balance = raw_digits_from_input(&event.value()); },
-                }
-                if let Some(message) = feedback.clone() {
-                    p { class: "feedback", "{message}" }
-                }
-                button { class: "primary wide", onclick: move |_| state.write().add_account(),
-                    "Crear cuenta"
                 }
             }
         }

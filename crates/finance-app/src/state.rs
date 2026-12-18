@@ -130,11 +130,8 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Al recibir un cobro ahora aparece un modal para completar método, categoría, cuenta, fecha y nota del ingreso.".to_owned(),
-        "Pagos: los botones de registro ahora ocupan el 100% del ancho.".to_owned(),
-        "Nuevo pago: formulario reordenado (nombre, moneda, importe, método, vencimiento, categoría, nota).".to_owned(),
-        "Por recibir: formulario con nombre, moneda, monto y nota.".to_owned(),
-        "Versión 0.1.120.".to_owned(),
+        "Cuentas: nuevo botón «Registrar cuenta» que abre un modal con el formulario; se cierra solo al crear la cuenta.".to_owned(),
+        "Versión 0.1.121.".to_owned(),
     ]
 }
 
@@ -1714,11 +1711,12 @@ impl AppState {
 
     /* ── Cuentas bancarias ── */
 
-    pub fn add_account(&mut self) {
+    /// Crea una cuenta. Devuelve `true` si se guardó correctamente.
+    pub fn add_account(&mut self) -> bool {
         let name = self.account_name.trim().to_owned();
         if name.is_empty() {
             self.feedback = Some("Escribe el nombre de la cuenta".into());
-            return;
+            return false;
         }
         let bank = if self.show_bank_custom {
             self.account_bank_custom.trim().to_owned()
@@ -1727,11 +1725,11 @@ impl AppState {
         };
         if bank.is_empty() {
             self.feedback = Some("Escribe el banco, por ejemplo Banco Venezuela".into());
-            return;
+            return false;
         }
         let Some(balance) = parse_cents_non_negative(&self.account_balance) else {
             self.feedback = Some("Escribe un saldo válido, por ejemplo 100.00".into());
-            return;
+            return false;
         };
         let currency = match self.account_currency {
             EntryCurrency::Usd => Currency::new("USD").unwrap(),
@@ -1758,8 +1756,12 @@ impl AppState {
                 self.show_bank_custom = false;
                 self.feedback = Some("Cuenta creada".into());
                 self.refresh();
+                true
             }
-            Err(()) => self.feedback = Some("No se pudo crear la cuenta".into()),
+            Err(()) => {
+                self.feedback = Some("No se pudo crear la cuenta".into());
+                false
+            }
         }
     }
 

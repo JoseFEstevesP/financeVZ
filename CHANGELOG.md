@@ -2,6 +2,12 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.121] - 2026-12-18
+
+### Cambiado
+
+- Cuentas: el formulario «Nueva cuenta» ya no está siempre visible; ahora un botón «Registrar cuenta» al 100% del ancho abre un modal con el registro (nombre, banco, moneda y saldo inicial). El modal se cierra solo al crear la cuenta correctamente y muestra los errores de validación en su interior.
+
 ## [0.1.120] - 2026-12-17
 
 ### Añadido
