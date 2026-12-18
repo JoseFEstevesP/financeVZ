@@ -1,7 +1,7 @@
 use chrono::Datelike;
 use dioxus::prelude::*;
 use finance_core::{
-    CategoryId, MovementMethod, PaymentMethod, PaymentStatus, RecurringPayment, RecurringPaymentId,
+    CategoryId, PaymentMethod, PaymentStatus, RecurringPayment, RecurringPaymentId,
     format_cents_input,
 };
 
@@ -202,7 +202,6 @@ pub fn Payments(props: PaymentsProps) -> Element {
         pending_income_name,
         pending_income_amount,
         pending_income_currency,
-        pending_income_method,
         pending_income_note,
         pending_incomes,
     ) = {
@@ -230,7 +229,6 @@ pub fn Payments(props: PaymentsProps) -> Element {
             s.pending_income_name.clone(),
             s.pending_income_amount.clone(),
             s.pending_income_currency,
-            s.pending_income_method,
             s.pending_income_note.clone(),
             s.pending_incomes.clone(),
         )
@@ -267,10 +265,10 @@ pub fn Payments(props: PaymentsProps) -> Element {
 
     rsx! {
         div { class: "page",
-            // ── Botones principales (sin iconos) ──
-            div { class: "row-buttons",
+            // ── Botones principales (sin iconos, ancho completo) ──
+            div { class: "stack-buttons",
                 button {
-                    class: "primary",
+                    class: "primary wide",
                     onclick: move |_| {
                         show_new_payment.set(true);
                         show_pending_income.set(false);
@@ -278,7 +276,7 @@ pub fn Payments(props: PaymentsProps) -> Element {
                     "Registra nuevo pago"
                 }
                 button {
-                    class: "secondary",
+                    class: "secondary wide",
                     onclick: move |_| {
                         show_pending_income.set(true);
                         show_new_payment.set(false);
@@ -306,21 +304,17 @@ pub fn Payments(props: PaymentsProps) -> Element {
                                 oninput: move |event| { state.write().payment_name = event.value(); },
                             }
 
-                            label { class: "field-label", "Método" }
+                            label { class: "field-label", "Moneda" }
                             div { class: "category-grid two",
-                                for method in methods {
-                                    MethodChip {
-                                        method,
-                                        icon: match method {
-                                            PaymentMethod::Cashea => "cashea",
-                                            PaymentMethod::Transfer => "transfer",
-                                            PaymentMethod::Cash => "cash",
-                                            PaymentMethod::CreditCard => "card",
-                                            PaymentMethod::Other => "other",
-                                        },
-                                        active: payment_method == method,
-                                        state,
-                                    }
+                                button {
+                                    class: if entry_currency == EntryCurrency::Usd { "chip active" } else { "chip" },
+                                    onclick: move |_| state.write().set_entry_currency(EntryCurrency::Usd),
+                                    "USD"
+                                }
+                                button {
+                                    class: if entry_currency == EntryCurrency::Ves { "chip active" } else { "chip" },
+                                    onclick: move |_| state.write().set_entry_currency(EntryCurrency::Ves),
+                                    "Bs"
                                 }
                             }
 
@@ -338,17 +332,21 @@ pub fn Payments(props: PaymentsProps) -> Element {
                                 }
                             }
 
-                            label { class: "field-label", "Moneda" }
+                            label { class: "field-label", "Método" }
                             div { class: "category-grid two",
-                                button {
-                                    class: if entry_currency == EntryCurrency::Usd { "chip active" } else { "chip" },
-                                    onclick: move |_| state.write().set_entry_currency(EntryCurrency::Usd),
-                                    "USD"
-                                }
-                                button {
-                                    class: if entry_currency == EntryCurrency::Ves { "chip active" } else { "chip" },
-                                    onclick: move |_| state.write().set_entry_currency(EntryCurrency::Ves),
-                                    "Bs"
+                                for method in methods {
+                                    MethodChip {
+                                        method,
+                                        icon: match method {
+                                            PaymentMethod::Cashea => "cashea",
+                                            PaymentMethod::Transfer => "transfer",
+                                            PaymentMethod::Cash => "cash",
+                                            PaymentMethod::CreditCard => "card",
+                                            PaymentMethod::Other => "other",
+                                        },
+                                        active: payment_method == method,
+                                        state,
+                                    }
                                 }
                             }
 
@@ -549,18 +547,6 @@ pub fn Payments(props: PaymentsProps) -> Element {
                                 oninput: move |event| { state.write().pending_income_name = event.value(); },
                             }
 
-                            label { class: "field-label", "Monto" }
-                            input {
-                                class: "amount-input",
-                                value: "{format_cents_input(&pending_income_amount, pending_income_currency.code())}",
-                                inputmode: "numeric",
-                                placeholder: "0.00",
-                                oninput: move |event| {
-                                    let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                                    state.write().pending_income_amount = digits;
-                                },
-                            }
-
                             label { class: "field-label", "Moneda" }
                             div { class: "category-grid two",
                                 button {
@@ -575,26 +561,16 @@ pub fn Payments(props: PaymentsProps) -> Element {
                                 }
                             }
 
-                            label { class: "field-label", "Cómo te van a pagar" }
-                            div { class: "category-grid two",
-                                button {
-                                    class: if pending_income_method == MovementMethod::Cash { "chip active" } else { "chip" },
-                                    onclick: move |_| state.write().pending_income_method = MovementMethod::Cash,
-                                    Icon { name: "cash", class: "chip-icon" }
-                                    span { "Efectivo" }
-                                }
-                                button {
-                                    class: if pending_income_method == MovementMethod::BankTransfer { "chip active" } else { "chip" },
-                                    onclick: move |_| state.write().pending_income_method = MovementMethod::BankTransfer,
-                                    Icon { name: "transfer", class: "chip-icon" }
-                                    span { "Transferencia" }
-                                }
-                                button {
-                                    class: if pending_income_method == MovementMethod::Other { "chip active" } else { "chip" },
-                                    onclick: move |_| state.write().pending_income_method = MovementMethod::Other,
-                                    Icon { name: "other", class: "chip-icon" }
-                                    span { "Otro" }
-                                }
+                            label { class: "field-label", "Monto" }
+                            input {
+                                class: "amount-input",
+                                value: "{format_cents_input(&pending_income_amount, pending_income_currency.code())}",
+                                inputmode: "numeric",
+                                placeholder: "0.00",
+                                oninput: move |event| {
+                                    let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                    state.write().pending_income_amount = digits;
+                                },
                             }
 
                             label { class: "field-label", "Nota (opcional)" }
@@ -606,6 +582,9 @@ pub fn Payments(props: PaymentsProps) -> Element {
                                 oninput: move |event| { state.write().pending_income_note = event.value(); },
                             }
 
+                            if let Some(message) = &feedback {
+                                p { class: "feedback", "{message}" }
+                            }
                             button {
                                 class: "primary wide",
                                 onclick: move |_| state.write().add_pending_income(),

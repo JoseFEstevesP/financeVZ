@@ -8,7 +8,7 @@ pub mod views;
 use std::sync::OnceLock;
 
 use dioxus::prelude::*;
-use finance_core::format_cents_input;
+use finance_core::{MovementMethod, format_cents_input};
 use finance_store::SqliteRepository;
 
 use components::fan_menu::FanMenu;
@@ -95,6 +95,41 @@ fn App() -> Element {
     let pending_income_modal = pending_income_id.and_then(|id| snapshot.pending_income_info(id));
     let receive_amount = snapshot.receive_amount.clone();
     let receive_feedback = snapshot.feedback.clone();
+    let receive_method = snapshot.receive_method;
+    let receive_category = snapshot.receive_category;
+    let receive_account = snapshot.receive_account;
+    let receive_date = snapshot.receive_date.clone();
+    let receive_note = snapshot.receive_note.clone();
+    let receive_uses_account = receive_method.uses_account();
+    let receive_categories = snapshot
+        .income_categories
+        .iter()
+        .map(|category| {
+            (
+                category.id,
+                category.name.clone(),
+                components::icon::icon_for_category(&category.name, category.icon.as_deref()),
+            )
+        })
+        .collect::<Vec<_>>();
+    let receive_accounts = snapshot
+        .accounts
+        .iter()
+        .map(|account| {
+            (
+                account.id.get().to_string(),
+                format!(
+                    "{} · {}",
+                    account.name,
+                    if account.currency.as_str() == "USD" {
+                        "USD"
+                    } else {
+                        "Bs"
+                    }
+                ),
+            )
+        })
+        .collect::<Vec<_>>();
     let pending_restore = snapshot.pending_restore.clone();
     let restore_phase = snapshot.restore_phase;
     let show_whats_new = snapshot.show_whats_new;
@@ -304,30 +339,90 @@ fn App() -> Element {
                     div { class: "modal",
                         h3 { "Recibir: {name}" }
                         p { class: "muted", "Monto pendiente: {crate::state::money_in(amount_cents, &currency_code)}" }
-                        label { class: "field-label", "Monto recibido" }
-                        input {
-                            class: "amount-input",
-                            value: format_cents_input(&receive_amount, &currency_code),
-                            inputmode: "numeric",
-                            placeholder: "0.00",
-                            oninput: move |event| {
-                                let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
-                                app_state.write().receive_amount = digits;
-                            },
-                        }
-                        if let Some(message) = receive_feedback {
-                            p { class: "feedback", "{message}" }
-                        }
-                        div { class: "row-buttons",
-                            button {
-                                class: "chip grow",
-                                onclick: move |_| app_state.write().cancel_receive_income(),
-                                "Cancelar"
+
+                        div { class: "modal-body",
+                            label { class: "field-label", "Monto recibido" }
+                            input {
+                                class: "amount-input",
+                                value: format_cents_input(&receive_amount, &currency_code),
+                                inputmode: "numeric",
+                                placeholder: "0.00",
+                                oninput: move |event| {
+                                    let digits: String = event.value().chars().filter(|c| c.is_ascii_digit()).collect();
+                                    app_state.write().receive_amount = digits;
+                                },
                             }
-                            button {
-                                class: "primary grow",
-                                onclick: move |_| app_state.write().confirm_receive_income(),
-                                "Recibir"
+
+                            label { class: "field-label", "Método" }
+                            div { class: "category-grid two",
+                                for method in [MovementMethod::Cash, MovementMethod::BankTransfer, MovementMethod::Other] {
+                                    button {
+                                        class: if receive_method == method { "chip active" } else { "chip" },
+                                        onclick: move |_| { app_state.write().receive_method = method; },
+                                        Icon { name: method.icon(), class: "chip-icon" }
+                                        span { "{method.label()}" }
+                                    }
+                                }
+                            }
+
+                            label { class: "field-label", "Categoría" }
+                            div { class: "category-grid",
+                                for (category_id, category_name, category_icon) in receive_categories {
+                                    button {
+                                        class: if receive_category == Some(category_id) { "chip active" } else { "chip" },
+                                        onclick: move |_| { app_state.write().receive_category = Some(category_id); },
+                                        Icon { name: category_icon, class: "chip-icon" }
+                                        span { "{category_name}" }
+                                    }
+                                }
+                            }
+
+                            if receive_uses_account {
+                                label { class: "field-label", "Cuenta de destino" }
+                                select {
+                                    class: "text-input",
+                                    value: receive_account.map(|id| id.get().to_string()).unwrap_or_default(),
+                                    onchange: move |event| {
+                                        let parsed = event.value().parse::<i64>().ok().map(finance_core::AccountId::new);
+                                        app_state.write().receive_account = parsed;
+                                    },
+                                    option { value: "", "Sin cuenta" }
+                                    for (account_id, account_label) in receive_accounts {
+                                        option { value: account_id, "{account_label}" }
+                                    }
+                                }
+                            }
+
+                            label { class: "field-label", "Fecha" }
+                            input {
+                                class: "text-input",
+                                r#type: "date",
+                                value: receive_date,
+                                oninput: move |event| { app_state.write().receive_date = event.value(); },
+                            }
+
+                            label { class: "field-label", "Nota" }
+                            input {
+                                class: "text-input",
+                                value: receive_note,
+                                maxlength: "200",
+                                oninput: move |event| { app_state.write().receive_note = event.value(); },
+                            }
+
+                            if let Some(message) = receive_feedback {
+                                p { class: "feedback", "{message}" }
+                            }
+                            div { class: "row-buttons",
+                                button {
+                                    class: "chip grow",
+                                    onclick: move |_| app_state.write().cancel_receive_income(),
+                                    "Cancelar"
+                                }
+                                button {
+                                    class: "primary grow",
+                                    onclick: move |_| app_state.write().confirm_receive_income(),
+                                    "Recibir"
+                                }
                             }
                         }
                     }
@@ -665,6 +760,8 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 .payment-row { display: flex; align-items: center; gap: .625rem; padding: .6875rem 0; border-bottom: 1px solid var(--row-border); flex-wrap: wrap; }
 .payment-row .grow { display: flex; flex-direction: column; gap: .125rem; }
 .row-buttons { display: flex; gap: .5rem; margin-top: .625rem; }
+.stack-buttons { display: flex; flex-direction: column; gap: .5rem; }
+.stack-buttons .wide { margin-top: 0; }
 .row-buttons .chip { text-align: center; }
 .primary.small { padding: .5rem .75rem; font-size: .8125rem; }
 .link.small-link { padding: .375rem .25rem; }

@@ -130,10 +130,11 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Pagos: solo quedan dos botones de registro; eliminado el tercer botón duplicado que no podía guardar.".to_owned(),
-        "Gastos e Ingresos: al elegir Efectivo o Banco ahora aparece el selector de cuenta.".to_owned(),
-        "Actualizar: el botón 'Buscar y descargar' detecta correctamente las versiones nuevas.".to_owned(),
-        "Versión 0.1.119.".to_owned(),
+        "Al recibir un cobro ahora aparece un modal para completar método, categoría, cuenta, fecha y nota del ingreso.".to_owned(),
+        "Pagos: los botones de registro ahora ocupan el 100% del ancho.".to_owned(),
+        "Nuevo pago: formulario reordenado (nombre, moneda, importe, método, vencimiento, categoría, nota).".to_owned(),
+        "Por recibir: formulario con nombre, moneda, monto y nota.".to_owned(),
+        "Versión 0.1.120.".to_owned(),
     ]
 }
 
@@ -269,6 +270,11 @@ pub struct AppState {
     pub pending_income_note: String,
     pub pending_receive_income: Option<u64>,
     pub receive_amount: String,
+    pub receive_method: MovementMethod,
+    pub receive_category: Option<CategoryId>,
+    pub receive_account: Option<AccountId>,
+    pub receive_date: String,
+    pub receive_note: String,
     // Lista de compras
     pub shopping_items: Vec<ShoppingItem>,
     pub next_shopping_item_id: u64,
@@ -416,6 +422,11 @@ impl AppState {
             pending_income_note: String::new(),
             pending_receive_income: None,
             receive_amount: String::new(),
+            receive_method: MovementMethod::Cash,
+            receive_category: None,
+            receive_account: None,
+            receive_date: String::new(),
+            receive_note: String::new(),
             // Lista de compras
             shopping_items: Vec::new(),
             next_shopping_item_id: 1,
@@ -2535,19 +2546,33 @@ impl AppState {
         self.pending_incomes.retain(|item| item.id != id);
     }
 
-    /// Abre el modal de recibir con el monto precargado (editable).
+    /// Abre el modal de recibir con el monto y los datos del ingreso precargados.
     pub fn request_receive_income(&mut self, id: u64) {
         let Some(item) = self.pending_incomes.iter().find(|item| item.id == id) else {
             return;
         };
         self.pending_receive_income = Some(id);
         self.receive_amount = item.amount_cents.to_string();
+        self.receive_method = item.method;
+        self.receive_category = self.income_categories.first().map(|c| c.id);
+        self.receive_account = None;
+        self.receive_date = Local::now().date_naive().to_string();
+        self.receive_note = if item.note.trim().is_empty() {
+            format!("Cobro: {}", item.name)
+        } else {
+            format!("Cobro: {} . {}", item.name, item.note.trim())
+        };
         self.feedback = None;
     }
 
     pub fn cancel_receive_income(&mut self) {
         self.pending_receive_income = None;
         self.receive_amount.clear();
+        self.receive_method = MovementMethod::Cash;
+        self.receive_category = None;
+        self.receive_account = None;
+        self.receive_date.clear();
+        self.receive_note.clear();
         self.feedback = None;
     }
 
@@ -2560,25 +2585,25 @@ impl AppState {
             self.pending_receive_income = None;
             return;
         };
-        let item = self.pending_incomes.remove(pos);
-        let remaining_to_receive = item.amount_cents;
-
         let Some(input_cents) = parse_cents(&self.receive_amount) else {
             self.feedback = Some("Escribe un monto válido, por ejemplo 12.50".into());
-            self.pending_receive_income = None;
             return;
         };
         if input_cents <= 0 {
             self.feedback = Some("El monto debe ser mayor a 0".into());
-            self.pending_receive_income = None;
             return;
         }
-        let receive_cents = input_cents.min(remaining_to_receive);
-
-        let day = Local::now().date_naive();
+        let Some(category_id) = self.receive_category else {
+            self.feedback = Some("Elige una categoría para el ingreso".into());
+            return;
+        };
+        let pending_currency = self.pending_incomes[pos].currency;
+        let receive_cents = input_cents.min(self.pending_incomes[pos].amount_cents);
+        let day = NaiveDate::parse_from_str(&self.receive_date, "%Y-%m-%d")
+            .unwrap_or_else(|_| Local::now().date_naive());
         let now = Local::now();
         let (rate_day, rate_cents) = self.rate_for(day).unzip();
-        let Some(usd_cents) = (match item.currency {
+        let Some(usd_cents) = (match pending_currency {
             EntryCurrency::Usd => Some(receive_cents),
             EntryCurrency::Ves => match rate_cents {
                 Some(rate) => ves_to_usd(receive_cents, rate),
@@ -2586,31 +2611,26 @@ impl AppState {
             },
         }) else {
             self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
-            self.pending_receive_income = None;
-            return;
-        };
-
-        // Usar la primera categoría disponible (sin categoría específica para cobros pendientes)
-        let Some(category_id) = self.categories.first().map(|c| c.id) else {
-            self.feedback = Some("No hay categorías disponibles".into());
-            self.pending_receive_income = None;
             return;
         };
 
         let Ok(currency) = Currency::new(DEFAULT_CURRENCY) else {
-            self.pending_receive_income = None;
             return;
         };
         let Ok(amount) = Money::new(usd_cents, currency) else {
-            self.pending_receive_income = None;
             return;
         };
-        let note = if item.note.is_empty() {
+        let item = self.pending_incomes.remove(pos);
+        let note = if self.receive_note.trim().is_empty() {
             Some(format!("Cobro: {}", item.name))
         } else {
-            Some(format!("Cobro: {} · {}", item.name, item.note))
+            Some(self.receive_note.trim().to_owned())
         };
-        let account_id = None;
+        let account_id = if self.receive_method.uses_account() {
+            self.receive_account
+        } else {
+            None
+        };
 
         let new_income = finance_core::NewIncome {
             amount,
@@ -2621,9 +2641,10 @@ impl AppState {
             local_date: day,
             rate_cents,
             rate_day: rate_day.map(|value| value.to_string()),
-            method: item.method,
-            original_amount_cents: (item.currency == EntryCurrency::Ves).then_some(input_cents),
-            original_currency: (item.currency == EntryCurrency::Ves).then(|| "VES".to_owned()),
+            method: self.receive_method,
+            original_amount_cents: (pending_currency == EntryCurrency::Ves)
+                .then_some(receive_cents),
+            original_currency: (pending_currency == EntryCurrency::Ves).then(|| "VES".to_owned()),
         };
 
         let result = self
@@ -2641,13 +2662,12 @@ impl AppState {
                     usd_cents,
                     Some("USD"),
                 );
-                self.pending_receive_income = None;
-                self.receive_amount.clear();
+                self.cancel_receive_income();
                 self.feedback = Some(format!("{} recibido · {}", item.name, money_usd(usd_cents)));
                 self.refresh();
             }
             Err(()) => {
-                self.pending_receive_income = None;
+                self.cancel_receive_income();
                 self.feedback = Some("No se pudo registrar el ingreso".into());
             }
         }

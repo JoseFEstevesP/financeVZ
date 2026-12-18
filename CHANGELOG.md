@@ -2,6 +2,18 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.120] - 2026-12-17
+
+### Añadido
+
+- Al recibir un cobro pendiente ahora se abre un modal con los datos faltantes del ingreso: monto recibido, método, categoría, cuenta de destino (si el método usa cuenta), fecha y nota (precargada con «Cobro: …»).
+
+### Cambiado
+
+- Botones «Registra nuevo pago» y «Registrar por recibir» al 100% del ancho, apilados verticalmente.
+- Formulario «Nuevo pago» reordenado: nombre, moneda, importe, método, vencimiento, categoría, nota, crear pago y cancelar.
+- Formulario «Por recibir» reordenado: nombre, moneda, monto y nota; se retiró «Cómo te van a pagar» (el método se elige al recibir). Añadido el mensaje de validación, que antes no se mostraba.
+
 ## [0.1.119] - 2026-12-17
 
 ### Corregido
