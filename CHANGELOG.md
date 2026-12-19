@@ -2,6 +2,13 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.124] - 2026-12-19
+
+### Cambiado
+
+- Recargar: el formulario ya no está siempre visible; ahora un botón «Registrar recarga» al 100% del ancho abre un modal con el registro (cuenta de origen, tarjeta de destino, importe y moneda). Se cierra solo al recargar correctamente y los errores de validación se muestran dentro del modal.
+- Recargar: debajo del botón se muestra el historial de recargas agrupado por día, con cuenta → tarjeta, importe (y equivalente en USD si es en bolívares) y nota.
+
 ## [0.1.123] - 2026-12-19
 
 ### Cambiado
