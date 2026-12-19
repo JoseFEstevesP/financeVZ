@@ -2,6 +2,13 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.127] - 2026-12-19
+
+### Cambiado
+
+- El menú «Más» dejó de ser un abanico radial: ahora es un panel inferior deslizante con los destinos agrupados en secciones (Movimientos y Herramientas), cada uno con icono, etiqueta y descripción.
+- La barra inferior resalta mejor la pestaña activa: píldora de fondo, icono a plena opacidad y etiqueta en negrita (el botón «Más» abierto usa el mismo estilo).
+
 ## [0.1.126] - 2026-12-19
 
 ### Eliminado

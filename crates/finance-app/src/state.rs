@@ -137,9 +137,10 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Inicio: la tarjeta de cobros por recibir ya no aparece si no hay pendientes.".to_owned(),
-        "Se eliminó la página de historial de actividad.".to_owned(),
-        "Versión 0.1.126.".to_owned(),
+        "El menú «Más» ahora es un panel inferior con secciones: Movimientos y Herramientas."
+            .to_owned(),
+        "La barra inferior resalta mejor la pestaña activa con una píldora de fondo.".to_owned(),
+        "Versión 0.1.127.".to_owned(),
     ]
 }
 
@@ -357,7 +358,7 @@ pub struct AppState {
     pub theme_catalog: Vec<crate::theme::ThemeCatalogEntry>,
     pub theme_catalog_status: Option<String>,
     pub biometric_enabled: bool,
-    pub show_fan_menu: bool,
+    pub more_open: bool,
     pub show_expense_modal: bool,
     pub show_income_modal: bool,
     pub show_payment_modal: bool,
@@ -511,7 +512,7 @@ impl AppState {
             theme_catalog: Vec::new(),
             theme_catalog_status: None,
             biometric_enabled: false,
-            show_fan_menu: false,
+            more_open: false,
             show_expense_modal: false,
             show_income_modal: false,
             show_payment_modal: false,
@@ -692,7 +693,7 @@ impl AppState {
 
     pub fn set_view(&mut self, view: View) {
         self.view = view;
-        self.show_fan_menu = false;
+        self.more_open = false;
         self.expense_account = None;
         self.income_account = None;
         self.feedback = None;
@@ -721,8 +722,8 @@ impl AppState {
         self.topup_amount.clear();
     }
 
-    pub fn set_show_fan_menu(&mut self, open: bool) {
-        self.show_fan_menu = open;
+    pub fn set_more_open(&mut self, open: bool) {
+        self.more_open = open;
     }
 
     pub fn apply_account_balance(&mut self, account_id: AccountId, balance_cents: i64) -> bool {
