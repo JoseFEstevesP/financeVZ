@@ -2,6 +2,13 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.123] - 2026-12-19
+
+### Cambiado
+
+- Transferir: el formulario ya no está siempre visible; ahora un botón «Registrar transferencia» al 100% del ancho abre un modal con el registro (origen, destino, importe, moneda y fecha). Se cierra solo al transferir correctamente y los errores de validación se muestran dentro del modal.
+- Transferir: debajo del botón se muestra el historial de transferencias agrupado por día, con origen → destino, importe (y equivalente en USD si es en bolívares), nota, y botones para editar o eliminar cada una.
+
 ## [0.1.122] - 2026-12-18
 
 ### Cambiado

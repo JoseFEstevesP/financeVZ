@@ -9,8 +9,8 @@ use finance_core::{
     Currency, EditTransfer, Expense, ExpenseId, Income, IncomeId, Money, MovementMethod,
     NewAccount, NewCard, NewCardTopUp, NewExpense, NewIncome, NewRecurringPayment, NewTransfer,
     PaymentMethod, PaymentStatus, RecurringKind, RecurringPayment, RecurringPaymentId, Report,
-    TransferId, build_income_report, build_report, format_cents_input, format_money, format_rate,
-    usd_to_ves, ves_to_usd,
+    Transfer, TransferId, build_income_report, build_report, format_cents_input, format_money,
+    format_rate, usd_to_ves, ves_to_usd,
 };
 use finance_store::SqliteRepository;
 use sha2::{Digest, Sha256};
@@ -130,9 +130,11 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Tarjetas: nuevo botón «Registrar tarjeta» que abre un modal con el formulario.".to_owned(),
-        "Categorías: cada lista tiene su botón (nueva categoría, categoría de ingreso, presupuesto) y abre un modal.".to_owned(),
-        "Versión 0.1.122.".to_owned(),
+        "Transferir: nuevo botón «Registrar transferencia» que abre un modal con el formulario."
+            .to_owned(),
+        "Transferir: historial de transferencias por día debajo del botón, con editar y eliminar."
+            .to_owned(),
+        "Versión 0.1.123.".to_owned(),
     ]
 }
 
@@ -248,6 +250,7 @@ pub struct AppState {
     pub transfer_currency: EntryCurrency,
     pub transfer_date: String,
     pub editing_transfer: Option<TransferId>,
+    pub transfer_history: Vec<Transfer>,
     pub topup_from_account: Option<AccountId>,
     pub topup_to_card: Option<CardId>,
     pub topup_amount: String,
@@ -400,6 +403,7 @@ impl AppState {
             transfer_currency: EntryCurrency::Usd,
             transfer_date: Local::now().date_naive().to_string(),
             editing_transfer: None,
+            transfer_history: Vec::new(),
             topup_from_account: None,
             topup_to_card: None,
             topup_amount: String::new(),
@@ -629,6 +633,13 @@ impl AppState {
         }
         if let Ok(activity) = repo.activities(300) {
             self.activity = activity;
+        }
+        if let (Some(from), Some(to)) = (
+            NaiveDate::from_ymd_opt(2000, 1, 1),
+            NaiveDate::from_ymd_opt(2100, 1, 1),
+        ) && let Ok(transfers) = repo.transfers_between(from, to)
+        {
+            self.transfer_history = transfers;
         }
         if self.budget_category_id.is_none() {
             self.budget_category_id = self.categories.first().map(|category| category.id);
@@ -1340,6 +1351,54 @@ impl AppState {
         result
     }
 
+    /// Transferencias agrupadas por día (fecha de ocurrida), más reciente primero.
+    pub fn transfers_by_day(&self) -> Vec<(String, Vec<&Transfer>)> {
+        let mut by_day: std::collections::BTreeMap<NaiveDate, Vec<&Transfer>> =
+            std::collections::BTreeMap::new();
+        for transfer in self.transfer_history.iter() {
+            let day = transfer
+                .occurred_at
+                .split('T')
+                .next()
+                .and_then(|raw| raw.parse::<NaiveDate>().ok())
+                .unwrap_or_else(|| Local::now().date_naive());
+            by_day.entry(day).or_default().push(transfer);
+        }
+        by_day
+            .into_iter()
+            .rev()
+            .map(|(day, transfers)| (format_date(day), transfers))
+            .collect()
+    }
+
+    /// Nombre de una cuenta por su id, para mostrar el historial de transferencias.
+    pub fn account_name(&self, id: AccountId) -> String {
+        self.accounts
+            .iter()
+            .find(|account| account.id == id)
+            .map(|account| account.name.clone())
+            .unwrap_or_else(|| "Cuenta".to_owned())
+    }
+
+    /// Monto de una transferencia en su moneda y, si es en bolívares, el
+    /// equivalente en dólares del día de la operación.
+    pub fn transfer_amount_display(&self, transfer: &Transfer) -> (String, Option<String>) {
+        let day = transfer
+            .occurred_at
+            .split('T')
+            .next()
+            .and_then(|raw| raw.parse::<NaiveDate>().ok());
+        let base = money_in(transfer.amount_cents, transfer.currency.as_str());
+        let converted = if transfer.currency.as_str() == "VES" {
+            day.and_then(|date| self.rate_value_for(date))
+                .and_then(|rate| ves_to_usd(transfer.amount_cents, rate))
+                .map(money_usd)
+        } else {
+            None
+        };
+        (base, converted)
+    }
+
     pub fn request_remove_expense(&mut self, id: ExpenseId) {
         self.pending_delete = Some(PendingDelete::Expense(id));
     }
@@ -1904,26 +1963,26 @@ impl AppState {
         self.feedback = None;
     }
 
-    pub fn confirm_transfer(&mut self) {
+    pub fn confirm_transfer(&mut self) -> bool {
         let Some(from) = self.transfer_from_account else {
             self.feedback = Some("Elige la cuenta de origen".into());
-            return;
+            return false;
         };
         let Some(to) = self.transfer_to_account else {
             self.feedback = Some("Elige la cuenta de destino".into());
-            return;
+            return false;
         };
         if from == to {
             self.feedback = Some("La cuenta origen y destino deben ser distintas".into());
-            return;
+            return false;
         }
         let Some(amount) = parse_cents(&self.transfer_amount) else {
             self.feedback = Some("Escribe un importe válido, por ejemplo 2400.00".into());
-            return;
+            return false;
         };
         if amount <= 0 {
             self.feedback = Some("El importe debe ser mayor a 0".into());
-            return;
+            return false;
         }
         let currency = match self.transfer_currency {
             EntryCurrency::Usd => Currency::new("USD").unwrap(),
@@ -1935,15 +1994,15 @@ impl AppState {
             .unwrap_or_else(|_| Local::now().date_naive());
         let Some(usd_cents) = self.to_usd(amount, day) else {
             self.feedback = Some("Configura la tasa del dólar para convertir bolívares".into());
-            return;
+            return false;
         };
         let Some(from_acc) = self.accounts.iter().find(|a| a.id == from).cloned() else {
             self.feedback = Some("Cuenta de origen no encontrada".into());
-            return;
+            return false;
         };
         if usd_cents > from_acc.balance_cents {
             self.feedback = Some("Saldo insuficiente en la cuenta de origen".into());
-            return;
+            return false;
         }
         let editing = self.editing_transfer;
         let occurred_at = day
@@ -2068,8 +2127,12 @@ impl AppState {
                     "Transferencia realizada".into()
                 });
             }
-            Err(()) => self.feedback = Some("No se pudo realizar la transferencia".into()),
+            Err(()) => {
+                self.feedback = Some("No se pudo realizar la transferencia".into());
+                return false;
+            }
         }
+        true
     }
 
     /* ── Recargas a tarjetas ── */
