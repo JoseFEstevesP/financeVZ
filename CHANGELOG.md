@@ -2,6 +2,14 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.129] - 2026-12-19
+
+### Cambiado
+
+- Inicio · tarjeta «Resumen»: simplificada a solo **Balance** y las **Cuentas**.
+- Se quitaron las filas de Ingresos y Gastos de la tarjeta Resumen, pues ya aparecen en la zona superior del ecrán (herói “Gastos de este mes” e “Ingresos de este mes”).
+- Cada cuenta muestra su saldo en la moneda nativa y, si es Bs, también su equivalencia en USD.
+
 ## [0.1.128] - 2026-12-19
 
 ### Cambiado

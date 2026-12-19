@@ -136,20 +136,9 @@ pub fn Home(props: HomeProps) -> Element {
         })
         .sum();
     let pending_incomes_home = state.pending_incomes.clone();
-    // Filas de la tarjeta «Resumen»: moneda nativa + equivalencia en la otra moneda.
+    // Filas de la tarjeta «Resumen»: Balance y Cuentas.
+    // Ingresos y Gastos ya aparecen en la zona superior del home (hero compact).
     let mut summary_rows: Vec<(String, String, Option<String>, &'static str)> = Vec::new();
-    summary_rows.push((
-        "Ingresos (mes)".to_owned(),
-        money_usd(month_income),
-        month_income_ves.clone(),
-        "",
-    ));
-    summary_rows.push((
-        "Gastos (mes)".to_owned(),
-        money_usd(month_total),
-        month_total_ves.clone(),
-        "",
-    ));
     summary_rows.push((
         "Balance (mes)".to_owned(),
         money_usd(balance),

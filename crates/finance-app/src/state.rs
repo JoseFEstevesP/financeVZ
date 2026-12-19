@@ -137,10 +137,10 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Resumen: cada monto ahora muestra también su equivalencia en la otra moneda (USD ⇄ Bs)."
+        "Resumen simplificada: solo Balance y Cuentas. Ingresos y Gastos quedan en la zona superior del home."
             .to_owned(),
-        "Las cuentas en Bs muestran su valor en USD y las filas son de ancho completo.".to_owned(),
-        "Versión 0.1.128.".to_owned(),
+        "Cuentas en Bs ahora muestran también su valor en USD.".to_owned(),
+        "Versión 0.1.129.".to_owned(),
     ]
 }
 
