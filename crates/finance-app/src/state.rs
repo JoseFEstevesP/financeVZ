@@ -130,8 +130,9 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Cuentas: nuevo botón «Registrar cuenta» que abre un modal con el formulario; se cierra solo al crear la cuenta.".to_owned(),
-        "Versión 0.1.121.".to_owned(),
+        "Tarjetas: nuevo botón «Registrar tarjeta» que abre un modal con el formulario.".to_owned(),
+        "Categorías: cada lista tiene su botón (nueva categoría, categoría de ingreso, presupuesto) y abre un modal.".to_owned(),
+        "Versión 0.1.122.".to_owned(),
     ]
 }
 
@@ -1658,11 +1659,12 @@ impl AppState {
         true
     }
 
-    pub fn add_category(&mut self) {
+    /// Crea una categoría de gasto. Devuelve `true` si se guardó correctamente.
+    pub fn add_category(&mut self) -> bool {
         let name = self.new_category_name.trim().to_owned();
         if name.is_empty() {
             self.feedback = Some("Escribe un nombre para la categoría".into());
-            return;
+            return false;
         }
         let color = if self.new_category_color.trim().is_empty() {
             "#4f8cff".to_owned()
@@ -1677,18 +1679,24 @@ impl AppState {
         match result {
             Ok(_) => {
                 self.new_category_name.clear();
+                self.new_category_color.clear();
                 self.feedback = Some("Categoría creada".into());
                 self.refresh();
+                true
             }
-            Err(()) => self.feedback = Some("No se pudo crear la categoría".into()),
+            Err(()) => {
+                self.feedback = Some("No se pudo crear la categoría".into());
+                false
+            }
         }
     }
 
-    pub fn add_income_category(&mut self) {
+    /// Crea una categoría de ingreso. Devuelve `true` si se guardó correctamente.
+    pub fn add_income_category(&mut self) -> bool {
         let name = self.new_income_category_name.trim().to_owned();
         if name.is_empty() {
             self.feedback = Some("Escribe un nombre para la categoría de ingreso".into());
-            return;
+            return false;
         }
         let color = if self.new_income_category_color.trim().is_empty() {
             "#2dd4a7".to_owned()
@@ -1702,10 +1710,15 @@ impl AppState {
         match result {
             Ok(_) => {
                 self.new_income_category_name.clear();
+                self.new_income_category_color.clear();
                 self.feedback = Some("Categoría de ingreso creada".into());
                 self.refresh();
+                true
             }
-            Err(()) => self.feedback = Some("No se pudo crear la categoría de ingreso".into()),
+            Err(()) => {
+                self.feedback = Some("No se pudo crear la categoría de ingreso".into());
+                false
+            }
         }
     }
 
@@ -1783,20 +1796,21 @@ impl AppState {
 
     /* ── Tarjetas / billeteras ── */
 
-    pub fn add_card(&mut self) {
+    /// Crea una tarjeta. Devuelve `true` si se guardó correctamente.
+    pub fn add_card(&mut self) -> bool {
         let name = self.card_name.trim().to_owned();
         if name.is_empty() {
             self.feedback = Some("Escribe el nombre de la tarjeta".into());
-            return;
+            return false;
         }
         let provider = self.card_provider.trim().to_owned();
         if provider.is_empty() {
             self.feedback = Some("Escribe el proveedor, por ejemplo Metro de Caracas".into());
-            return;
+            return false;
         }
         let Some(balance) = parse_cents_non_negative(&self.card_balance) else {
             self.feedback = Some("Escribe un saldo válido, por ejemplo 50.00".into());
-            return;
+            return false;
         };
         let currency = match self.card_currency {
             EntryCurrency::Usd => Currency::new("USD").unwrap(),
@@ -1821,8 +1835,12 @@ impl AppState {
                 self.card_currency = EntryCurrency::Usd;
                 self.feedback = Some("Tarjeta creada".into());
                 self.refresh();
+                true
             }
-            Err(()) => self.feedback = Some("No se pudo crear la tarjeta".into()),
+            Err(()) => {
+                self.feedback = Some("No se pudo crear la tarjeta".into());
+                false
+            }
         }
     }
 
@@ -3402,14 +3420,15 @@ impl AppState {
             .sum()
     }
 
-    pub fn save_budget(&mut self) {
+    /// Guarda el presupuesto. Devuelve `true` si se guardó correctamente.
+    pub fn save_budget(&mut self) -> bool {
         let Some(category_id) = self.budget_category_id else {
             self.feedback = Some("Elige una categoría".into());
-            return;
+            return false;
         };
         let Some(cents) = parse_cents(&self.budget_input) else {
             self.feedback = Some("Escribe un límite válido, por ejemplo 100.00".into());
-            return;
+            return false;
         };
         let result = self
             .repo
@@ -3420,8 +3439,10 @@ impl AppState {
             self.budget_input.clear();
             self.feedback = Some("Presupuesto guardado".into());
             self.refresh();
+            true
         } else {
             self.feedback = Some("No se pudo guardar el presupuesto".into());
+            false
         }
     }
 

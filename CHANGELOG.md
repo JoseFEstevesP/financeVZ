@@ -2,6 +2,14 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.122] - 2026-12-18
+
+### Cambiado
+
+- Tarjetas: el formulario «Nueva tarjeta» ya no está siempre visible; ahora un botón «Registrar tarjeta» al 100% del ancho abre un modal con el registro (nombre, proveedor, moneda y saldo inicial). Se cierra solo al crear la cuenta correctamente.
+- Categorías: los formularios «Nueva categoría», «Nueva categoría de ingreso» y el de presupuestos se retiraron de sus tarjetas; ahora cada lista tiene su propio botón contextual («Nueva categoría», «Nueva categoría de ingreso», «Nuevo presupuesto») que abre su modal. Los errores de validación se muestran dentro de cada modal.
+- Las funciones de creación de categoría, categoría de ingreso, tarjeta y presupuesto cierran su modal automáticamente al guardar correctamente.
+
 ## [0.1.121] - 2026-12-18
 
 ### Cambiado

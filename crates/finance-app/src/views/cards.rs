@@ -36,8 +36,22 @@ pub fn Cards(props: CardsProps) -> Element {
         .collect();
     drop(snapshot);
 
+    let mut show_new_card = use_signal(|| false);
+
     rsx! {
         div { class: "page",
+            // ── Botón principal (ancho completo) ──
+            div { class: "stack-buttons",
+                button {
+                    class: "primary wide",
+                    onclick: move |_| {
+                        state.write().feedback = None;
+                        show_new_card.set(true);
+                    },
+                    "Registrar tarjeta"
+                }
+            }
+
             div { class: "card",
                 h3 { "Tarjetas y billeteras" }
                 p { class: "muted",
@@ -67,52 +81,79 @@ pub fn Cards(props: CardsProps) -> Element {
                         }
                     }
                 }
+                if !show_new_card() {
+                    if let Some(message) = &feedback {
+                        p { class: "feedback", "{message}" }
+                    }
+                }
             }
 
-            div { class: "card",
-                h3 { "Nueva tarjeta" }
-                label { class: "field-label", "Nombre de la tarjeta" }
-                input {
-                    class: "text-input",
-                    value: snapshot_card_name(&state),
-                    placeholder: "Ej. SuVe Metro",
-                    maxlength: "80",
-                    oninput: move |event| { state.write().card_name = event.value(); },
-                }
-                label { class: "field-label", "Proveedor" }
-                input {
-                    class: "text-input",
-                    value: snapshot_card_provider(&state),
-                    placeholder: "Ej. Metro de Caracas",
-                    maxlength: "80",
-                    oninput: move |event| { state.write().card_provider = event.value(); },
-                }
-                label { class: "field-label", "Moneda" }
-                select {
-                    class: "text-input",
-                    value: if snapshot_card_currency(&state) == EntryCurrency::Ves { "VES" } else { "USD" },
-                    onchange: move |event| {
-                        state.write().card_currency = match event.value().as_str() {
-                            "VES" => EntryCurrency::Ves,
-                            _ => EntryCurrency::Usd,
-                        };
-                    },
-                    option { value: "USD", "USD" }
-                    option { value: "VES", "Bs" }
-                }
-                label { class: "field-label", "Saldo inicial (ej. 50.00)" }
-                input {
-                    class: "text-input",
-                    value: format_cents_input(&snapshot_card_balance(&state), snapshot_card_currency_code(&state)),
-                    inputmode: "decimal",
-                    placeholder: "50.00",
-                    oninput: move |event| { state.write().card_balance = raw_digits_from_input(&event.value()); },
-                }
-                if let Some(message) = feedback.clone() {
-                    p { class: "feedback", "{message}" }
-                }
-                button { class: "primary wide", onclick: move |_| state.write().add_card(),
-                    "Crear tarjeta"
+            // ── Modal: Nueva tarjeta ──
+            if show_new_card() {
+                div { class: "overlay", role: "dialog", aria_label: "Nueva tarjeta",
+                    div { class: "modal",
+                        h3 { "Nueva tarjeta" }
+
+                        div { class: "modal-body",
+                            label { class: "field-label", "Nombre de la tarjeta" }
+                            input {
+                                class: "text-input",
+                                value: snapshot_card_name(&state),
+                                placeholder: "Ej. SuVe Metro",
+                                maxlength: "80",
+                                oninput: move |event| { state.write().card_name = event.value(); },
+                            }
+                            label { class: "field-label", "Proveedor" }
+                            input {
+                                class: "text-input",
+                                value: snapshot_card_provider(&state),
+                                placeholder: "Ej. Metro de Caracas",
+                                maxlength: "80",
+                                oninput: move |event| { state.write().card_provider = event.value(); },
+                            }
+                            label { class: "field-label", "Moneda" }
+                            select {
+                                class: "text-input",
+                                value: if snapshot_card_currency(&state) == EntryCurrency::Ves { "VES" } else { "USD" },
+                                onchange: move |event| {
+                                    state.write().card_currency = match event.value().as_str() {
+                                        "VES" => EntryCurrency::Ves,
+                                        _ => EntryCurrency::Usd,
+                                    };
+                                },
+                                option { value: "USD", "USD" }
+                                option { value: "VES", "Bs" }
+                            }
+                            label { class: "field-label", "Saldo inicial (ej. 50.00)" }
+                            input {
+                                class: "text-input",
+                                value: format_cents_input(&snapshot_card_balance(&state), snapshot_card_currency_code(&state)),
+                                inputmode: "decimal",
+                                placeholder: "50.00",
+                                oninput: move |event| { state.write().card_balance = raw_digits_from_input(&event.value()); },
+                            }
+                            if let Some(message) = &feedback {
+                                p { class: "feedback", "{message}" }
+                            }
+                            button {
+                                class: "primary wide",
+                                onclick: move |_| {
+                                    if state.write().add_card() {
+                                        show_new_card.set(false);
+                                    }
+                                },
+                                "Crear tarjeta"
+                            }
+                            button {
+                                class: "secondary wide",
+                                onclick: move |_| {
+                                    state.write().feedback = None;
+                                    show_new_card.set(false);
+                                },
+                                "Cancelar"
+                            }
+                        }
+                    }
                 }
             }
         }

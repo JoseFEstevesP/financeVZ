@@ -59,8 +59,19 @@ pub fn Categories(props: CategoriesProps) -> Element {
         .collect();
     drop(snapshot);
 
+    let mut show_new_category = use_signal(|| false);
+    let mut show_new_income_category = use_signal(|| false);
+    let mut show_new_budget = use_signal(|| false);
+    let any_modal_open = show_new_category() || show_new_income_category() || show_new_budget();
+
     rsx! {
         div { class: "page",
+            if !any_modal_open {
+                if let Some(message) = &feedback {
+                    p { class: "feedback", "{message}" }
+                }
+            }
+
             div { class: "card",
                 h3 { "Categorías" }
                 for category in categories {
@@ -69,6 +80,16 @@ pub fn Categories(props: CategoriesProps) -> Element {
                         Icon { name: category.icon, class: "icon" }
                         span { class: "grow", "{category.name}" }
                     }
+                }
+                button {
+                    class: "primary wide",
+                    onclick: move |_| {
+                        state.write().feedback = None;
+                        show_new_income_category.set(false);
+                        show_new_budget.set(false);
+                        show_new_category.set(true);
+                    },
+                    "Nueva categoría"
                 }
             }
 
@@ -96,27 +117,15 @@ pub fn Categories(props: CategoriesProps) -> Element {
                         }
                     }
                 }
-                label { class: "field-label", "Categoría" }
-                select {
-                    class: "text-input",
-                    value: budget_selected.map(|id| id.get().to_string()).unwrap_or_default(),
-                    onchange: move |event| {
-                        state.write().budget_category_id = event.value().parse::<i64>().ok().map(CategoryId::new);
+                button {
+                    class: "secondary wide",
+                    onclick: move |_| {
+                        state.write().feedback = None;
+                        show_new_category.set(false);
+                        show_new_income_category.set(false);
+                        show_new_budget.set(true);
                     },
-                    for category in budget_categories {
-                        option { value: "{category.id.get()}", "{category.name}" }
-                    }
-                }
-                label { class: "field-label", "Límite en USD (por ejemplo 100.00)" }
-                input {
-                    class: "text-input",
-                    value: budget_input,
-                    inputmode: "decimal",
-                    placeholder: "100.00",
-                    oninput: move |event| state.write().budget_input = event.value(),
-                }
-                button { class: "secondary wide", onclick: move |_| state.write().save_budget(),
-                    "Guardar presupuesto"
+                    "Nuevo presupuesto"
                 }
             }
 
@@ -129,55 +138,163 @@ pub fn Categories(props: CategoriesProps) -> Element {
                         span { class: "grow", "{category.name}" }
                     }
                 }
-            }
-
-            div { class: "card",
-                h3 { "Nueva categoría" }
-                label { class: "field-label", "Nombre" }
-                input {
-                    class: "text-input",
-                    value: name,
-                    placeholder: "Ej. Mascotas",
-                    maxlength: "40",
-                    oninput: move |event| { state.write().new_category_name = event.value(); },
-                }
-                label { class: "field-label", "Color" }
-                input {
-                    class: "text-input",
-                    value: color,
-                    placeholder: "#4f8cff",
-                    oninput: move |event| { state.write().new_category_color = event.value(); },
-                }
-                if let Some(message) = feedback.clone() {
-                    p { class: "feedback", "{message}" }
-                }
-                button { class: "primary wide", onclick: move |_| state.write().add_category(),
-                    "Crear categoría"
+                button {
+                    class: "primary wide",
+                    onclick: move |_| {
+                        state.write().feedback = None;
+                        show_new_category.set(false);
+                        show_new_budget.set(false);
+                        show_new_income_category.set(true);
+                    },
+                    "Nueva categoría de ingreso"
                 }
             }
 
-            div { class: "card",
-                h3 { "Nueva categoría de ingreso" }
-                label { class: "field-label", "Nombre" }
-                input {
-                    class: "text-input",
-                    value: income_name,
-                    placeholder: "Ej. Bonos",
-                    maxlength: "40",
-                    oninput: move |event| { state.write().new_income_category_name = event.value(); },
+            // ── Modal: Nueva categoría ──
+            if show_new_category() {
+                div { class: "overlay", role: "dialog", aria_label: "Nueva categoría",
+                    div { class: "modal",
+                        h3 { "Nueva categoría" }
+
+                        div { class: "modal-body",
+                            label { class: "field-label", "Nombre" }
+                            input {
+                                class: "text-input",
+                                value: name,
+                                placeholder: "Ej. Mascotas",
+                                maxlength: "40",
+                                oninput: move |event| { state.write().new_category_name = event.value(); },
+                            }
+                            label { class: "field-label", "Color" }
+                            input {
+                                class: "text-input",
+                                value: color,
+                                placeholder: "#4f8cff",
+                                oninput: move |event| { state.write().new_category_color = event.value(); },
+                            }
+                            if let Some(message) = &feedback {
+                                p { class: "feedback", "{message}" }
+                            }
+                            button {
+                                class: "primary wide",
+                                onclick: move |_| {
+                                    if state.write().add_category() {
+                                        show_new_category.set(false);
+                                    }
+                                },
+                                "Crear categoría"
+                            }
+                            button {
+                                class: "secondary wide",
+                                onclick: move |_| {
+                                    state.write().feedback = None;
+                                    show_new_category.set(false);
+                                },
+                                "Cancelar"
+                            }
+                        }
+                    }
                 }
-                label { class: "field-label", "Color" }
-                input {
-                    class: "text-input",
-                    value: income_color,
-                    placeholder: "#2dd4a7",
-                    oninput: move |event| { state.write().new_income_category_color = event.value(); },
+            }
+
+            // ── Modal: Nueva categoría de ingreso ──
+            if show_new_income_category() {
+                div { class: "overlay", role: "dialog", aria_label: "Nueva categoría de ingreso",
+                    div { class: "modal",
+                        h3 { "Nueva categoría de ingreso" }
+
+                        div { class: "modal-body",
+                            label { class: "field-label", "Nombre" }
+                            input {
+                                class: "text-input",
+                                value: income_name,
+                                placeholder: "Ej. Bonos",
+                                maxlength: "40",
+                                oninput: move |event| { state.write().new_income_category_name = event.value(); },
+                            }
+                            label { class: "field-label", "Color" }
+                            input {
+                                class: "text-input",
+                                value: income_color,
+                                placeholder: "#2dd4a7",
+                                oninput: move |event| { state.write().new_income_category_color = event.value(); },
+                            }
+                            if let Some(message) = &feedback {
+                                p { class: "feedback", "{message}" }
+                            }
+                            button {
+                                class: "primary wide",
+                                onclick: move |_| {
+                                    if state.write().add_income_category() {
+                                        show_new_income_category.set(false);
+                                    }
+                                },
+                                "Crear categoría de ingreso"
+                            }
+                            button {
+                                class: "secondary wide",
+                                onclick: move |_| {
+                                    state.write().feedback = None;
+                                    show_new_income_category.set(false);
+                                },
+                                "Cancelar"
+                            }
+                        }
+                    }
                 }
-                if let Some(message) = feedback.clone() {
-                    p { class: "feedback", "{message}" }
-                }
-                button { class: "primary wide", onclick: move |_| state.write().add_income_category(),
-                    "Crear categoría de ingreso"
+            }
+
+            // ── Modal: Nuevo presupuesto ──
+            if show_new_budget() {
+                div { class: "overlay", role: "dialog", aria_label: "Nuevo presupuesto",
+                    div { class: "modal",
+                        h3 { "Nuevo presupuesto" }
+
+                        div { class: "modal-body",
+                            p { class: "muted",
+                                "Define un límite por categoría. El gasto se compara con lo registrado este mes."
+                            }
+                            label { class: "field-label", "Categoría" }
+                            select {
+                                class: "text-input",
+                                value: budget_selected.map(|id| id.get().to_string()).unwrap_or_default(),
+                                onchange: move |event| {
+                                    state.write().budget_category_id = event.value().parse::<i64>().ok().map(CategoryId::new);
+                                },
+                                for category in budget_categories {
+                                    option { value: "{category.id.get()}", "{category.name}" }
+                                }
+                            }
+                            label { class: "field-label", "Límite en USD (por ejemplo 100.00)" }
+                            input {
+                                class: "text-input",
+                                value: budget_input,
+                                inputmode: "decimal",
+                                placeholder: "100.00",
+                                oninput: move |event| state.write().budget_input = event.value(),
+                            }
+                            if let Some(message) = &feedback {
+                                p { class: "feedback", "{message}" }
+                            }
+                            button {
+                                class: "primary wide",
+                                onclick: move |_| {
+                                    if state.write().save_budget() {
+                                        show_new_budget.set(false);
+                                    }
+                                },
+                                "Guardar presupuesto"
+                            }
+                            button {
+                                class: "secondary wide",
+                                onclick: move |_| {
+                                    state.write().feedback = None;
+                                    show_new_budget.set(false);
+                                },
+                                "Cancelar"
+                            }
+                        }
+                    }
                 }
             }
         }
