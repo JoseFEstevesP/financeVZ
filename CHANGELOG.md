@@ -2,6 +2,17 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.126] - 2026-12-19
+
+### Eliminado
+
+- Se eliminó la página «Historial de actividad»: su entrada del menú «Más», el botón de Ajustes y la tarjeta «Más opciones» de Inicio se retiraron. La edición de transferencias ahora se hace desde el historial de la propia página Transferir.
+
+### Cambiado
+
+- Inicio: la tarjeta «Cobros por recibir» ya no se muestra cuando no hay cobros pendientes.
+- Inicio: se eliminó la tarjeta «Más opciones».
+
 ## [0.1.125] - 2026-12-19
 
 ### Cambiado

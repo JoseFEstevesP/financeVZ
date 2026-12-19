@@ -3,7 +3,7 @@ use finance_core::{AccountId, TransferId, format_cents_input};
 
 use crate::{
     components::icon::Icon,
-    state::{AppState, EntryCurrency, View, raw_digits_from_input},
+    state::{AppState, EntryCurrency, raw_digits_from_input},
 };
 
 #[derive(Props, Clone, PartialEq)]
@@ -68,9 +68,6 @@ pub fn Transfer(props: TransferProps) -> Element {
     drop(snapshot);
 
     let mut show_modal = use_signal(|| false);
-    // El modal también se abre al llegar con una transferencia en edición
-    // (desde Actividad); al montar con edición, se recordó en esta señal.
-    let mut opened_from_activity = use_signal(|| editing);
     let modal_open = show_modal() || editing;
 
     let currency_label = if currency == EntryCurrency::Ves {
@@ -237,7 +234,6 @@ pub fn Transfer(props: TransferProps) -> Element {
                                 onclick: move |_| {
                                     if state.write().confirm_transfer() {
                                         show_modal.set(false);
-                                        opened_from_activity.set(false);
                                     }
                                 },
                                 "{action_label}"
@@ -247,10 +243,6 @@ pub fn Transfer(props: TransferProps) -> Element {
                                 onclick: move |_| {
                                     state.write().cancel_transfer();
                                     show_modal.set(false);
-                                    if opened_from_activity() {
-                                        opened_from_activity.set(false);
-                                        state.write().set_view(View::Activity);
-                                    }
                                 },
                                 "Cancelar"
                             }

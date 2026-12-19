@@ -263,11 +263,9 @@ pub fn Home(props: HomeProps) -> Element {
                 }
             }
 
-            div { class: "card",
-                h3 { "Cobros por recibir" }
-                if pending_incomes_home.is_empty() {
-                    p { class: "muted", "No tienes cobros pendientes." }
-                } else {
+            if !pending_incomes_home.is_empty() {
+                div { class: "card",
+                    h3 { "Cobros por recibir" }
                     p { class: "muted", "Total pendiente: {money_usd(total_pending_usd)}" }
                     for item in pending_incomes_home.iter().take(3) {
                         div { class: "expense-row",
@@ -299,24 +297,6 @@ pub fn Home(props: HomeProps) -> Element {
                 p { class: "muted", "{rate_label}" }
                 p { class: "muted",
                     "Los importes se guardan en USD. Los bolívares son solo una referencia visual calculada con la tasa vigente en la fecha de cada movimiento."
-                }
-            }
-
-            div { class: "card",
-                h3 { "Más opciones" }
-                div { class: "row-buttons",
-                    button {
-                        class: "chip",
-                        onclick: move |_| app_state.write().set_view(View::Search),
-                        Icon { name: "search", class: "chip-icon" }
-                        span { "Buscar movimientos" }
-                    }
-                    button {
-                        class: "chip",
-                        onclick: move |_| app_state.write().set_view(View::Activity),
-                        Icon { name: "note", class: "chip-icon" }
-                        span { "Historial de actividad" }
-                    }
                 }
             }
 

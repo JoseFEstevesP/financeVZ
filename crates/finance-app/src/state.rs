@@ -99,7 +99,6 @@ pub enum View {
     Categories,
     Payments,
     Search,
-    Activity,
     Settings,
     Accounts,
     Cards,
@@ -138,9 +137,9 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Compras: nuevo botón «Agregar producto» que abre un modal con el formulario.".to_owned(),
-        "La lista de compras y el total quedan debajo del botón de registro.".to_owned(),
-        "Versión 0.1.125.".to_owned(),
+        "Inicio: la tarjeta de cobros por recibir ya no aparece si no hay pendientes.".to_owned(),
+        "Se eliminó la página de historial de actividad.".to_owned(),
+        "Versión 0.1.126.".to_owned(),
     ]
 }
 
@@ -4237,88 +4236,6 @@ impl AppState {
         let income: i64 = self.incomes.iter().map(|i| i.amount.cents()).sum();
         let expense: i64 = self.expenses.iter().map(|e| e.amount.cents()).sum();
         income - expense
-    }
-
-    /// Saldo acumulado después de cada actividad (en el mismo orden que `self.activity`).
-    /// Calcula el impacto de cada acción sobre el balance; los edits se tratan como
-    /// impacto 0 porque el log solo guarda el monto final, no el delta.
-    pub fn activity_running_balances(&self) -> Vec<i64> {
-        fn delta(kind: ActivityKind, amount_cents: i64) -> i64 {
-            match kind {
-                ActivityKind::IncomeCreated
-                | ActivityKind::ExpenseRefunded
-                | ActivityKind::ExpenseDeleted => amount_cents,
-                ActivityKind::ExpenseCreated
-                | ActivityKind::PaymentPaid
-                | ActivityKind::PaymentAbono
-                | ActivityKind::IncomeDeleted => -amount_cents,
-                ActivityKind::ExpenseUpdated
-                | ActivityKind::IncomeUpdated
-                | ActivityKind::PaymentCreated
-                | ActivityKind::PaymentDeleted
-                | ActivityKind::Transfer
-                | ActivityKind::TransferUpdated
-                | ActivityKind::TransferDeleted
-                | ActivityKind::CardTopUp => 0,
-            }
-        }
-        // self.activity está en orden desc (más reciente primero). Calculamos hacia atrás.
-        let mut balances = vec![0i64; self.activity.len()];
-        let mut running = self.all_time_balance();
-        for (i, entry) in self.activity.iter().enumerate() {
-            balances[i] = running;
-            running -= delta(entry.kind, entry.amount_cents);
-        }
-        balances
-    }
-
-    /// Devuelve (nombre de la cuenta, balance actual en centavos) de la cuenta
-    /// afectada por esta entrada de actividad, si se puede determinar.
-    pub fn account_for_activity(&self, entry: &ActivityEntry) -> Option<(String, i64)> {
-        let account_id: Option<AccountId> = match entry.kind {
-            ActivityKind::ExpenseCreated
-            | ActivityKind::ExpenseUpdated
-            | ActivityKind::ExpenseDeleted
-            | ActivityKind::ExpenseRefunded => self
-                .expenses
-                .iter()
-                .find(|e| e.id.get() == entry.entity_id)
-                .and_then(|e| e.account_id),
-            ActivityKind::IncomeCreated
-            | ActivityKind::IncomeUpdated
-            | ActivityKind::IncomeDeleted => self
-                .incomes
-                .iter()
-                .find(|i| i.id.get() == entry.entity_id)
-                .and_then(|i| i.account_id),
-            // Los pagos no tienen account_id directo; se crea un expense aparte.
-            ActivityKind::PaymentCreated
-            | ActivityKind::PaymentPaid
-            | ActivityKind::PaymentAbono
-            | ActivityKind::PaymentDeleted => None,
-            ActivityKind::Transfer
-            | ActivityKind::TransferUpdated
-            | ActivityKind::TransferDeleted => {
-                let repo = self.repo.lock().ok()?;
-                let transfer = repo
-                    .transfer_by_id(TransferId::new(entry.entity_id))
-                    .ok()??;
-                Some(transfer.from_account_id)
-            }
-            ActivityKind::CardTopUp => {
-                let repo = self.repo.lock().ok()?;
-                let from = NaiveDate::from_ymd_opt(2000, 1, 1)?;
-                let to = NaiveDate::from_ymd_opt(2030, 12, 31)?;
-                let topups = repo.card_topups_between(from, to).ok()?;
-                topups
-                    .iter()
-                    .find(|t| t.id.get() == entry.entity_id)
-                    .map(|t| t.from_account_id)
-            }
-        };
-        let account_id = account_id?;
-        let account = self.accounts.iter().find(|a| a.id == account_id)?;
-        Some((account.name.clone(), account.balance_cents))
     }
 
     pub fn recent(&self, limit: usize) -> Vec<Expense> {

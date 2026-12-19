@@ -2,10 +2,7 @@ use dioxus::prelude::*;
 
 #[cfg(feature = "self-update")]
 use crate::views::update::Update;
-use crate::{
-    bridge,
-    state::{AppState, View},
-};
+use crate::{bridge, state::AppState};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct SettingsProps {
@@ -159,16 +156,6 @@ pub fn Settings(props: SettingsProps) -> Element {
                             }
                         }
                     }
-                }
-            }
-
-            div { class: "card",
-                h3 { "Historial" }
-                p { class: "muted", "Altas, cambios y borrados de gastos, ingresos y pagos." }
-                button {
-                    class: "secondary wide",
-                    onclick: move |_| app_state.write().set_view(View::Activity),
-                    "Ver historial de actividad"
                 }
             }
 

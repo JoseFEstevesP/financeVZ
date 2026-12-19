@@ -1,6 +1,5 @@
 pub mod account_transfer;
 pub mod accounts;
-pub mod activity;
 pub mod add;
 pub mod add_income;
 pub mod card_topup;

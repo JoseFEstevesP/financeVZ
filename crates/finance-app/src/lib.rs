@@ -15,10 +15,10 @@ use components::fan_menu::FanMenu;
 use components::icon::Icon;
 use state::{AppState, EntryCurrency, View};
 use views::{
-    account_transfer::Transfer, accounts::Accounts, activity::Activity, add::Add,
-    add_income::AddIncome, card_topup::CardTopUp, cards::Cards, categories::Categories, home::Home,
-    income::Incomes, income_entry::IncomeEntry, payments::Payments, reports::Reports,
-    search::Search, settings::Settings, shopping_list::ShoppingList,
+    account_transfer::Transfer, accounts::Accounts, add::Add, add_income::AddIncome,
+    card_topup::CardTopUp, cards::Cards, categories::Categories, home::Home, income::Incomes,
+    income_entry::IncomeEntry, payments::Payments, reports::Reports, search::Search,
+    settings::Settings, shopping_list::ShoppingList,
 };
 
 static APP_STATE: OnceLock<AppState> = OnceLock::new();
@@ -196,7 +196,6 @@ fn App() -> Element {
         View::Categories => rsx! { Categories { state: app_state } },
         View::Payments => rsx! { Payments { state: app_state } },
         View::Search => rsx! { Search { state: app_state } },
-        View::Activity => rsx! { Activity { state: app_state } },
         View::Settings => rsx! { Settings { state: app_state } },
         View::Accounts => rsx! { Accounts { state: app_state } },
         View::Cards => rsx! { Cards { state: app_state } },
@@ -566,7 +565,6 @@ fn App() -> Element {
                     ("Recargar", "card", View::CardTopUp),
                     ("Compras", "shopping", View::ShoppingList),
                     ("Buscar", "search", View::Search),
-                    ("Historial", "note", View::Activity),
                 ],
             }
             nav { class: "bottom-nav",
