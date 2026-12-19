@@ -2,6 +2,13 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.125] - 2026-12-19
+
+### Cambiado
+
+- Compras: el formulario «Producto / Cantidad» ya no está siempre visible; ahora un botón «Agregar producto» al 100% del ancho abre un modal con el registro. Se cierra solo al agregar el producto correctamente y los errores de validación se muestran dentro del modal.
+- La lista de compras, el total estimado y el botón «Ingresar compras en gastos» quedan debajo del botón de registro.
+
 ## [0.1.124] - 2026-12-19
 
 ### Cambiado

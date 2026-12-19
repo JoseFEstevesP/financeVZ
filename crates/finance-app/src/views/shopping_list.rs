@@ -22,34 +22,27 @@ pub fn ShoppingList(props: ShoppingListProps) -> Element {
     let feedback = snapshot.feedback.clone();
     drop(snapshot);
 
+    let mut show_modal = use_signal(|| false);
+    let modal_open = show_modal();
+
     rsx! {
         div { class: "page",
+            // ── Botón principal (ancho completo) ──
+            div { class: "stack-buttons",
+                button {
+                    class: "primary wide",
+                    onclick: move |_| {
+                        state.write().feedback = None;
+                        show_modal.set(true);
+                    },
+                    "Agregar producto"
+                }
+            }
+
             div { class: "card",
                 h3 { "Lista de compras" }
                 p { class: "muted",
                     "Anotá lo que necesitás comprar. Cuando lo compres, poné el precio de cada cosa y al final ingresá todo en gastos."
-                }
-
-                label { class: "field-label", "Producto" }
-                input {
-                    class: "text-input",
-                    value: name,
-                    placeholder: "Ej. Leche, pan, papel",
-                    maxlength: "60",
-                    oninput: move |event| { state.write().shopping_item_name = event.value(); },
-                }
-                label { class: "field-label", "Cantidad (opcional)" }
-                input {
-                    class: "text-input",
-                    value: quantity,
-                    placeholder: "Ej. 2 unidades, 1 litro",
-                    maxlength: "40",
-                    oninput: move |event| { state.write().shopping_item_quantity = event.value(); },
-                }
-                button {
-                    class: "primary wide",
-                    onclick: move |_| state.write().add_shopping_item(),
-                    "+ Agregar producto"
                 }
 
                 if items.is_empty() {
@@ -107,8 +100,58 @@ pub fn ShoppingList(props: ShoppingListProps) -> Element {
                     }
                 }
 
-                if let Some(message) = feedback {
-                    p { class: "feedback", "{message}" }
+                if !modal_open {
+                    if let Some(message) = &feedback {
+                        p { class: "feedback", "{message}" }
+                    }
+                }
+            }
+
+            // ── Modal: Agregar producto ──
+            if modal_open {
+                div { class: "overlay", role: "dialog", aria_label: "Agregar producto",
+                    div { class: "modal",
+                        h3 { "Agregar producto" }
+
+                        div { class: "modal-body",
+                            label { class: "field-label", "Producto" }
+                            input {
+                                class: "text-input",
+                                value: name,
+                                placeholder: "Ej. Leche, pan, papel",
+                                maxlength: "60",
+                                oninput: move |event| { state.write().shopping_item_name = event.value(); },
+                            }
+                            label { class: "field-label", "Cantidad (opcional)" }
+                            input {
+                                class: "text-input",
+                                value: quantity,
+                                placeholder: "Ej. 2 unidades, 1 litro",
+                                maxlength: "40",
+                                oninput: move |event| { state.write().shopping_item_quantity = event.value(); },
+                            }
+                            if let Some(message) = &feedback {
+                                p { class: "feedback", "{message}" }
+                            }
+                            button {
+                                class: "primary wide",
+                                onclick: move |_| {
+                                    if state.write().add_shopping_item() {
+                                        show_modal.set(false);
+                                    }
+                                },
+                                "Agregar"
+                            }
+                            button {
+                                class: "secondary wide",
+                                onclick: move |_| {
+                                    state.write().cancel_shopping_item();
+                                    show_modal.set(false);
+                                },
+                                "Cancelar"
+                            }
+                        }
+                    }
                 }
             }
         }

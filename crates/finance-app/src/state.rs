@@ -138,9 +138,9 @@ pub enum RestorePhase {
 /// para que el modal "Novedades de la versión" muestre los cambios reales.
 pub fn whats_new_items() -> Vec<String> {
     vec![
-        "Recargar: nuevo botón «Registrar recarga» que abre un modal con el formulario.".to_owned(),
-        "Recargar: historial de recargas por día debajo del botón.".to_owned(),
-        "Versión 0.1.124.".to_owned(),
+        "Compras: nuevo botón «Agregar producto» que abre un modal con el formulario.".to_owned(),
+        "La lista de compras y el total quedan debajo del botón de registro.".to_owned(),
+        "Versión 0.1.125.".to_owned(),
     ]
 }
 
@@ -2819,10 +2819,10 @@ impl AppState {
 
     // ── Lista de compras ────────────────────────────────────────────────
 
-    pub fn add_shopping_item(&mut self) {
+    pub fn add_shopping_item(&mut self) -> bool {
         if self.shopping_item_name.trim().is_empty() {
             self.feedback = Some("Escribe el nombre del producto".into());
-            return;
+            return false;
         }
         let id = self.next_shopping_item_id;
         self.next_shopping_item_id += 1;
@@ -2838,6 +2838,14 @@ impl AppState {
             account_id: None,
             currency: self.shopping_currency,
         });
+        self.shopping_item_name.clear();
+        self.shopping_item_quantity.clear();
+        self.feedback = Some("Producto agregado a la lista".into());
+        true
+    }
+
+    /// Limpia el formulario de producto y el feedback (al cancelar el modal).
+    pub fn cancel_shopping_item(&mut self) {
         self.shopping_item_name.clear();
         self.shopping_item_quantity.clear();
         self.feedback = None;
