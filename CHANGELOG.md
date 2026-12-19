@@ -2,6 +2,13 @@
 
 Todos los cambios notables de financeVZ. El formato sigue Keep a Changelog.
 
+## [0.1.128] - 2026-12-19
+
+### Cambiado
+
+- Inicio · tarjeta «Resumen»: las cajas pasan a filas de ancho completo y cada monto muestra su equivalencia en la otra moneda (USD ⇄ Bs) con la tasa vigente. Las cuentas en Bs ahora muestran también su valor en USD.
+- Si la tasa de cambio no está disponible, cada fila queda solo con su moneda nativa.
+
 ## [0.1.127] - 2026-12-19
 
 ### Cambiado

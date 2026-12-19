@@ -1,5 +1,6 @@
 use chrono::Datelike;
 use dioxus::prelude::*;
+use finance_core::ves_to_usd;
 
 use crate::{
     components::{
@@ -135,6 +136,39 @@ pub fn Home(props: HomeProps) -> Element {
         })
         .sum();
     let pending_incomes_home = state.pending_incomes.clone();
+    // Filas de la tarjeta «Resumen»: moneda nativa + equivalencia en la otra moneda.
+    let mut summary_rows: Vec<(String, String, Option<String>, &'static str)> = Vec::new();
+    summary_rows.push((
+        "Ingresos (mes)".to_owned(),
+        money_usd(month_income),
+        month_income_ves.clone(),
+        "",
+    ));
+    summary_rows.push((
+        "Gastos (mes)".to_owned(),
+        money_usd(month_total),
+        month_total_ves.clone(),
+        "",
+    ));
+    summary_rows.push((
+        "Balance (mes)".to_owned(),
+        money_usd(balance),
+        money_ves(balance, rate),
+        balance_class,
+    ));
+    for account in &accounts {
+        let secondary = if account.currency.as_str() == "VES" {
+            ves_to_usd(account.balance_cents, rate).map(money_usd)
+        } else {
+            money_ves(account.balance_cents, rate)
+        };
+        summary_rows.push((
+            account.name.clone(),
+            money_in(account.balance_cents, account.currency.as_str()),
+            secondary,
+            "",
+        ));
+    }
     drop(state);
 
     rsx! {
@@ -182,23 +216,18 @@ pub fn Home(props: HomeProps) -> Element {
 
             div { class: "card",
                 h3 { "Resumen" }
-                div { class: "summary-grid",
-                    div {
-                        span { class: "muted", "Ingresos (mes)" }
-                        strong { "{money_usd(month_income)}" }
-                    }
-                    div {
-                        span { class: "muted", "Gastos (mes)" }
-                        strong { "{money_usd(month_total)}" }
-                    }
-                    div {
-                        span { class: "muted", "Balance (mes)" }
-                        strong { class: balance_class, "{money_usd(balance)}" }
-                    }
-                    for account in accounts.iter() {
-                        div {
-                            span { class: "muted", "{account.name}" }
-                            strong { "{money_in(account.balance_cents, account.currency.as_str())}" }
+                div { class: "summary-rows",
+                    for (label, value, secondary, row_class) in summary_rows.iter().cloned() {
+                        div { class: "summary-row",
+                            div { class: "summary-row-copy",
+                                span { class: "muted", "{label}" }
+                            }
+                            div { class: "summary-values",
+                                strong { class: row_class, "{value}" }
+                                if let Some(equivalent) = secondary {
+                                    span { class: "summary-secondary", "≈ {equivalent}" }
+                                }
+                            }
                         }
                     }
                 }

@@ -774,6 +774,13 @@ html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: 
 .summary-grid > div { display: flex; flex-direction: column; gap: .25rem; background: var(--input-bg);
   border: 1px solid var(--input-border); border-radius: .75rem; padding: .625rem; }
 .summary-grid strong { font-size: .875rem; font-variant-numeric: tabular-nums; }
+.summary-rows { display: flex; flex-direction: column; gap: .5rem; margin: .875rem 0 1rem; }
+.summary-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  background: var(--input-bg); border: 1px solid var(--input-border); border-radius: .75rem; padding: .6875rem .75rem; }
+.summary-row-copy { min-width: 0; }
+.summary-values { display: flex; flex-direction: column; align-items: flex-end; gap: .0625rem; flex: none; }
+.summary-values strong { font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.summary-secondary { color: var(--link); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .balance-positive { color: var(--positive); }
 .balance-negative { color: var(--negative); }
 .secondary.wide { width: 100%; margin-top: 1rem; }
