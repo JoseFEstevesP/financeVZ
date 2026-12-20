@@ -17,11 +17,11 @@
 <meta property="og:title" content="Manual de usuario — finanzasVZ">
 <meta property="og:description" content="Guía completa para usar finanzasVZ en Android.">
 <meta property="og:url" content="https://josefestevesp.github.io/financeVZ/manual/manual.html">
-<meta property="og:image" content="https://josefestevesp.github.io/financeVZ/capturas/01-inicio.webp">
+<meta property="og:image" content="https://josefestevesp.github.io/financeVZ/capturas/01-01-inicio.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Manual de usuario — finanzasVZ">
 <meta name="twitter:description" content="Guía completa para usar finanzasVZ en Android.">
-<meta name="twitter:image" content="https://josefestevesp.github.io/financeVZ/capturas/01-inicio.webp">
+<meta name="twitter:image" content="https://josefestevesp.github.io/financeVZ/capturas/01-01-inicio.webp">
 <style>
 	:root { --brand:#316cdb; --accent:#0f9d78; --ink:#1e293b; --soft:#64748b; --line:#dbe3f0; --bg:#f7f9fd; }
 	* { box-sizing: border-box; }
@@ -97,7 +97,7 @@
 	<h1>finanzas<span>VZ</span></h1>
 	<p class="sub">Manual de usuario</p>
 	<p class="meta">Versión 1.0 · 23 de noviembre de 2026</p>
-	<span class="badge">9 capturas reales de la app en Android (incluye vistas con scroll)</span>
+	<span class="badge">Capturas reales de la app en Android (UI actualizada)</span>
 </div>
 
 <nav class="toc">
@@ -117,22 +117,25 @@
 		<li class="toc-chapter">4. Reportes</li>
 		<li class="toc-section">4.1 Períodos y categorías</li>
 		<li class="toc-section">4.2 Tasa del dólar</li>
-		<li class="toc-chapter">5. Categorías y presupuestos</li>
-		<li class="toc-section">5.1 Crear categorías</li>
-		<li class="toc-section">5.2 Presupuestos mensuales</li>
-		<li class="toc-chapter">6. Pagos y cuotas</li>
-		<li class="toc-section">6.1 Pagos por hacer</li>
-		<li class="toc-section">6.2 Crear un pago</li>
-		<li class="toc-section">6.3 Cashea</li>
-		<li class="toc-chapter">7. Actualizar la app</li>
-		<li class="toc-section">7.1 Buscar e instalar</li>
-		<li class="toc-chapter">8. Configuración</li>
+		<li class="toc-chapter">5. Pagos y cuotas</li>
+		<li class="toc-section">5.1 Pagos por hacer</li>
+		<li class="toc-section">5.2 Crear un pago</li>
+		<li class="toc-section">5.3 Cashea</li>
+		<li class="toc-chapter">6. Cuentas</li>
+		<li class="toc-chapter">7. Menú Más</li>
+		<li class="toc-section">7.1 Transferir</li>
+		<li class="toc-section">7.2 Recargar</li>
+		<li class="toc-section">7.3 Compras</li>
+		<li class="toc-section">7.4 Categorías y presupuestos</li>
+		<li class="toc-section">7.5 Tarjetas</li>
+		<li class="toc-section">7.6 Buscar</li>
+		<li class="toc-chapter">8. Configuración y actualización</li>
 		<li class="toc-section">8.1 Tema y tamaño de texto</li>
 		<li class="toc-section">8.2 Copias de seguridad</li>
 		<li class="toc-section">8.3 PIN y huella</li>
+		<li class="toc-section">8.4 Actualizar la app</li>
 		<li class="toc-chapter">9. Datos, copias y privacidad</li>
 		<li class="toc-chapter">10. Preguntas frecuentes</li>
-		<li class="toc-chapter">11. Cuentas, tarjetas, transferencias y recargas</li>
 	</ol>
 </nav>
 
@@ -159,12 +162,13 @@
 	<div class="tip-box"><strong>Importante:</strong> un build debug y uno release firmado tienen firmas distintas. Para pasar de debug a release, desinstala la versión anterior y conserva antes una copia de <code>financevz.db</code> si quieres mantener los datos.</div>
 
 	<h3><span class="num">1.3</span> Cómo se organiza la pantalla</h3>
-	<p class="desc">La app tiene una cabecera con el logo (vuelve a Inicio) y una tuerca (abre Configuración). Abajo hay un menú fijo con ocho pestañas: <b>Inicio</b>, <b>Reportes</b>, <b>Categorías</b>, <b>Pagos</b>, <b>Cuentas</b>, <b>Tarjetas</b>, <b>Transferir</b>, <b>Recargar</b> y <b>Actualizar</b>. Inicio se abre tocando el logo; no hay botón flotante central.</p>
-	<figure><img src="../capturas/01-inicio.webp" alt="Pantalla de Inicio de finanzasVZ"><figcaption>Estructura general: cabecera, contenido y menú inferior.</figcaption></figure>
+	<p class="desc">La app tiene una cabecera con el logo (vuelve a Inicio) y una tuerca (abre Configuración). Abajo hay un menú fijo con las pestañas principales: <b>Inicio</b>, <b>Reportes</b>, <b>Pagos</b>, <b>Cuentas</b> y <b>Más</b>. El botón <b>Más</b> abre un menú con accesos adicionales como <b>Transferir</b>, <b>Recargar</b>, <b>Compras</b>, <b>Categorías</b>, <b>Tarjetas</b> y <b>Buscar</b>.</p>
+	<figure><img src="../capturas/01-01-inicio.webp" alt="Pantalla de Inicio de finanzasVZ"><figcaption>Estructura general: cabecera, contenido y menú inferior.</figcaption></figure>
 	<div class="figure-row">
-		<figure><img src="../capturas/01-inicio-extra.webp" alt="Inicio desplazado"><figcaption>Inicio: más contenido de resumen.</figcaption></figure>
-		<figure><img src="../capturas/02-inicio-extra.webp" alt="Inicio desplazado adicional"><figcaption>Inicio: más contenido al desplazarse.</figcaption></figure>
+		<figure><img src="../capturas/01-02-inicio.webp" alt="Inicio con más contenido"><figcaption>Inicio: más contenido de resumen.</figcaption></figure>
+		<figure><img src="../capturas/01-03-inicio.webp" alt="Inicio desplazado"><figcaption>Inicio: más contenido al desplazarse.</figcaption></figure>
 	</div>
+	<figure><img src="../capturas/05-01-mas.webp" alt="Menú Más"><figcaption>Menú <b>Más</b> con accesos a Transferir, Recargar, Compras, Categorías, Tarjetas y Buscar.</figcaption></figure>
 </section>
 
 <h2 class="chapter-title" id="c-2">2. Inicio</h2>
@@ -178,7 +182,7 @@
 	<p class="desc">Los enlaces <b>Ver reportes →</b>, <b>Ver pagos →</b> y <b>Ver ingresos →</b> llevan a esas secciones. Si hay pagos pendientes, el aviso <b>Pagos por hacer: N</b> muestra cuántos tienes.</p>
 	<div class="workflow-box"><strong>Flujo típico:</strong> abre Inicio → revisa el balance → toca <b>+ Añadir gasto</b> → guarda → comprueba que el gasto aparece en Últimos gastos y en la distribución.</div>
 	<p class="extra">Desliza hacia arriba para ver la lista completa de movimientos; la pantalla tiene scroll.</p>
-	<figure><img src="../capturas/02-inicio-detalle.webp" alt="Inicio desplazado a Últimos gastos"><figcaption>Inicio desplazado: últimos gastos con los botones en columna.</figcaption></figure>
+	<figure><img src="../capturas/01-03-inicio.webp" alt="Inicio desplazado a Últimos gastos"><figcaption>Inicio desplazado: últimos gastos y más contenido.</figcaption></figure>
 </section>
 
 <h2 class="chapter-title" id="c-3">3. Gastos e ingresos</h2>
@@ -200,7 +204,6 @@
 	</table>
 	<p class="desc">Termina con <b>Guardar gasto</b>. Si estás editando, el botón cambia a <b>Guardar cambios</b> y puedes <b>Cancelar edición</b>.</p>
 	<p class="desc">Si eliges el tipo <b>Mixto</b>, el campo de importe se reemplaza por <b>Parte en efectivo</b> y <b>Parte por transferencia</b>. La app muestra el total y guarda un solo gasto con ambas partes.</p>
-	<figure><img src="../capturas/09-tipo-movimiento.webp" alt="Selector de tipo de movimiento"><figcaption>Tipo de movimiento en el formulario de gasto.</figcaption></figure>
 
 	<h3><span class="num">3.2</span> Registrar un ingreso</h3>
 	<p class="desc">Desde Inicio, toca <b>+ Añadir ingreso</b> (o <b>Ver ingresos</b> para consultarlos). El formulario es equivalente: importe, moneda, <b>Tipo de movimiento</b>, <b>Categoría de ingreso</b>, <b>Fecha del ingreso</b>, tasa opcional y nota. Guarda con <b>Guardar ingreso</b>.</p>
@@ -214,7 +217,7 @@
 <h2 class="chapter-title" id="c-4">4. Reportes</h2>
 <section class="module">
 	<p class="desc">La pestaña <b>Reportes</b> concentra el resumen de gastos, ingresos y balance, la distribución por categoría y el historial de la tasa de cambio.</p>
-	<figure><img src="../capturas/03-reportes.webp" alt="Pantalla de Reportes"><figcaption>Reportes: resumen, distribución e historial.</figcaption></figure>
+	<figure><img src="../capturas/02-01-reportes.webp" alt="Pantalla de Reportes"><figcaption>Reportes: resumen, distribución e historial.</figcaption></figure>
 
 	<h3><span class="num">4.1</span> Períodos y categorías</h3>
 	<p class="desc">Los interruptores <b>Por mes</b> y <b>Por categoría</b> cambian la vista del gráfico. La sección <b>Ingresos por categoría</b> muestra cuánto aporta cada categoría, y <b>Gastos registrados</b> el detalle del período. El enlace <b>Abrir detalle →</b> abre la tabla con gastos, ingresos y pagos. Si aún no hay movimientos, aparece <b>Sin datos para mostrar</b>.</p>
@@ -224,46 +227,29 @@
 	<p class="desc">El bloque <b>Tasa del dólar</b> muestra el valor vigente en bolívares por USD y su fecha. La app la consulta automáticamente al abrir y la refresca cada 30 minutos mientras está abierta. Si la tasa automática no es la que quieres usar, escribe el valor en el campo y pulsa <b>Guardar tasa</b>. El botón <b>Actualizar</b> vuelve a consultar la tasa.</p>
 	<div class="tip-box"><strong>Nota:</strong> la corrección manual no altera la tasa histórica automática; solo guarda el valor que decides usar. Si un día no hay tasa, la app reutiliza la última disponible.</div>
 	<div class="figure-row">
-		<figure><img src="../capturas/04-reportes-historial.webp" alt="Reportes desplazados al historial"><figcaption>Reportes desplazados: detalle por categoría e historial de tasas.</figcaption></figure>
-		<figure><img src="../capturas/03-reportes-extra.webp" alt="Reportes contenido adicional"><figcaption>Reportes: vista adicional del módulo.</figcaption></figure>
+		<figure><img src="../capturas/02-02-reportes.webp" alt="Reportes desplazados"><figcaption>Reportes: más contenido del módulo.</figcaption></figure>
+		<figure><img src="../capturas/02-03-reportes.webp" alt="Reportes historial"><figcaption>Reportes: historial y detalle adicional.</figcaption></figure>
 	</div>
 </section>
 
-<h2 class="chapter-title" id="c-5">5. Categorías y presupuestos</h2>
-<section class="module">
-	<p class="desc">La pestaña <b>Categorías</b> administra las categorías de gasto y de ingreso, y define límites mensuales por categoría.</p>
-	<figure><img src="../capturas/05-categorias.webp" alt="Pantalla de Categorías"><figcaption>Categorías y presupuestos mensuales (vista desplazada).</figcaption></figure>
-
-	<h3><span class="num">5.1</span> Crear categorías</h3>
-	<p class="desc">Usa <b>Crear categoría</b> para gastos o <b>Crear categoría de ingreso</b> para ingresos. Indica el <b>Nombre</b> y un <b>Color</b> (por ejemplo <code>#2dd4a7</code>) para identificarla en gráficos y listas.</p>
-	<table class="fields">
-		<thead><tr><th>Campo</th><th>Tipo</th><th>Obligatorio</th><th>Observación</th></tr></thead>
-		<tbody>
-			<tr><td>Nombre</td><td>Texto</td><td class="req">Sí</td><td>Ej. Mascotas o Bonos.</td></tr>
-			<tr><td>Color</td><td>Color</td><td class="opt">No</td><td>Se usa en el gráfico de distribución y en las etiquetas.</td></tr>
-		</tbody>
-	</table>
-
-	<h3><span class="num">5.2</span> Presupuestos mensuales</h3>
-	<p class="desc">En <b>Presupuestos mensuales</b>, escribe el <b>Límite en USD</b> de una categoría (por ejemplo <code>100.00</code>) y pulsa <b>Guardar presupuesto</b>. La fila mostrará <b>Gastado X de Y</b>; si superas el límite, el aviso aparece en color de alerta.</p>
-	<p class="desc">Para eliminar el límite, toca <b>Quitar presupuesto</b>. Si no hay límites definidos, verás <b>Aún no hay presupuestos</b>.</p>
-	<div class="workflow-box"><strong>Flujo recomendado:</strong> crear categorías → asignarlas a los gastos → poner un límite mensual → revisar en Reportes si se está respetando.</div>
-</section>
-
-<h2 class="chapter-title" id="c-6">6. Pagos y cuotas</h2>
+<h2 class="chapter-title" id="c-5">5. Pagos y cuotas</h2>
 <section class="module">
 	<p class="desc">La pestaña <b>Pagos</b> sirve para recordar pagos recurrentes, compromisos con fecha concreta y compras a crédito con cuotas.</p>
 	<div class="figure-row">
-		<figure><img src="../capturas/06-pagos.webp" alt="Pantalla de Pagos"><figcaption>Pagos por hacer y formulario de nuevo pago (vista desplazada).</figcaption></figure>
-		<figure><img src="../capturas/06-pagos-extra.webp" alt="Pagos detalle adicional"><figcaption>Pagos: vista adicional del módulo.</figcaption></figure>
+		<figure><img src="../capturas/03-01-pagos.webp" alt="Pantalla de Pagos"><figcaption>Pagos por hacer y formulario de nuevo pago.</figcaption></figure>
+		<figure><img src="../capturas/03-02-pagos.webp" alt="Pagos detalle"><figcaption>Pagos: vista adicional del módulo.</figcaption></figure>
+	</div>
+	<div class="figure-row">
+		<figure><img src="../capturas/03-03-pagos.webp" alt="Pagos vista adicional"><figcaption>Pagos: más opciones del formulario.</figcaption></figure>
+		<figure><img src="../capturas/03-04-pagos.webp" alt="Pagos vista adicional 2"><figcaption>Pagos: detalle adicional.</figcaption></figure>
 	</div>
 
-	<h3><span class="num">6.1</span> Pagos por hacer</h3>
+	<h3><span class="num">5.1</span> Pagos por hacer</h3>
 	<p class="desc">Cada fila muestra el nombre, el tipo, el estado, el método, la fecha o día de vencimiento y una nota opcional. El importe aparece en USD y su equivalente en Bs. El botón <b>Pagar</b> está disponible solo mientras el pago no esté marcado como pagado.</p>
 	<p class="desc">En cuotas Cashea con saldo pendiente aparece además el botón <b>Abonar</b> para registrar un pago parcial. La fila muestra el saldo restante y <b>Pagar</b> cambia a <b>Pagar resto</b>.</p>
 	<p class="desc">Los pagos <b>Mensuales</b> se programan de nuevo al pagarlos; los de <b>Fecha única</b> quedan marcados como pagados. Los vencimientos próximos o pasados se resaltan. Puedes eliminar cualquier pago con el icono de cerrar.</p>
 
-	<h3><span class="num">6.2</span> Crear un pago</h3>
+	<h3><span class="num">5.2</span> Crear un pago</h3>
 	<table class="fields">
 		<thead><tr><th>Campo</th><th>Tipo</th><th>Obligatorio</th><th>Observación</th></tr></thead>
 		<tbody>
@@ -281,48 +267,91 @@
 	</table>
 	<p class="desc">Termina con <b>Crear pago</b>. El registro aparece en la lista superior.</p>
 
-	<h3><span class="num">6.3</span> Cashea</h3>
+	<h3><span class="num">5.3</span> Cashea</h3>
 	<p class="desc">Al elegir <b>Cashea</b>, la app pide un <b>Pago inicial</b>, el <b>número de cuotas</b> y el <b>monto de cada cuota</b>, y calcula el <b>Total de la compra</b>. Sin intereses: la inicial se paga hoy y el resto cada 14 días.</p>
 	<div class="purpose-box"><strong>Cómo contabiliza:</strong> cada cuota se convierte en gasto cuando pulsas <b>Pagar</b> o registras un <b>Abono</b>. La cuota se calcula con la tasa vigente en su fecha, por lo que el equivalente en bolívares puede cambiar entre cuotas.</div>
 	<p class="desc">El abono se escribe en <b>USD</b> o en <b>Bs</b>; si usas bolívares se convierte con la tasa del día. El saldo pendiente se descuenta y, cuando llega a cero, la cuota queda pagada. Cada abono genera su propio gasto en el historial.</p>
 </section>
 
-<h2 class="chapter-title" id="c-7">7. Actualizar la app</h2>
+<h2 class="chapter-title" id="c-6">6. Cuentas</h2>
 <section class="module">
-	<p class="desc">La pestaña <b>Actualizar</b> busca la última versión publicada en GitHub Releases y muestra la fuente elegida. El campo de URL ya no es obligatorio: solo se usa para pruebas con un servidor local. El APK se descarga con verificación del SHA-256 y la instalación siempre la confirmas tú.</p>
-	<figure><img src="../capturas/07-actualizar.webp" alt="Pantalla de Actualizar"><figcaption>Actualizador: descarga y confirmación manual de la instalación.</figcaption></figure>
-
-	<h3><span class="num">7.1</span> Buscar e instalar</h3>
-	<div class="workflow-diagram wf-diagram">
-		<span class="wf-step">Consultar GitHub Releases</span><span class="wf-arrow">→</span>
-		<span class="wf-step">Buscar y descargar</span><span class="wf-arrow">→</span>
-		<span class="wf-step">Instalar APK descargado</span>
+	<p class="desc">La pestaña <b>Cuentas</b> permite registrar tus cuentas bancarias con nombre, banco, moneda (USD o Bs) y saldo propio en centavos. Desde aquí puedes crearlas, ver su saldo y eliminarlas.</p>
+	<div class="figure-row">
+		<figure><img src="../capturas/04-01-cuentas.webp" alt="Pantalla de Cuentas"><figcaption>Cuentas: listado y saldo.</figcaption></figure>
+		<figure><img src="../capturas/04-02-cuentas.webp" alt="Cuentas detalle"><figcaption>Cuentas: vista adicional.</figcaption></figure>
 	</div>
-	<ol class="checklist">
-		<li>Entra en <b>Actualizar</b>. Con la URL vacía, la fuente es <b>GitHub Releases (JoseFEstevesP/financeVZ)</b>: no necesitas configurar nada.</li>
-		<li>Pulsa <b>Buscar y descargar</b>. La app lee el tag, descarga el APK del release y exige un <code>digest</code> SHA-256 de 64 hexadecimales; si no coincide o no existe, no descarga nada.</li>
-		<li>Cuando termine, toca <b>Instalar APK descargado</b>. La instalación nunca se lanza automáticamente.</li>
-	</ol>
-	<div class="prereq-box"><strong>Requisitos:</strong> el móvil necesita internet. La API pública de GitHub admite 60 consultas por hora y IP; si se agota, espera una hora o usa el servidor local de abajo.</div>
-	<p class="desc">La app pide permiso para notificaciones solo para avisarte de nuevas versiones. Si lo rechazas, la descarga y la instalación siguen funcionando: desde <b>Actualizar</b> puedes pulsar <b>Activar avisos de actualización</b> o hacerlo después en Ajustes del sistema → Notificaciones → finanzasVZ.</p>
-
-	<h3><span class="num">7.2</span> Servidor local (opciones avanzadas)</h3>
-	<ol class="checklist">
-		<li>En la PC, ejecuta <code>python3 scripts/serve-update.sh</code>. El puerto por defecto es <code>8000</code>.</li>
-		<li>En la app, despliega <b>Usar un servidor local (opciones avanzadas)</b> y escribe solo la raíz, por ejemplo <code>http://&lt;IP-del-PC&gt;:8000</code>. No añadas <code>/update.json</code> ni el nombre del APK. Para volver a GitHub, borra el campo y pulsa <b>Buscar y descargar</b>.</li>
-		<li>El servidor debe publicar un <code>update.json</code> con <code>version_code</code>, <code>version_name</code>, <code>apk</code> y <code>sha256</code>. El código debe ser mayor que el instalado.</li>
-	</ol>
-	<div class="prereq-box"><strong>Requisitos del modo local:</strong> móvil y PC en la misma Wi-Fi, puerto abierto en el firewall si hace falta. El servidor usa HTTP, así que úsalo solo en una red de confianza. La app solo acepta URL <code>http://</code> de la red local (<code>localhost</code>, <code>127.x</code>, <code>10.x</code>, <code>172.16-31.x</code>, <code>192.168.x</code> o <code>169.254.x</code>); para cualquier otra dirección usa <code>https://</code>.</div>
-	<div class="tip-box"><strong>Si falla la instalación:</strong> casi siempre es por cambio de firma (debug → release) o por no haber autorizado la instalación de aplicaciones desconocidas. Desinstala la versión anterior y vuelve a intentarlo.</div>
+	<div class="tip-box"><strong>Importante:</strong> eliminar una cuenta borra su registro y su saldo; no lo mueve a ningún lado.</div>
 </section>
 
-<h2 class="chapter-title" id="c-8">8. Configuración</h2>
+<h2 class="chapter-title" id="c-7">7. Menú Más</h2>
 <section class="module">
-	<p class="desc">Toca el engranaje de la cabecera para abrir <b>Configuración</b>. Allí están el tema, las copias, la seguridad y el tamaño de texto.</p>
+	<p class="desc">El botón <b>Más</b> del menú inferior abre accesos a herramientas adicionales: transferencias, recargas, compras, categorías, tarjetas y búsqueda.</p>
+	<figure><img src="../capturas/05-01-mas.webp" alt="Menú Más"><figcaption>Menú <b>Más</b>.</figcaption></figure>
+
+	<h3><span class="num">7.1</span> Transferir</h3>
+	<p class="desc">Desde <b>Transferir</b> eliges la cuenta de origen, la de destino (debe ser distinta) y el importe en USD o Bs. La app descuenta del origen y suma al destino en una sola operación atómica. No es un gasto: no reduce tu dinero disponible, solo lo mueve entre tus cuentas. Si el origen no tiene saldo suficiente, la operación se rechaza.</p>
 	<div class="figure-row">
-		<figure><img src="../capturas/08-configuracion.webp" alt="Pantalla de Configuración"><figcaption>Configuración desplazada: copias y seguridad.</figcaption></figure>
-		<figure><img src="../capturas/08-configuracion-extra.webp" alt="Configuración adicional"><figcaption>Configuración: vista adicional del módulo.</figcaption></figure>
+		<figure><img src="../capturas/06-01-transferir.webp" alt="Transferir entre cuentas"><figcaption>Transferencia entre cuentas propias.</figcaption></figure>
+		<figure><img src="../capturas/06-02-transferir.webp" alt="Transferir detalle"><figcaption>Transferencia: vista adicional.</figcaption></figure>
 	</div>
+
+	<h3><span class="num">7.2</span> Recargar</h3>
+	<p class="desc">Desde <b>Recargar</b> eliges la cuenta de origen, la tarjeta de destino y el importe. La app descuenta del origen y suma a la tarjeta. No es un gasto: el dinero sigue siendo tuyo, solo pasa a la tarjeta.</p>
+	<div class="figure-row">
+		<figure><img src="../capturas/07-01-recargar.webp" alt="Recargar tarjeta"><figcaption>Recarga de tarjeta desde una cuenta.</figcaption></figure>
+		<figure><img src="../capturas/07-02-recargar.webp" alt="Recargar detalle"><figcaption>Recarga: vista adicional.</figcaption></figure>
+	</div>
+	<div class="purpose-box"><strong>Importante:</strong> las transferencias y recargas no aparecen en los reportes de gastos ni afectan el balance mensual. Solo se registran en el historial de actividad y en el saldo de cada cuenta o tarjeta.</div>
+
+	<h3><span class="num">7.3</span> Compras</h3>
+	<p class="desc">La sección <b>Compras</b> permite llevar una lista de compras desde el menú <b>Más</b>.</p>
+	<div class="figure-row">
+		<figure><img src="../capturas/08-01-compras.webp" alt="Lista de compras"><figcaption>Lista de compras.</figcaption></figure>
+		<figure><img src="../capturas/08-02-compras.webp" alt="Compras detalle"><figcaption>Compras: vista adicional.</figcaption></figure>
+	</div>
+
+	<h3><span class="num">7.4</span> Categorías y presupuestos</h3>
+	<p class="desc">La sección <b>Categorías</b> (desde <b>Más</b>) administra las categorías de gasto y de ingreso, y define límites mensuales por categoría.</p>
+	<div class="figure-row">
+		<figure><img src="../capturas/09-01-categoria.webp" alt="Categorías"><figcaption>Categorías y presupuestos.</figcaption></figure>
+		<figure><img src="../capturas/09-02-categoria.webp" alt="Categorías detalle"><figcaption>Categorías: vista adicional.</figcaption></figure>
+	</div>
+	<div class="figure-row">
+		<figure><img src="../capturas/09-03-categoria.webp" alt="Crear categoría"><figcaption>Creación/edición de categoría.</figcaption></figure>
+		<figure><img src="../capturas/09-04-categoria.webp" alt="Presupuestos"><figcaption>Presupuestos mensuales.</figcaption></figure>
+	</div>
+	<figure><img src="../capturas/09-05-categoria.webp" alt="Categorías vista adicional"><figcaption>Categorías: vista adicional.</figcaption></figure>
+	<p class="desc">Usa <b>Crear categoría</b> para gastos o <b>Crear categoría de ingreso</b> para ingresos. Indica el <b>Nombre</b> y un <b>Color</b> (por ejemplo <code>#2dd4a7</code>) para identificarla en gráficos y listas.</p>
+	<table class="fields">
+		<thead><tr><th>Campo</th><th>Tipo</th><th>Obligatorio</th><th>Observación</th></tr></thead>
+		<tbody>
+			<tr><td>Nombre</td><td>Texto</td><td class="req">Sí</td><td>Ej. Mascotas o Bonos.</td></tr>
+			<tr><td>Color</td><td>Color</td><td class="opt">No</td><td>Se usa en el gráfico de distribución y en las etiquetas.</td></tr>
+		</tbody>
+	</table>
+	<p class="desc">En <b>Presupuestos mensuales</b>, escribe el <b>Límite en USD</b> de una categoría y pulsa <b>Guardar presupuesto</b>. La fila mostrará <b>Gastado X de Y</b>; si superas el límite, el aviso aparece en color de alerta. Para eliminar el límite, toca <b>Quitar presupuesto</b>.</p>
+
+	<h3><span class="num">7.5</span> Tarjetas</h3>
+	<p class="desc">Una tarjeta tiene nombre, proveedor (p. ej. Metro de Caracas SuVe), moneda y saldo propio. Desde <b>Tarjetas</b> (en <b>Más</b>) puedes crearlas, ver su saldo y eliminarlas. Sirven para llevar el control de saldo de tarjetas de transporte u otras billeteras propias.</p>
+	<figure><img src="../capturas/10-01-tarjeta.webp" alt="Tarjetas"><figcaption>Tarjetas y billeteras.</figcaption></figure>
+
+	<h3><span class="num">7.6</span> Buscar</h3>
+	<p class="desc">La sección <b>Buscar</b> (en <b>Más</b>) permite localizar movimientos por texto, categoría y rango de fechas.</p>
+	<figure><img src="../capturas/11-01-buscar.webp" alt="Buscar movimientos"><figcaption>Búsqueda de movimientos.</figcaption></figure>
+</section>
+
+<h2 class="chapter-title" id="c-8">8. Configuración y actualización</h2>
+<section class="module">
+	<p class="desc">Toca el engranaje de la cabecera para abrir <b>Configuración</b>. Allí están el tema, las copias, la seguridad, el tamaño de texto y la actualización de la app.</p>
+	<div class="figure-row">
+		<figure><img src="../capturas/12-01-configuracion.webp" alt="Pantalla de Configuración"><figcaption>Configuración: tema y opciones.</figcaption></figure>
+		<figure><img src="../capturas/12-02-configuracion.webp" alt="Configuración adicional"><figcaption>Configuración: más opciones.</figcaption></figure>
+	</div>
+	<div class="figure-row">
+		<figure><img src="../capturas/12-03-configuracion.webp" alt="Configuración (copias y seguridad)"><figcaption>Configuración: copias y seguridad.</figcaption></figure>
+		<figure><img src="../capturas/12-04-configuracion.webp" alt="Configuración (más opciones)"><figcaption>Configuración: opciones adicionales.</figcaption></figure>
+	</div>
+	<figure><img src="../capturas/12-05-configuracion.webp" alt="Configuración y actualizar app"><figcaption>Configuración: sección de actualización y ajustes finales.</figcaption></figure>
 
 	<h3><span class="num">8.1</span> Tema y tamaño de texto</h3>
 	<p class="desc"><b>Tema</b> puede ser <b>Oscuro</b> (predeterminado) o <b>Claro</b>. El cambio aplica también a las barras del sistema y se recuerda al reiniciar. En <b>Tamaño de texto</b> elige <b>Pequeño</b>, <b>Normal</b> o <b>Grande</b>.</p>
@@ -343,6 +372,30 @@
 		</tbody>
 	</table>
 	<p class="desc">Si la huella falla o el teléfono no tiene sensor configurado, entra siempre con PIN. En la pantalla de bloqueo también aparece <b>Entrar con huella</b> cuando está activada.</p>
+
+	<h3><span class="num">8.4</span> Actualizar la app</h3>
+	<p class="desc">La sección <b>Actualizar app</b> dentro de <b>Configuración</b> busca la última versión publicada en GitHub Releases. El APK se descarga con verificación del SHA-256 y la instalación siempre la confirmas tú.</p>
+	<div class="workflow-diagram wf-diagram">
+		<span class="wf-step">Consultar GitHub Releases</span><span class="wf-arrow">→</span>
+		<span class="wf-step">Buscar y descargar</span><span class="wf-arrow">→</span>
+		<span class="wf-step">Instalar APK descargado</span>
+	</div>
+	<ol class="checklist">
+		<li>Entra en <b>Configuración</b> y baja hasta <b>Actualizar app</b>. Con la URL vacía, la fuente es <b>GitHub Releases (JoseFEstevesP/financeVZ)</b>.</li>
+		<li>Pulsa <b>Buscar y descargar</b>. La app descarga el APK del release y exige un <code>digest</code> SHA-256 de 64 hexadecimales; si no coincide o no existe, no descarga nada.</li>
+		<li>Cuando termine, toca <b>Instalar APK descargado</b>. La instalación nunca se lanza automáticamente.</li>
+	</ol>
+	<div class="prereq-box"><strong>Requisitos:</strong> el móvil necesita internet. La API pública de GitHub admite 60 consultas por hora y IP; si se agota, espera una hora o usa el servidor local de abajo.</div>
+	<p class="desc">La app pide permiso para notificaciones solo para avisarte de nuevas versiones. Si lo rechazas, la descarga y la instalación siguen funcionando: desde <b>Actualizar app</b> puedes pulsar <b>Activar avisos de actualización</b> o hacerlo después en Ajustes del sistema → Notificaciones → finanzasVZ.</p>
+
+	<h4>Servidor local (opciones avanzadas)</h4>
+	<ol class="checklist">
+		<li>En la PC, ejecuta <code>python3 scripts/serve-update.sh</code>. El puerto por defecto es <code>8000</code>.</li>
+		<li>En la app, despliega <b>Usar un servidor local (opciones avanzadas)</b> y escribe solo la raíz, por ejemplo <code>http://&lt;IP-del-PC&gt;:8000</code>. No añadas <code>/update.json</code> ni el nombre del APK. Para volver a GitHub, borra el campo y pulsa <b>Buscar y descargar</b>.</li>
+		<li>El servidor debe publicar un <code>update.json</code> con <code>version_code</code>, <code>version_name</code>, <code>apk</code> y <code>sha256</code>. El código debe ser mayor que el instalado.</li>
+	</ol>
+	<div class="prereq-box"><strong>Requisitos del modo local:</strong> móvil y PC en la misma Wi-Fi, puerto abierto en el firewall si hace falta. El servidor usa HTTP, así que úsalo solo en una red de confianza. La app solo acepta URL <code>http://</code> de la red local (<code>localhost</code>, <code>127.x</code>, <code>10.x</code>, <code>172.16-31.x</code>, <code>192.168.x</code> o <code>169.254.x</code>); para cualquier otra dirección usa <code>https://</code>.</div>
+	<div class="tip-box"><strong>Si falla la instalación:</strong> casi siempre es por cambio de firma (debug → release) o por no haber autorizado la instalación de aplicaciones desconocidas. Desinstala la versión anterior y vuelve a intentarlo.</div>
 </section>
 
 <h2 class="chapter-title" id="c-9">9. Datos, copias y privacidad</h2>
@@ -355,13 +408,13 @@
 		<li><code>updates/</code>: APK descargado y archivos temporales de la descarga.</li>
 	</ul>
 	<p class="desc">Al arrancar se borran el APK cacheado ya instalado y los descartes <code>.part</code>. En escritorio se puede cambiar la ruta con <code>FINANCEVZ_DATA_DIR</code>.</p>
-	<div class="purpose-box"><strong>Privacidad:</strong> no hay cuentas ni analítica. Los gastos y copias se guardan solo en el dispositivo. La única conexión es la página del BCV, <a href="https://www.bcv.org.ve">www.bcv.org.ve</a>, sin datos personales. Política completa: <a href="https://josefestevesp.github.io/finanzasvz-privacidad/">josefestevesp.github.io/finanzasvz-privacidad</a>.</div>
+	<div class="purpose-box"><strong>Privacidad:</strong> no hay cuentas ni analítica. Los gastos y copias se guardan solo en el dispositivo. La única conexión es la consulta de la tasa de cambio, sin datos personales. Política completa: <a href="https://josefestevesp.github.io/finanzasvz-privacidad/">josefestevesp.github.io/finanzasvz-privacidad</a>.</div>
 </section>
 
 <h2 class="chapter-title" id="c-10">10. Preguntas frecuentes</h2>
 <section class="module">
 	<h3>¿Por qué no aparece la tasa de hoy?</h3>
-	<p class="desc">El BCV publica el dólar oficial con una «Fecha Valor». Si aún no hay valor para la fecha, la app usa la última tasa anterior. Puedes corregirla en Reportes o en el propio formulario del movimiento.</p>
+	<p class="desc">La app consulta DolarAPI (con respaldo BCV). Si aún no hay valor para la fecha, usa la última tasa anterior. Puedes corregirla en Reportes o en el propio formulario del movimiento.</p>
 	<h3>¿Por qué el importe se guarda con otro valor?</h3>
 	<p class="desc">Los campos de importe interpretan los dígitos como centavos y los formatean mientras escribes. Escribe <code>85789</code> para 857,89 USD (o el equivalente en Bs).</p>
 	<h3>¿Puedo recuperar el PIN?</h3>
@@ -372,23 +425,6 @@
 	<p class="desc">Android/Play Protect avisa porque la instalación es externa a Play Store. Autoriza la instalación de aplicaciones desconocidas únicamente para APKs que hayas generado tú.</p>
 	<h3>¿Cambió la firma y no puedo actualizar?</h3>
 	<p class="desc">Desinstala la versión anterior, exporta antes una copia desde Configuración y vuelve a instalar. Android no permite actualizar entre firmas distintas.</p>
-</section>
-
-<h2 class="chapter-title" id="c-11">11. Cuentas, tarjetas, transferencias y recargas</h2>
-<section class="module">
-	<h3>11.1 Cuentas bancarias</h3>
-	<p class="desc">Una cuenta tiene nombre, banco, moneda (USD o Bs) y un saldo propio en centavos. Desde <b>Cuentas</b> puedes crearlas, ver su saldo y eliminarlas. Eliminar una cuenta borra su registro y su saldo; no lo mueve a ningún lado.</p>
-
-	<h3>11.2 Tarjetas y billeteras</h3>
-	<p class="desc">Una tarjeta tiene nombre, proveedor (p. ej. Metro de Caracas SuVe), moneda y saldo propio. Desde <b>Tarjetas</b> puedes crearlas, ver su saldo y eliminarlas. Sirven para llevar el control de saldo de tarjetas de transporte u otras billeteras propias.</p>
-
-	<h3>11.3 Transferencia entre cuentas</h3>
-	<p class="desc">Desde <b>Transferir</b> eliges la cuenta de origen, la de destino (debe ser distinta) y el importe en USD o Bs. La app descuenta del origen y suma al destino en una sola operación atómica. No es un gasto: no reduce tu dinero disponible, solo lo mueve entre tus cuentas. Si el origen no tiene saldo suficiente, la operación se rechaza.</p>
-
-	<h3>11.4 Recarga a tarjeta</h3>
-	<p class="desc">Desde <b>Recargar</b> eliges la cuenta de origen, la tarjeta de destino y el importe. La app descuenta del origen y suma a la tarjeta. No es un gasto: el dinero sigue siendo tuyo, solo pasa a la tarjeta.</p>
-
-	<div class="purpose-box"><strong>Importante:</strong> las transferencias y recargas no aparecen en los reportes de gastos ni afectan el balance mensual. Solo se registran en el historial de actividad y en el saldo de cada cuenta o tarjeta.</div>
 </section>
 
 </body>
